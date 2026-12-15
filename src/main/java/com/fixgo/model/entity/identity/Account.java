@@ -26,7 +26,7 @@ public class Account {
     @Column(name = "status", nullable = false)
     private AccountStatus status = AccountStatus.PENDING_VERIFICATION;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 

@@ -16,10 +16,10 @@ public class ServiceCategory {
     @Column(name = "category_name", nullable = false)
     private String categoryName;
 
-    @Column(name = "description")
+    @Column(name = "description", length = 1000)
     private String description;
 
-    @OneToMany(mappedBy = "serviceCategory", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "serviceCategory", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
     private List<Service> services = new ArrayList<>();
 
     public ServiceCategory() {

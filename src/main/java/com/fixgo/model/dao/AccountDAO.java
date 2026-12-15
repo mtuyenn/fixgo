@@ -1,0 +1,135 @@
+package com.fixgo.model.dao;
+
+import com.fixgo.model.entity.identity.Account;
+import com.fixgo.model.enumeration.AccountStatus;
+import com.fixgo.model.enumeration.Role;
+import com.fixgo.util.JpaUtil;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.TypedQuery;
+
+import java.util.List;
+
+public class AccountDAO {
+
+    public void save(Account account) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            em.persist(account);
+            tx.commit();
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void update(Account account) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            em.merge(account);
+            tx.commit();
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void delete(Long accountId) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            Account account = em.find(Account.class, accountId);
+            if (account != null) {
+                em.remove(account);
+            }
+            tx.commit();
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public Account findById(Long accountId) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            return em.find(Account.class, accountId);
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Account> findAll() {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT a FROM Account a";
+            return em.createQuery(jpql, Account.class).getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public Account findByEmail(String email) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT a FROM Account a LEFT JOIN FETCH a.user WHERE a.email = :email";
+            TypedQuery<Account> q = em.createQuery(jpql, Account.class);
+            q.setParameter("email", email);
+            List<Account> list = q.getResultList();
+            return list.isEmpty() ? null : list.get(0);
+        } finally {
+            em.close();
+        }
+    }
+
+    public boolean existsByEmail(String email) {
+        return findByEmail(email) != null;
+    }
+
+    public Account findByUserId(Long userId) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT a FROM Account a LEFT JOIN FETCH a.user WHERE a.user.userId = :userId";
+            TypedQuery<Account> q = em.createQuery(jpql, Account.class);
+            q.setParameter("userId", userId);
+            List<Account> list = q.getResultList();
+            return list.isEmpty() ? null : list.get(0);
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Account> findByRole(Role role) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT a FROM Account a LEFT JOIN FETCH a.user WHERE a.role = :role";
+            return em.createQuery(jpql, Account.class)
+                    .setParameter("role", role)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Account> findByStatus(AccountStatus status) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT a FROM Account a LEFT JOIN FETCH a.user WHERE a.status = :status";
+            return em.createQuery(jpql, Account.class)
+                    .setParameter("status", status)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+}

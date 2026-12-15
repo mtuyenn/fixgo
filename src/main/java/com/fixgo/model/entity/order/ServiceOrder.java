@@ -1,5 +1,6 @@
 package com.fixgo.model.entity.order;
 
+import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.Customer;
 import com.fixgo.model.enumeration.BookingType;
 import jakarta.persistence.*;
@@ -26,6 +27,15 @@ public class ServiceOrder {
     @OneToOne(mappedBy = "serviceOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private ServiceOrderProcessing processing;
 
+    // vị trí nhà khách cần sửa chữa
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "address", column = @Column(name = "service_address", nullable = false)),
+            @AttributeOverride(name = "latitude", column = @Column(name = "service_latitude", nullable = false)),
+            @AttributeOverride(name = "longitude", column = @Column(name = "service_longitude", nullable = false))
+    })
+    private Location serviceLocation;
+
     @Column(name = "booking_time", nullable = false)
     private LocalDateTime bookingTime;
 
@@ -36,18 +46,24 @@ public class ServiceOrder {
     @Column(name = "booking_type", nullable = false)
     private BookingType bookingType;
 
-    @Column(name = "description")
+    @Column(name = "description", length = 1000)
     private String description;
 
     public ServiceOrder() {
     }
 
-    public ServiceOrder(Customer customer, BookingType bookingType,
+    public ServiceOrder(Customer customer, Location serviceLocation, BookingType bookingType,
                         LocalDateTime appointmentTime, String description) {
         this.customer = customer;
+        setServiceLocation(serviceLocation);
         this.bookingTime = LocalDateTime.now();
-        this.appointmentTime = appointmentTime;
         setBookingType(bookingType);
+        // đặt ngay thì giờ hẹn chính là giờ đặt
+        if (bookingType == BookingType.INSTANT_BOOKING) {
+            this.appointmentTime = this.bookingTime;
+        } else {
+            this.appointmentTime = appointmentTime;
+        }
         this.description = description;
     }
 
@@ -102,6 +118,17 @@ public class ServiceOrder {
         if (processing.getServiceOrder() != this) {
             processing.setServiceOrder(this);
         }
+    }
+
+    public Location getServiceLocation() {
+        return serviceLocation;
+    }
+
+    public void setServiceLocation(Location serviceLocation) {
+        if (serviceLocation == null) {
+            throw new IllegalArgumentException("Vi tri sua chua khong duoc null");
+        }
+        this.serviceLocation = serviceLocation;
     }
 
     public LocalDateTime getBookingTime() {

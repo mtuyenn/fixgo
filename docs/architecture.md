@@ -13,9 +13,15 @@ fixgo/
 │   │   ├── java/
 │   │   │   └── com/fixgo/
 │   │   │       ├── controller/
-│   │   │       ├── dao/
-│   │   │       ├── dto/
 │   │   │       ├── model/
+│   │   │       │   ├── dao/
+│   │   │       │   ├── dto/
+│   │   │       │   ├── entity/
+│   │   │       │   │   ├── billing/
+│   │   │       │   │   ├── catalog/
+│   │   │       │   │   ├── identity/
+│   │   │       │   │   └── order/
+│   │   │       │   └── enumeration/
 │   │   │       ├── service/
 │   │   │       └── util/
 │   │   ├── resources/

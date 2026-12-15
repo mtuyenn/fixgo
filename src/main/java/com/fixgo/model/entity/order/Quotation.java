@@ -16,7 +16,7 @@ public class Quotation {
     @Column(name = "quotation_id")
     private Long quotationId;
 
-    @Column(name = "inspection_description")
+    @Column(name = "inspection_description", length = 1000)
     private String inspectionDescription;
 
     @Column(name = "created_at", nullable = false)

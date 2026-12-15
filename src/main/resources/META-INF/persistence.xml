@@ -28,7 +28,6 @@
         <class>com.fixgo.model.entity.order.Quotation</class>
         <class>com.fixgo.model.entity.order.Material</class>
         <class>com.fixgo.model.entity.order.Review</class>
-        <class>com.fixgo.model.entity.order.WarrantyRequest</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>

@@ -14,7 +14,7 @@ public class QualificationProfile {
     private Long profileId;
 
     // giấy chứng nhận chuyên môn
-    @Column(name = "certificate", nullable = false)
+    @Column(name = "certificate", nullable = false, length = 1000)
     private String certificate;
 
     // kinh nghiệm
@@ -33,6 +33,11 @@ public class QualificationProfile {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     private ServiceCategory serviceCategory;
+
+    // admin đã duyệt / từ chối hồ sơ (null khi hồ sơ còn chờ duyệt)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "approved_by")
+    private Admin approvedBy;
 
     public QualificationProfile() {
     }
@@ -112,6 +117,14 @@ public class QualificationProfile {
 
     public void setServiceCategory(ServiceCategory serviceCategory) {
         this.serviceCategory = serviceCategory;
+    }
+
+    public Admin getApprovedBy() {
+        return approvedBy;
+    }
+
+    public void setApprovedBy(Admin approvedBy) {
+        this.approvedBy = approvedBy;
     }
 
     @PrePersist

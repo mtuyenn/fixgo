@@ -1,5 +1,6 @@
 package com.fixgo.model.entity.identity;
 
+import com.fixgo.model.entity.common.Location;
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
@@ -11,8 +12,7 @@ import java.util.List;
 public class Customer extends User {
     @ElementCollection
     @CollectionTable(name = "customer_addresses", joinColumns = @JoinColumn(name = "customer_id"))
-    @Column(name = "address")
-    private List<String> addresses = new ArrayList<>();
+    private List<Location> addresses = new ArrayList<>();
 
     public Customer() {
     }
@@ -22,16 +22,16 @@ public class Customer extends User {
         super(nationalId, fullName, phoneNumber);
     }
 
-    public Customer(String nationalId, String fullName, String phoneNumber, List<String> addresses) {
+    public Customer(String nationalId, String fullName, String phoneNumber, List<Location> addresses) {
         this(nationalId, fullName, phoneNumber);
         setAddresses(addresses);
     }
 
-    public List<String> getAddresses() {
+    public List<Location> getAddresses() {
         return addresses;
     }
 
-    public void setAddresses(List<String> addresses) {
+    public void setAddresses(List<Location> addresses) {
         this.addresses = addresses == null ? new ArrayList<>() : new ArrayList<>(addresses);
     }
 }

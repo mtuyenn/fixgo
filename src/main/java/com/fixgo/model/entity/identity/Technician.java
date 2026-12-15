@@ -1,6 +1,7 @@
 package com.fixgo.model.entity.identity;
 
 import com.fixgo.model.entity.billing.Wallet;
+import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.enumeration.AvailabilityStatus;
 import jakarta.persistence.*;
 
@@ -11,8 +12,14 @@ import java.util.List;
 @Table(name = "technicians")
 @PrimaryKeyJoinColumn(name = "user_id")
 public class Technician extends User {
-    @Column(name = "address")
-    private String address;
+    // vị trí cơ sở của thợ, dùng để tính khoảng cách khi điều phối đơn
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "address", column = @Column(name = "base_address")),
+            @AttributeOverride(name = "latitude", column = @Column(name = "base_latitude")),
+            @AttributeOverride(name = "longitude", column = @Column(name = "base_longitude"))
+    })
+    private Location baseLocation;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "availability_status", nullable = false)
@@ -29,14 +36,14 @@ public class Technician extends User {
     public Technician() {
     }
 
-    public Technician(String nationalId, String fullName, String phoneNumber, String address) {
+    public Technician(String nationalId, String fullName, String phoneNumber, Location baseLocation) {
         super(nationalId, fullName, phoneNumber);
-        setAddress(address);
+        this.baseLocation = baseLocation;
     }
 
     public Technician(String nationalId, String fullName, String phoneNumber,
-                      String address, List<QualificationProfile> qualificationProfiles) {
-        this(nationalId, fullName, phoneNumber, address);
+                      Location baseLocation, List<QualificationProfile> qualificationProfiles) {
+        this(nationalId, fullName, phoneNumber, baseLocation);
         if (qualificationProfiles != null) {
             for (QualificationProfile profile : qualificationProfiles) {
                 addQualificationProfile(profile);
@@ -44,15 +51,12 @@ public class Technician extends User {
         }
     }
 
-    public String getAddress() {
-        return address;
+    public Location getBaseLocation() {
+        return baseLocation;
     }
 
-    public void setAddress(String address) {
-        if (address == null || address.isBlank()) {
-            throw new IllegalArgumentException("Dia chi tho khong duoc rong");
-        }
-        this.address = address;
+    public void setBaseLocation(Location baseLocation) {
+        this.baseLocation = baseLocation;
     }
 
     public AvailabilityStatus getAvailabilityStatus() {
@@ -110,7 +114,6 @@ public class Technician extends User {
     @PrePersist
     @PreUpdate
     private void validate() {
-        setAddress(address);
         setAvailabilityStatus(availabilityStatus);
     }
 }

@@ -5,6 +5,7 @@ import com.fixgo.model.entity.billing.Invoice;
 import com.fixgo.model.entity.billing.OnlinePayment;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
+import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.*;
 import com.fixgo.model.entity.order.*;
 import com.fixgo.model.enumeration.*;
@@ -20,7 +21,7 @@ class ModelBusinessLogicTest {
 
     @Test
     void testWalletAddAndDeductFunds() {
-        Technician technician = new Technician("001200000003", "Tran Van Tho", "0900000003", "Quan 3");
+        Technician technician = new Technician("001200000003", "Tran Van Tho", "0900000003", new Location("Quan 3", 10.78, 106.69));
         Wallet wallet = new Wallet(technician);
         wallet.addFunds(new BigDecimal("100000"));
         wallet.addFunds(new BigDecimal("50000"));
@@ -59,28 +60,35 @@ class ModelBusinessLogicTest {
     }
 
     @Test
-    void testAdminApproveProfileAndProcessWarranty() {
+    void testAdminApproveProfile() {
         Admin admin = new Admin("001200000001", "Admin FixGo", "0900000001");
-        Technician technician = new Technician("001200000003", "Tran Van Tho", "0900000003", "Quan 3");
+        Technician technician = new Technician("001200000003", "Tran Van Tho", "0900000003", new Location("Quan 3", 10.78, 106.69));
         ServiceCategory category = new ServiceCategory("Dien lanh", "Sua chua dien lanh");
         QualificationProfile profile = new QualificationProfile(technician, category, "Chung chi dien lanh", 3);
-        Service service = new Service("Ve sinh", new BigDecimal("100000"), 60, category);
-        ServiceOrderDetail detail = new ServiceOrderDetail(createOrder(), service, service.getUnitPrice(), 1);
-        WarrantyRequest warranty = new WarrantyRequest(detail, "May lanh chay nuoc");
 
         admin.approveProfile(profile, ApprovalStatus.APPROVED);
         assertEquals(ApprovalStatus.APPROVED, profile.getApprovalStatus());
+        assertSame(admin, profile.getApprovedBy());
+    }
 
-        admin.processWarranty(warranty, WarrantyStatus.COMPLETED, "Da ve sinh lai ong thoat nuoc");
-        assertEquals(WarrantyStatus.COMPLETED, warranty.getStatus());
-        assertEquals("Da ve sinh lai ong thoat nuoc", warranty.getResolutionResult());
+    @Test
+    void testLocationValidation() {
+        Location location = new Location("Quan 1", 10.77, 106.70);
+        assertEquals("Quan 1", location.getAddress());
+        assertThrows(IllegalArgumentException.class, () -> new Location(" ", 10.77, 106.70));
+        assertThrows(IllegalArgumentException.class, () -> new Location("Quan 1", 91.0, 106.70));
+        assertThrows(IllegalArgumentException.class, () -> new Location("Quan 1", 10.77, -181.0));
+        assertThrows(IllegalArgumentException.class, () -> new Location("Quan 1", null, 106.70));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ServiceOrder(new Customer("001", "Khach", "0901"), null,
+                        BookingType.INSTANT_BOOKING, null, "Khong co vi tri"));
     }
 
     @Test
     void testAccountCustomerAndTechnician() {
-        List<String> addresses = List.of("Quan 1");
+        List<Location> addresses = List.of(new Location("Quan 1", 10.77, 106.70));
         Customer customer = new Customer("001200000002", "Nguyen Van A", "0900000002", addresses);
-        customer.getAddresses().add("Quan 2");
+        customer.getAddresses().add(new Location("Quan 2", 10.78, 106.75));
         customer.updateInfo("Nguyen Van An", "0909999999");
 
         Account account = new Account("a@fixgo.vn", "oldHash", Role.CUSTOMER, customer);
@@ -93,8 +101,8 @@ class ModelBusinessLogicTest {
         assertEquals(2, customer.getAddresses().size());
 
         Technician tech = new Technician("001200000003", "Tran Van Tho", "0900000003",
-                "Quan 3");
-        assertEquals("Quan 3", tech.getAddress());
+                new Location("Quan 3", 10.78, 106.69));
+        assertEquals("Quan 3", tech.getBaseLocation().getAddress());
         assertEquals(AvailabilityStatus.UNAVAILABLE, tech.getAvailabilityStatus());
         assertTrue(tech.getQualificationProfiles().isEmpty());
         assertNull(tech.getWallet());
@@ -129,8 +137,8 @@ class ModelBusinessLogicTest {
         assertThrows(IllegalStateException.class, () -> new ServiceOrderProcessing(order));
         assertSame(processing, order.getProcessing());
 
-        Technician first = new Technician("001", "Tho A", "0901", "Quan 1");
-        Technician second = new Technician("002", "Tho B", "0902", "Quan 2");
+        Technician first = new Technician("001", "Tho A", "0901", new Location("Quan 1", 10.78, 106.69));
+        Technician second = new Technician("002", "Tho B", "0902", new Location("Quan 2", 10.78, 106.69));
         Wallet wallet = new Wallet();
         first.setWallet(wallet);
         assertSame(first, wallet.getTechnician());
@@ -182,6 +190,7 @@ class ModelBusinessLogicTest {
 
     private ServiceOrder createOrder() {
         Customer customer = new Customer("001200000002", "Nguyen Van A", "0900000002");
-        return new ServiceOrder(customer, BookingType.INSTANT_BOOKING, null, "Can sua may lanh");
+        return new ServiceOrder(customer, new Location("Quan 1", 10.77, 106.70),
+                BookingType.INSTANT_BOOKING, null, "Can sua may lanh");
     }
 }

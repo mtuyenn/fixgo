@@ -5,11 +5,14 @@ import com.fixgo.model.entity.billing.OnlinePayment;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
+import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.*;
 import com.fixgo.model.entity.order.*;
+import com.fixgo.model.enumeration.ApprovalStatus;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.model.enumeration.QuotationStatus;
+import com.fixgo.model.enumeration.Role;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
@@ -33,7 +36,7 @@ class EntityPersistenceTest {
                 User.class, Account.class, Customer.class, Technician.class, Admin.class,
                 QualificationProfile.class, ServiceCategory.class, Service.class,
                 ServiceOrder.class, ServiceOrderDetail.class, ServiceOrderProcessing.class,
-                Quotation.class, Material.class, Review.class, WarrantyRequest.class,
+                Quotation.class, Material.class, Review.class,
                 Invoice.class, OnlinePayment.class, Wallet.class
         };
         for (Class<?> entity : entities) {
@@ -80,13 +83,10 @@ class EntityPersistenceTest {
 
         Review review = new Review(order, 5, "Rat tot");
         session.persist(review);
-        WarrantyRequest warranty = new WarrantyRequest(order.getServiceDetails().get(0), "Chay nuoc");
-        session.persist(warranty);
         session.flush();
 
         Long orderId = order.getServiceOrderId();
         Long invoiceId = invoice.getInvoiceId();
-        Long warrantyId = warranty.getWarrantyId();
         session.clear();
 
         ServiceOrder savedOrder = session.find(ServiceOrder.class, orderId);
@@ -100,8 +100,10 @@ class EntityPersistenceTest {
         assertEquals(0, new BigDecimal("300000").compareTo(savedInvoice.getTotalAmount()));
         assertEquals("TX-1", savedInvoice.getOnlinePayment().getTransactionId());
         assertEquals(orderId, session.find(Review.class, review.getReviewId()).getServiceOrder().getServiceOrderId());
-        assertEquals(orderId, session.find(WarrantyRequest.class, warrantyId)
-                .getServiceOrderDetail().getServiceOrder().getServiceOrderId());
+        assertEquals("Quan 1", savedOrder.getServiceLocation().getAddress());
+        assertEquals(10.77, savedOrder.getServiceLocation().getLatitude());
+        assertEquals(106.70, savedOrder.getServiceLocation().getLongitude());
+        assertNotNull(savedOrder.getProcessing().getAcceptanceDeadline());
     }
 
     @Test
@@ -142,6 +144,8 @@ class EntityPersistenceTest {
 
         Technician saved = session.find(Technician.class, technicianId);
         assertEquals(walletId, saved.getWallet().getWalletId());
+        assertEquals("Quan 3", saved.getBaseLocation().getAddress());
+        assertEquals(10.78, saved.getBaseLocation().getLatitude());
         assertEquals(technicianId, saved.getWallet().getTechnician().getUserId());
         assertEquals(1, saved.getQualificationProfiles().size());
         saved.removeQualificationProfile(saved.getQualificationProfiles().get(0));
@@ -177,7 +181,7 @@ class EntityPersistenceTest {
     void testOneProfilePerTechnicianAndCategory() {
         Technician technician = persistTechnician();
         ServiceCategory category = technician.getQualificationProfiles().get(0).getServiceCategory();
-        Technician other = new Technician("001200000004", "Tho khac", "0900000004", "Quan 4");
+        Technician other = new Technician("001200000004", "Tho khac", "0900000004", new Location("Quan 4", 10.78, 106.69));
         new QualificationProfile(other, category, "Chung chi cua tho khac", 5);
         session.persist(other);
         session.flush();
@@ -236,17 +240,47 @@ class EntityPersistenceTest {
 
     @Test
     void testUpdateCustomerAddresses() {
-        Customer customer = new Customer("001200000002", "Nguyen Van A", "0900000002", List.of("Quan 1"));
+        Customer customer = new Customer("001200000002", "Nguyen Van A", "0900000002",
+                List.of(new Location("Quan 1", 10.77, 106.70)));
         session.persist(customer);
         session.flush();
         Long customerId = customer.getUserId();
         session.clear();
 
-        session.find(Customer.class, customerId).setAddresses(List.of("Quan 3"));
+        session.find(Customer.class, customerId).setAddresses(List.of(new Location("Quan 3", 10.78, 106.69)));
         session.flush();
         session.clear();
 
-        assertEquals(List.of("Quan 3"), session.find(Customer.class, customerId).getAddresses());
+        List<Location> saved = session.find(Customer.class, customerId).getAddresses();
+        assertEquals(1, saved.size());
+        assertEquals("Quan 3", saved.get(0).getAddress());
+        assertEquals(10.78, saved.get(0).getLatitude());
+        assertEquals(106.69, saved.get(0).getLongitude());
+    }
+
+    @Test
+    void testSaveAccountAlsoSavesUser() {
+        Customer customer = new Customer("001200000005", "Nguyen Van C", "0900000005");
+        Account account = new Account("c@fixgo.vn", "hash", Role.CUSTOMER, customer);
+        session.persist(account);
+        session.flush();
+        Long accountId = account.getAccountId();
+        session.clear();
+
+        assertEquals("Nguyen Van C", session.find(Account.class, accountId).getUser().getFullName());
+    }
+
+    @Test
+    void testInstantOrderWithLongDescription() {
+        ServiceOrder order = persistOrder();
+        order.setDescription("a".repeat(1000));
+        session.flush();
+        Long orderId = order.getServiceOrderId();
+        session.clear();
+
+        ServiceOrder saved = session.find(ServiceOrder.class, orderId);
+        assertEquals(1000, saved.getDescription().length());
+        assertEquals(saved.getBookingTime(), saved.getAppointmentTime());
     }
 
     private ServiceOrder persistOrder() {
@@ -256,9 +290,11 @@ class EntityPersistenceTest {
         Service service = new Service("Ve sinh", new BigDecimal("100000"), 60, category);
         session.persist(category);
 
-        ServiceOrder order = new ServiceOrder(customer, BookingType.INSTANT_BOOKING, null, "May lanh hong");
+        ServiceOrder order = new ServiceOrder(customer, new Location("Quan 1", 10.77, 106.70),
+                BookingType.INSTANT_BOOKING, null, "May lanh hong");
         new ServiceOrderDetail(order, service, service.getUnitPrice(), 2);
         ServiceOrderProcessing processing = new ServiceOrderProcessing(order);
+        processing.setAcceptanceDeadline(order.getBookingTime().plusMinutes(3));
         Quotation quotation = new Quotation("Thieu gas", LocalDateTime.now());
         new Material(quotation, "Gas", "kg", new BigDecimal("50000"), 2);
         processing.setQuotation(quotation);
@@ -267,10 +303,27 @@ class EntityPersistenceTest {
         return order;
     }
 
+    @Test
+    void testSaveProfileApprovedByAdmin() {
+        Technician technician = persistTechnician();
+        Admin admin = new Admin("001200000009", "Admin Duyet", "0900000009");
+        session.persist(admin);
+        QualificationProfile profile = technician.getQualificationProfiles().get(0);
+        admin.approveProfile(profile, ApprovalStatus.APPROVED);
+        session.flush();
+        Long profileId = profile.getProfileId();
+        Long adminId = admin.getUserId();
+        session.clear();
+
+        QualificationProfile saved = session.find(QualificationProfile.class, profileId);
+        assertEquals(ApprovalStatus.APPROVED, saved.getApprovalStatus());
+        assertEquals(adminId, saved.getApprovedBy().getUserId());
+    }
+
     private Technician persistTechnician() {
         ServiceCategory category = new ServiceCategory("Dien lanh", "Sua chua dien lanh");
         session.persist(category);
-        Technician technician = new Technician("001200000003", "Tran Van Tho", "0900000003", "Quan 3");
+        Technician technician = new Technician("001200000003", "Tran Van Tho", "0900000003", new Location("Quan 3", 10.78, 106.69));
         new Wallet(technician);
         new QualificationProfile(technician, category, "Chung chi dien lanh", 3);
         session.persist(technician);

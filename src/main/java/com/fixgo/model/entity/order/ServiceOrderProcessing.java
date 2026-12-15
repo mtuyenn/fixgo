@@ -4,6 +4,8 @@ import com.fixgo.model.entity.identity.Technician;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "service_order_processings")
 public class ServiceOrderProcessing {
@@ -27,6 +29,10 @@ public class ServiceOrderProcessing {
     @Enumerated(EnumType.STRING)
     @Column(name = "processing_status", nullable = false)
     private OrderProcessingStatus processingStatus = OrderProcessingStatus.PENDING_ACCEPTANCE;
+
+    // hạn chót có thợ nhận đơn, quá hạn mà chưa ai nhận thì hủy đơn
+    @Column(name = "acceptance_deadline")
+    private LocalDateTime acceptanceDeadline;
 
     public ServiceOrderProcessing() {
     }
@@ -96,5 +102,13 @@ public class ServiceOrderProcessing {
             throw new IllegalArgumentException("Trang thai xu ly khong duoc null");
         }
         this.processingStatus = processingStatus;
+    }
+
+    public LocalDateTime getAcceptanceDeadline() {
+        return acceptanceDeadline;
+    }
+
+    public void setAcceptanceDeadline(LocalDateTime acceptanceDeadline) {
+        this.acceptanceDeadline = acceptanceDeadline;
     }
 }
