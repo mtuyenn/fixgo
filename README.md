@@ -47,7 +47,7 @@ Nếu web không chạy, kiểm tra PostgreSQL đã bật và đã làm bước 
 | Thành viên | Nhánh |
 |---|---|
 | TV 1 | `feat/payment-wallet` |
-| TV 2 | `feat/order-quotation` |
+| TV 2 | `feat/order-schedule` |
 | TV 3 | `feat/dispatch` |
 | TV 4 | `feat/auth-profile` |
 | TV 5 | `feat/admin-review` |
@@ -71,4 +71,4 @@ git push -u origin feat/ten-nhanh
 
 - Cần sửa Entity, DAO hoặc `pom.xml` thì báo nhóm trước.
 
-Phân công chi tiết: `docs/FixGo_PhanCongCongViec_5ThanhVien_v7.3.docx`
+Phân công chi tiết: `docs/FixGo_PhanCongCongViec_5ThanhVien_v7.4.docx`

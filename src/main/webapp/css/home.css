@@ -1,0 +1,672 @@
+/* home.css: các style riêng của trang chủ (index.jsp)
+   header, footer và nút nằm trong main.css */
+
+/* the styles for the sections */
+.section {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 40px 40px;
+}
+
+/* dòng giải thích nhỏ dưới tiêu đề */
+.note {
+    margin-top: 12px;
+    color: #56657F;
+}
+
+/* the styles for the hero */
+.hero {
+    padding-top: 36px;
+    padding-bottom: 64px;
+}
+
+.room {
+    position: relative;
+    margin-top: 40px;
+}
+
+.room img {
+    width: 100%;
+    height: auto;
+    border-radius: 28px;
+}
+
+.room .lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+/* nhãn giá cao 64px, margin âm bằng một nửa để tâm nhãn nằm đúng điểm left, top */
+.price_tag {
+    position: absolute;
+    margin-top: -32px;
+    padding: 9px 16px;
+    border-radius: 14px;
+    background-color: white;
+    box-shadow: 0 8px 24px rgba(11, 31, 68, 0.18);
+    font-size: 14px;
+    line-height: 20px;
+    color: #56657F;
+    white-space: nowrap;
+}
+
+.price_tag b {
+    display: block;
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 700;
+    color: #0B1F44;
+}
+
+/* vị trí nhãn giá tính theo % của ảnh, margin-left bằng một nửa chiều rộng nhãn */
+.tag_air {
+    left: 72.5%;
+    top: 39.7%;
+    margin-left: -73px;
+}
+
+.tag_lamp {
+    left: 92%;
+    top: 27.2%;
+    margin-left: -63px;
+}
+
+.tag_socket {
+    left: 16.5%;
+    top: 56.7%;
+    margin-left: -91px;
+}
+
+/* Các nút mở trang đặt thợ */
+.booking {
+    position: relative;
+    width: 80%;
+    margin: -52px auto 0;
+    padding: 20px 20px 20px 8px;
+    overflow: hidden;
+    border-radius: 24px;
+    background-color: white;
+    box-shadow: 0 20px 50px rgba(11, 31, 68, 0.18);
+}
+
+.booking_link {
+    position: relative;
+    float: left;
+    width: 26%;
+    padding: 8px 4px 8px 60px;
+    font-size: 14px;
+    line-height: 20px;
+    color: #56657F;
+}
+
+.booking_link + .booking_link {
+    border-left: 1px solid #DCE4F0;
+}
+
+.booking_link img {
+    position: absolute;
+    left: 20px;
+    top: 20px;
+}
+
+.booking_link b {
+    display: block;
+    font-size: 16px;
+    line-height: 28px;
+    color: #0B1F44;
+}
+
+.booking_link:hover, .booking_link:focus-visible {
+    background-color: #F3F7FD;
+}
+
+.booking_link:hover b, .booking_link:focus-visible b {
+    color: #1557D6;
+}
+
+.booking a:focus-visible {
+    outline: 3px solid #8DB4FF;
+    outline-offset: -3px;
+}
+
+.booking .button {
+    float: right;
+    width: 21.5%;
+    padding: 20px 0;
+}
+
+/* Nhóm dịch vụ: mỗi hàng nhìn thấy 4 nhóm */
+.service_list {
+    position: relative;
+    margin-top: 48px;
+}
+
+.groups {
+    display: flex;
+    gap: 2%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 23.5%;
+    min-width: 0;
+    scroll-snap-align: start;
+    outline-offset: -3px;
+}
+
+.group img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    margin-bottom: 16px;
+}
+
+.group p {
+    margin: 6px 0 24px;
+    color: #56657F;
+}
+
+.group span {
+    margin-top: auto;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.group:hover, .group:focus-visible {
+    color: #1557D6;
+}
+
+.service_list button {
+    position: absolute;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    margin-top: -20px;
+    border: none;
+    background: url("../images/icons/down.svg") no-repeat center;
+    cursor: pointer;
+}
+
+#previous_group {
+    left: -40px;
+    transform: rotate(90deg);
+}
+
+#next_group {
+    right: -40px;
+    transform: rotate(-90deg);
+}
+
+.service_list button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* the styles for the quote example */
+.quote {
+    position: relative;
+    margin-top: 48px;
+}
+
+.quote img {
+    width: 70.6%;
+    height: auto;
+    margin-left: 29.4%;
+    border-radius: 28px;
+}
+
+/* thẻ báo giá cao khoảng 396px, margin-top âm một nửa để nằm giữa ảnh */
+.quote_card {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 480px;
+    margin-top: -198px;
+    padding: 32px;
+    border-radius: 24px;
+    background-color: white;
+    box-shadow: 0 20px 50px rgba(11, 31, 68, 0.16);
+}
+
+.quote_card ul {
+    margin: 20px 0;
+}
+
+.quote_card li {
+    padding: 14px 0;
+    border-top: 1px solid #DCE4F0;
+}
+
+.quote_card li b {
+    float: right;
+    margin-left: 12px;
+}
+
+.quote_card .total {
+    font-weight: 600;
+    line-height: 40px;
+}
+
+.quote_card .total b {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.quote_card .button {
+    width: 48.5%;
+    padding: 16px 0;
+    cursor: default;
+}
+
+.quote_card .blue {
+    float: right;
+}
+
+/* the styles for the promise box */
+.promise {
+    overflow: hidden;
+    padding: 72px 56px 64px 64px;
+    border-radius: 28px;
+    background-color: #EAF1FE;
+}
+
+.promise h2 {
+    margin-bottom: 56px;
+}
+
+.promise_item {
+    float: left;
+    width: 22.75%;
+    margin-right: 3%;
+}
+
+.promise_item:last-child {
+    margin-right: 0;
+}
+
+.promise_item img {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 24px;
+}
+
+.promise_item p {
+    margin-top: 8px;
+    color: #56657F;
+}
+
+/* Hỏi đáp khi đặt thợ */
+.faq {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.faq img {
+    width: 44%;
+    aspect-ratio: 1.12;
+    object-fit: cover;
+    border-radius: 28px;
+}
+
+.faq div {
+    width: 50%;
+}
+
+.faq h2, .join h2 {
+    font-size: 40px;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.faq h2 {
+    margin-bottom: 24px;
+}
+
+.faq details {
+    border-bottom: 1px solid #DCE4F0;
+}
+
+.faq summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 0;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 28px;
+    text-wrap: balance;
+}
+
+.faq summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq summary::after {
+    content: "";
+    flex: 0 0 24px;
+    height: 24px;
+    background: url("../images/icons/down.svg") no-repeat center;
+}
+
+.faq details[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.faq details[open] summary, .faq summary:hover, .faq a {
+    color: #1557D6;
+}
+
+.faq p {
+    padding: 0 36px 20px 0;
+    color: #56657F;
+}
+
+.faq a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Mời thợ đăng ký */
+#danh-cho-tho {
+    padding-bottom: 80px;
+}
+
+.join {
+    display: flex;
+    flex-direction: row-reverse;
+    overflow: hidden;
+    border-radius: 28px;
+    background-color: #0B1F44;
+    color: white;
+}
+
+.join img {
+    width: 46%;
+    object-fit: cover;
+    border-radius: 140px 0 0;
+}
+
+.join div {
+    align-self: center;
+    width: 54%;
+    padding: 56px 64px;
+}
+
+.join p {
+    margin: 18px 0 30px;
+    font-size: 18px;
+    line-height: 30px;
+    color: #DCE4F0;
+}
+
+.join .button:hover, .join .button:focus-visible {
+    background-color: #EAF1FE;
+    color: #1557D6;
+}
+
+.join .button span {
+    margin-left: 12px;
+    font-size: 20px;
+}
+
+/* màn hình nhỏ hơn 1200px: dịch vụ và cam kết còn 2 cột */
+@media only screen and (max-width: 1199px) {
+    .booking {
+        width: 94%;
+    }
+
+    .group {
+        flex-basis: 49%;
+    }
+
+    .promise_item {
+        width: 49%;
+        margin-right: 2%;
+        margin-bottom: 48px;
+    }
+
+    /* ô chẵn nằm bên phải, ô lẻ xuống hàng mới
+       .promise có thêm thẻ h2 đứng đầu nên dùng nth-of-type để chỉ đếm các thẻ div */
+    .promise_item:nth-of-type(even) {
+        margin-right: 0;
+    }
+
+    .promise_item:nth-of-type(odd) {
+        clear: left;
+    }
+
+    .quote_card {
+        width: 420px;
+    }
+
+    .faq h2, .join h2 {
+        font-size: 34px;
+    }
+
+    .join div {
+        padding: 40px;
+    }
+}
+
+/* máy tính bảng và điện thoại */
+@media only screen and (max-width: 959px) {
+    .section {
+        max-width: 560px;
+        padding: 40px 20px;
+    }
+
+    /* hero */
+    .hero {
+        padding-top: 20px;
+        padding-bottom: 56px;
+    }
+
+    .room {
+        margin: 24px -8px 0;
+    }
+
+    .room img {
+        border-radius: 24px;
+    }
+
+    .tag_air {
+        left: 26.2%;
+        top: 51.2%;
+    }
+
+    .tag_lamp {
+        left: 78.7%;
+        top: 31.2%;
+    }
+
+    /* Các nút đặt thợ xếp dọc */
+    .booking {
+        width: 100%;
+        margin-top: -100px;
+        padding: 10px 20px 20px;
+    }
+
+    .booking_link {
+        float: none;
+        display: block;
+        width: auto;
+        padding: 14px 4px 14px 42px;
+    }
+
+    .booking_link + .booking_link {
+        border-left: none;
+        border-top: 1px solid #DCE4F0;
+    }
+
+    .booking_link img {
+        left: 4px;
+        top: 26px;
+    }
+
+    .booking .button {
+        float: none;
+        width: 100%;
+        margin-top: 12px;
+        padding: 16px;
+    }
+
+    /* Vuốt ngang để xem nhóm tiếp theo */
+    .service_list {
+        margin-top: 24px;
+    }
+
+    .group {
+        flex-basis: 100%;
+    }
+
+    .service_list button {
+        top: auto;
+        bottom: 0;
+        background-color: #EAF1FE;
+        border-radius: 50%;
+    }
+
+    #previous_group {
+        left: auto;
+        right: 48px;
+    }
+
+    #next_group {
+        right: 0;
+    }
+
+    .group span {
+        padding: 7px 92px 7px 0;
+    }
+
+    /* ví dụ báo giá */
+    .quote {
+        margin: 24px -8px 16px;
+    }
+
+    .quote img {
+        width: 100%;
+        margin: 0;
+        border-radius: 24px;
+    }
+
+    .quote_card {
+        position: relative;
+        top: 0;
+        width: auto;
+        margin: -44px 8px 0;
+        padding: 20px;
+    }
+
+    /* cam kết */
+    #cam-ket {
+        padding: 16px 12px;
+    }
+
+    .promise {
+        padding: 40px 20px;
+        border-radius: 24px;
+    }
+
+    .promise h2 {
+        margin-bottom: 28px;
+    }
+
+    .promise_item {
+        float: none;
+        width: auto;
+        min-height: 56px;
+        margin: 0 0 28px;
+        padding-left: 72px;
+        position: relative;
+    }
+
+    .promise_item:last-child {
+        margin-bottom: 0;
+    }
+
+    .promise_item img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 56px;
+        height: 56px;
+    }
+
+    .promise_item p {
+        margin-top: 4px;
+    }
+
+    /* hỏi đáp */
+    .faq {
+        display: block;
+        padding-top: 40px;
+    }
+
+    .faq img {
+        display: none;
+    }
+
+    .faq div {
+        width: 100%;
+    }
+
+    .faq h2, .join h2 {
+        font-size: 30px;
+    }
+
+    .faq h2 {
+        margin-bottom: 12px;
+    }
+
+    .faq summary {
+        font-size: 16px;
+        line-height: 24px;
+        padding: 16px 0;
+    }
+
+    .faq p {
+        padding-right: 0;
+    }
+
+    /* dành cho thợ: ảnh nằm trên, chữ nằm dưới */
+    #danh-cho-tho {
+        padding: 16px 12px 56px;
+    }
+
+    .join {
+        display: block;
+        border-radius: 24px;
+    }
+
+    .join img {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-position: center 30%;
+        border-radius: 0 0 64px;
+    }
+
+    .join div {
+        width: 100%;
+        padding: 24px 20px 28px;
+    }
+
+    .join p {
+        margin: 12px 0 24px;
+        font-size: 16px;
+        line-height: 26px;
+    }
+
+    .join .button {
+        display: block;
+    }
+}
