@@ -69,7 +69,17 @@ public class ServiceCategoryDAO {
     public List<ServiceCategory> findAll() {
         EntityManager em = JpaUtil.getEntityManager();
         try {
-            String jpql = "SELECT c FROM ServiceCategory c";
+            String jpql = "SELECT c FROM ServiceCategory c ORDER BY c.categoryId";
+            return em.createQuery(jpql, ServiceCategory.class).getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<ServiceCategory> findAllWithServices() {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT DISTINCT c FROM ServiceCategory c LEFT JOIN FETCH c.services ORDER BY c.categoryId";
             return em.createQuery(jpql, ServiceCategory.class).getResultList();
         } finally {
             em.close();

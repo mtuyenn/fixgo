@@ -119,4 +119,19 @@ public class ReviewDAO {
             em.close();
         }
     }
+
+    // điểm trung bình của mọi đánh giá, chưa có đánh giá nào thì lấy 4.5
+    public double getSystemRating() {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT AVG(r.rating) FROM Review r";
+            Double average = em.createQuery(jpql, Double.class).getSingleResult();
+            if (average == null) {
+                return 4.5;
+            }
+            return average;
+        } finally {
+            em.close();
+        }
+    }
 }
