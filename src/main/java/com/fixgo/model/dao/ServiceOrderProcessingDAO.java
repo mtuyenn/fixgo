@@ -6,6 +6,7 @@ import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class ServiceOrderProcessingDAO {
@@ -120,6 +121,25 @@ public class ServiceOrderProcessingDAO {
                     .setParameter("techId", technicianId)
                     .setParameter("statuses", activeStatuses)
                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    // đếm số đơn thợ đã nhận từ thời điểm from, không tính đơn đã hủy
+    public int countOrdersSince(Long technicianId, LocalDateTime from) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT COUNT(p) FROM ServiceOrderProcessing p "
+                    + "WHERE p.technician.userId = :techId "
+                    + "AND p.processingStatus <> :cancelled "
+                    + "AND p.serviceOrder.bookingTime >= :from";
+            Long count = em.createQuery(jpql, Long.class)
+                    .setParameter("techId", technicianId)
+                    .setParameter("cancelled", OrderProcessingStatus.CANCELLED)
+                    .setParameter("from", from)
+                    .getSingleResult();
+            return count.intValue();
         } finally {
             em.close();
         }

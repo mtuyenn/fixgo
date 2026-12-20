@@ -1,0 +1,447 @@
+/* main.css: các style dùng chung cho mọi trang (header, footer, nút)
+   màu lấy từ bản thiết kế Figma:
+   xanh #1557D6, xanh nhạt #EAF1FE, chữ đậm #0B1F44,
+   chữ phụ #56657F, đường kẻ #DCE4F0, nền xám #F3F7FD */
+
+/* the styles for the elements */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Be Vietnam Pro", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 26px;
+    color: #0B1F44;
+    background-color: white;
+}
+
+a {
+    color: #0B1F44;
+    text-decoration: none;
+}
+
+input:focus, select:focus {
+    outline: 3px solid #8DB4FF;
+}
+
+ul {
+    list-style-type: none;
+}
+
+img {
+    display: block;
+}
+
+b {
+    font-weight: 600;
+}
+
+small {
+    font-size: 14px;
+    line-height: 20px;
+    color: #56657F;
+}
+
+h1 {
+    font-size: 64px;
+    line-height: 74px;
+    letter-spacing: -2px;
+}
+
+h2 {
+    font-size: 48px;
+    line-height: 58px;
+    letter-spacing: -1.5px;
+}
+
+h3 {
+    font-size: 22px;
+    line-height: 32px;
+}
+
+/* the styles for the buttons */
+.button {
+    display: inline-block;
+    padding: 16px 28px;
+    border: none;
+    border-radius: 16px;
+    font-family: "Be Vietnam Pro", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+}
+
+.blue {
+    background-color: #1557D6;
+    color: white;
+}
+
+.blue:hover {
+    background-color: #0F48B8;
+}
+
+.dark {
+    background-color: #0B1F44;
+    color: white;
+}
+
+.light {
+    background-color: #EAF1FE;
+    color: #1557D6;
+}
+
+.light:hover {
+    background-color: #D8E5FD;
+}
+
+.white {
+    background-color: white;
+    color: #0B1F44;
+}
+
+/* chỉ hiện trên điện thoại, PC thì ẩn */
+.only-mobile, #menu_button, #header_book, #menu .book {
+    display: none;
+}
+
+/* the styles for the header */
+header {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 40px;
+    overflow: hidden;
+}
+
+.logo {
+    float: left;
+    margin-top: 4px;
+    margin-right: 56px;
+    font-size: 20px;
+    line-height: 40px;
+    font-weight: 700;
+    color: #1557D6;
+}
+
+.logo img {
+    float: left;
+    width: 40px;
+    height: 40px;
+    margin-right: 10px;
+    padding: 9px;
+    border-radius: 12px;
+    background-color: #1557D6;
+}
+
+#menu {
+    overflow: hidden;
+}
+
+#menu a {
+    float: left;
+    margin-right: 36px;
+    line-height: 48px;
+    font-weight: 600;
+    outline-offset: -3px;
+}
+
+#menu a:hover {
+    color: #1557D6;
+}
+
+#menu .account {
+    float: right;
+}
+
+#menu .account a {
+    margin-right: 24px;
+}
+
+#menu .account .button {
+    margin-right: 0;
+    padding: 12px 28px;
+    border-radius: 24px;
+    line-height: 24px;
+    color: white;
+}
+
+/* the styles for the footer */
+footer {
+    background-color: #F3F7FD;
+    color: #56657F;
+}
+
+.footer_inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 64px 40px 32px;
+}
+
+.footer_about {
+    float: left;
+    width: 400px;
+}
+
+.footer_about .logo {
+    margin-right: 0;
+}
+
+.footer_about p {
+    clear: both;
+    padding-top: 16px;
+}
+
+.footer_links {
+    float: right;
+}
+
+.footer_links div {
+    float: left;
+    margin-left: 96px;
+}
+
+.footer_links b, .footer_links a {
+    display: block;
+    margin-bottom: 12px;
+}
+
+.footer_links b {
+    color: #0B1F44;
+}
+
+.footer_links a {
+    color: #56657F;
+}
+
+.footer_links a:hover {
+    color: #1557D6;
+}
+
+.social {
+    clear: both;
+    padding-top: 56px;
+    font-size: 14px;
+}
+
+.social div {
+    overflow: hidden;
+    padding-top: 24px;
+    border-top: 1px solid #DCE4F0;
+}
+
+.social b {
+    float: left;
+    margin-right: 20px;
+    line-height: 44px;
+}
+
+.social a {
+    float: left;
+    margin-right: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background-color: #0B1F44;
+}
+
+.social a:hover {
+    background-color: #1557D6;
+}
+
+.social img {
+    width: 20px;
+    height: 20px;
+}
+
+/* màn hình nhỏ hơn 1200px */
+@media only screen and (max-width: 1199px) {
+    h1 {
+        font-size: 52px;
+        line-height: 62px;
+    }
+
+    h2 {
+        font-size: 40px;
+        line-height: 50px;
+    }
+
+    .logo {
+        margin-right: 40px;
+    }
+
+    #menu a {
+        margin-right: 24px;
+    }
+
+    .footer_about {
+        width: 340px;
+    }
+
+    .footer_links div {
+        margin-left: 48px;
+    }
+}
+
+/* máy tính bảng và điện thoại */
+@media only screen and (max-width: 959px) {
+    h1 {
+        font-size: 40px;
+        line-height: 48px;
+        letter-spacing: -1px;
+    }
+
+    h2 {
+        font-size: 32px;
+        line-height: 40px;
+        letter-spacing: -1px;
+    }
+
+    h3 {
+        font-size: 20px;
+        line-height: 28px;
+    }
+
+    .only-pc {
+        display: none;
+    }
+
+    .only-mobile {
+        display: block;
+    }
+
+    /* header trên điện thoại: logo, nút Đặt thợ, nút menu */
+    header {
+        padding: 10px 10px 10px 20px;
+    }
+
+    .logo {
+        margin-top: 2px;
+        margin-right: 0;
+    }
+
+    #menu {
+        display: none;
+    }
+
+    #menu_button {
+        display: block;
+        float: right;
+        padding: 10px;
+        border: none;
+        background: none;
+        cursor: pointer;
+    }
+
+    #header_book {
+        display: block;
+        float: right;
+        margin-right: 4px;
+        padding: 10px 18px;
+        border-radius: 22px;
+    }
+
+    #menu_button .icon_close {
+        display: none;
+    }
+
+    /* khi bấm nút menu thì body có class menu_open */
+    .menu_open {
+        overflow: hidden;
+    }
+
+    .menu_open #menu {
+        display: block;
+        position: fixed;
+        z-index: 10;
+        top: 64px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 12px 20px;
+        overflow-y: auto;
+        background-color: white;
+    }
+
+    .menu_open #header_book, .menu_open #menu_button .icon_open {
+        display: none;
+    }
+
+    .menu_open #menu_button .icon_close {
+        display: block;
+    }
+
+    #menu a, #menu .account a {
+        float: none;
+        display: block;
+        margin: 0;
+        padding: 18px 0;
+        border-bottom: 1px solid #DCE4F0;
+        font-size: 20px;
+        line-height: 28px;
+        font-weight: 700;
+    }
+
+    #menu .account {
+        float: none;
+    }
+
+    #menu .account .button {
+        display: block;
+        margin-top: 12px;
+        padding: 16px;
+        border: none;
+        border-radius: 16px;
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+    }
+
+    #menu .account .book {
+        margin-top: 28px;
+    }
+
+    #menu .account .register {
+        background-color: #EAF1FE;
+        color: #1557D6;
+    }
+
+    /* footer trên điện thoại */
+    .footer_inner {
+        max-width: 560px;
+        padding: 40px 20px 24px;
+    }
+
+    .footer_about, .footer_links {
+        float: none;
+        width: auto;
+    }
+
+    .footer_links {
+        overflow: hidden;
+        padding-top: 32px;
+    }
+
+    .footer_links div {
+        width: 50%;
+        margin: 0;
+        padding-bottom: 12px;
+    }
+
+    .social {
+        padding-top: 12px;
+    }
+
+    .social div {
+        padding-top: 20px;
+    }
+
+    .social b {
+        float: none;
+        display: block;
+        margin-bottom: 12px;
+        line-height: 26px;
+    }
+}

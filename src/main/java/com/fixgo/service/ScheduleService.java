@@ -1,15 +1,15 @@
-package com.fixgo.model.service;
+package com.fixgo.service;
 
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
+import com.fixgo.model.entity.order.ServiceOrderProcessing;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
-// các hàm tính toán dùng cho thuật toán điều phối
-public class DispatchService {
-    // bán kính Trái Đất (km)
-    public static final double EARTH_RADIUS_KM = 6371;
+// các hàm tính thời gian đi đường và kiểm tra trùng lịch của thợ
+public class ScheduleService {
     // đường phố thực tế dài hơn đường chim bay khoảng 30%
     public static final double ROAD_FACTOR = 1.3;
     // tốc độ trung bình trong thành phố (km/h)
@@ -17,20 +17,9 @@ public class DispatchService {
     // thời gian chuẩn bị đồ nghề trước khi đi (phút)
     public static final int PREPARE_MINUTES = 10;
 
-    // khoảng cách đường chim bay giữa 2 vị trí (km), công thức Haversine
-    public static double distanceKm(Location a, Location b) {
-        double dLat = Math.toRadians(b.getLatitude() - a.getLatitude());
-        double dLng = Math.toRadians(b.getLongitude() - a.getLongitude());
-        double h = Math.pow(Math.sin(dLat / 2), 2)
-                + Math.cos(Math.toRadians(a.getLatitude()))
-                * Math.cos(Math.toRadians(b.getLatitude()))
-                * Math.pow(Math.sin(dLng / 2), 2);
-        return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
-    }
-
     // thời gian đi từ a tới b (phút): ETA = d x 1.3 / 25 x 60 + 10, làm tròn lên
     public static int travelMinutes(Location a, Location b) {
-        double d = distanceKm(a, b);
+        double d = DispatchService.distanceKm(a, b);
         double minutes = d * ROAD_FACTOR / CITY_SPEED_KMH * 60;
         return (int) Math.ceil(minutes) + PREPARE_MINUTES;
     }
@@ -70,5 +59,15 @@ public class DispatchService {
         LocalDateTime oldEnd = endTime(oldOrder).plusMinutes(eta);
         LocalDateTime newEnd = endTime(newOrder).plusMinutes(eta);
         return overlaps(startTime(oldOrder), oldEnd, startTime(newOrder), newEnd);
+    }
+
+    // thợ có rảnh để nhận đơn mới không
+    // activeOrders: các đơn thợ đang giữ (ACCEPTED, ON_THE_WAY, IN_PROGRESS)
+    public static boolean isFree(List<ServiceOrderProcessing> activeOrders, ServiceOrder newOrder) {
+        for (ServiceOrderProcessing processing : activeOrders) {
+            // TODO (TV 2): đơn mới là Đặt ngay mà thợ đang ON_THE_WAY hoặc IN_PROGRESS thì trả về false
+            // TODO (TV 2): đơn cũ trùng lịch với đơn mới (isConflict) thì trả về false
+        }
+        return true;
     }
 }

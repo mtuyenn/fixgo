@@ -1,0 +1,49 @@
+main {
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+}
+
+main a {
+    color: #1557D6;
+}
+
+main h1 {
+    margin: 24px 0;
+    font-size: 36px;
+    line-height: 46px;
+    letter-spacing: -1px;
+}
+
+main section {
+    margin-bottom: 36px;
+}
+
+main h2 {
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: normal;
+}
+
+main p {
+    margin: 8px 0 20px;
+    color: #56657F;
+}
+
+main li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-top: 1px solid #DCE4F0;
+}
+
+main small {
+    display: block;
+    margin-top: 4px;
+}
+
+main b {
+    white-space: nowrap;
+}
