@@ -1,0 +1,196 @@
+/* login.css: các style riêng của trang đăng nhập (login.jsp)
+   logo và nút nằm trong main.css */
+
+#login {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 40px 96px 40px 80px;
+    overflow: hidden;
+}
+
+main {
+    clear: both;
+    overflow: hidden;
+    padding-top: 36px;
+}
+
+/* the styles for the form column */
+.login_form {
+    float: left;
+    width: 420px;
+    margin-left: 70px;
+    padding-top: 104px;
+}
+
+h1 {
+    font-size: 48px;
+    line-height: 58px;
+    letter-spacing: -1.5px;
+}
+
+.intro {
+    margin-top: 8px;
+    font-size: 18px;
+    line-height: 30px;
+    color: #56657F;
+}
+
+/* hộp báo lỗi */
+.error {
+    margin-top: 40px;
+    padding: 14px 16px 14px 52px;
+    border: 1px solid #FECDCA;
+    border-radius: 14px;
+    background: #FEF3F2 url("../images/icons/alert.svg") no-repeat 16px 15px;
+    font-weight: 600;
+    color: #B42318;
+}
+
+form {
+    margin-top: 40px;
+}
+
+.error + form {
+    margin-top: 24px;
+}
+
+/* the styles for the labels and text boxes */
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+#email, #password {
+    display: block;
+    width: 100%;
+    padding: 16px 16px 16px 52px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 14px;
+    font-family: "Be Vietnam Pro", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 26px;
+    color: #0B1F44;
+}
+
+#email {
+    margin-bottom: 20px;
+    background: white url("../images/icons/mail.svg") no-repeat 16px center;
+}
+
+#password {
+    padding-right: 52px;
+    background: white url("../images/icons/lock.svg") no-repeat 16px center;
+}
+
+#email:focus, #password:focus {
+    border-color: #1557D6;
+}
+
+.password_label {
+    overflow: hidden;
+}
+
+.password_label label {
+    float: left;
+}
+
+.password_label a {
+    float: right;
+    font-weight: 600;
+    color: #1557D6;
+}
+
+/* nút con mắt nằm bên phải ô mật khẩu */
+.password_box {
+    position: relative;
+}
+
+#show_password {
+    position: absolute;
+    top: 13px;
+    right: 10px;
+    padding: 6px;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+/* the styles for the button and the register link */
+form .button {
+    display: block;
+    width: 100%;
+    margin-top: 28px;
+}
+
+.register {
+    margin-top: 24px;
+    text-align: center;
+    color: #56657F;
+}
+
+.register a {
+    font-weight: 600;
+    color: #1557D6;
+}
+
+/* the styles for the photo */
+.login_photo {
+    float: right;
+    width: 50%;
+    max-width: 670px;
+    height: auto;
+}
+
+/* màn hình nhỏ hơn 1200px */
+@media only screen and (max-width: 1199px) {
+    #login {
+        padding: 40px;
+    }
+
+    .login_form {
+        margin-left: 0;
+    }
+
+    .login_photo {
+        width: 45%;
+        margin-top: 40px;
+    }
+}
+
+/* máy tính bảng và điện thoại: bỏ ảnh, form chiếm cả màn hình */
+@media only screen and (max-width: 959px) {
+    #login {
+        max-width: 560px;
+        padding: 20px;
+    }
+
+    main {
+        padding-top: 48px;
+    }
+
+    .login_form {
+        float: none;
+        width: auto;
+        padding-top: 0;
+    }
+
+    .login_photo {
+        display: none;
+    }
+
+    h1 {
+        font-size: 40px;
+        line-height: 48px;
+        letter-spacing: -1px;
+    }
+
+    .intro {
+        font-size: 16px;
+        line-height: 26px;
+    }
+
+    .error, form {
+        margin-top: 28px;
+    }
+}
