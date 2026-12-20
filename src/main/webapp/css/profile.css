@@ -1,0 +1,230 @@
+/* profile.css: style riêng cho trang hồ sơ (profile.jsp)
+   header, footer, logo và .button đã có sẵn trong main.css */
+
+body {
+    background-color: #F3F7FD;
+}
+
+header {
+    background-color: white;
+    border-bottom: 1px solid #DCE4F0;
+}
+
+main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+}
+
+/* hộp thông báo */
+.notice {
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid #ABEFC6;
+    border-radius: 14px;
+    background-color: #ECFDF3;
+    font-weight: 600;
+    color: #027A48;
+}
+
+.error {
+    margin-bottom: 20px;
+    padding: 14px 16px 14px 52px;
+    border: 1px solid #FECDCA;
+    border-radius: 14px;
+    background: #FEF3F2 url("../images/icons/alert.svg") no-repeat 16px 15px;
+    font-weight: 600;
+    color: #B42318;
+}
+
+/* khung tóm tắt người dùng & nút bật sẵn sàng của thợ */
+.summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 20px 24px;
+    border: 1px solid #DCE4F0;
+    border-radius: 16px;
+    background-color: white;
+}
+
+.summary h1 {
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: normal;
+}
+
+.summary p {
+    color: #56657F;
+}
+
+.availability {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.availability .button {
+    padding: 10px 20px;
+    border-radius: 24px;
+}
+
+/* nhãn trạng thái */
+.badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.ok {
+    background-color: #ECFDF3;
+    color: #027A48;
+}
+
+.wait {
+    background-color: #FFFAEB;
+    color: #B54708;
+}
+
+.reject {
+    background-color: #FEF3F2;
+    color: #B42318;
+}
+
+.off {
+    background-color: #F3F7FD;
+    color: #56657F;
+}
+
+/* thanh chọn tab bằng thẻ <a> thuần MVC */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.tabs a {
+    padding: 10px 18px;
+    border: 1px solid #DCE4F0;
+    border-radius: 12px;
+    background-color: white;
+    font-weight: 600;
+    color: #56657F;
+}
+
+.tabs a.active {
+    border-color: #1557D6;
+    background-color: #1557D6;
+    color: white;
+}
+
+/* khung nội dung của tab đang mở */
+section.card {
+    padding: 24px;
+    border: 1px solid #DCE4F0;
+    border-radius: 16px;
+    background-color: white;
+}
+
+.card h2 {
+    margin-bottom: 16px;
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: normal;
+}
+
+.card h3 {
+    margin: 24px 0 14px;
+    font-size: 18px;
+    line-height: 26px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="password"],
+input[type="number"],
+select {
+    display: block;
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 12px;
+    font-family: "Be Vietnam Pro", Arial, sans-serif;
+    font-size: 16px;
+    color: #0B1F44;
+    background-color: white;
+}
+
+input:disabled {
+    background-color: #F3F7FD;
+    color: #56657F;
+}
+
+.two_cols {
+    display: flex;
+    gap: 16px;
+}
+
+.two_cols div {
+    flex: 1;
+}
+
+#map {
+    width: 100%;
+    height: 300px;
+    margin-bottom: 8px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 14px;
+}
+
+.hint {
+    display: block;
+    margin-bottom: 16px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px 8px;
+    border-bottom: 1px solid #DCE4F0;
+    text-align: left;
+}
+
+th {
+    color: #56657F;
+}
+
+.delete_btn {
+    padding: 6px 12px;
+    border: 1px solid #FECDCA;
+    border-radius: 10px;
+    background-color: #FEF3F2;
+    font-family: inherit;
+    font-weight: 600;
+    color: #B42318;
+    cursor: pointer;
+}
+
+@media only screen and (max-width: 959px) {
+    .two_cols {
+        flex-direction: column;
+        gap: 0;
+    }
+}
