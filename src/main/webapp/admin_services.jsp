@@ -9,7 +9,7 @@
 
     <title>Quản lý dịch vụ | HomeFix</title>
 
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css">  // đọc lại
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css">
 </head>
 
 <body>
@@ -74,9 +74,40 @@
                 <p>Quản lý nhóm dịch vụ, giá công và thời lượng dự kiến.</p>
             </div>
 
-            <button class="primary" id="create">
-                ＋ Thêm dịch vụ
-            </button>
+            <c:if test="${not empty selectedCategory}">
+                <form action="${pageContext.request.contextPath}/admin/services"
+                      method="post">
+
+                    <input type="hidden" name="action" value="addService">
+
+                    <input type="hidden"
+                           name="categoryId"
+                           value="${selectedCategory.categoryId}">
+
+                    <input type="text"
+                           name="serviceName"
+                           placeholder="Tên dịch vụ"
+                           required>
+
+                    <input type="number"
+                           name="unitPrice"
+                           placeholder="Giá công"
+                           min="0"
+                           step="0.01"
+                           required>
+
+                    <input type="number"
+                           name="estimatedDuration"
+                           placeholder="Thời lượng (phút)"
+                           min="1"
+                           required>
+
+                    <button class="primary" type="submit">
+                        ＋ Thêm dịch vụ
+                    </button>
+                </form>
+            </c:if>
+
         </div>
 
 
@@ -87,9 +118,30 @@
                 <div class="toolbar">
                     <h2>Nhóm dịch vụ</h2>
 
-                    <button id="newGroup">
-                        ＋ Thêm
-                    </button>
+                    <form action="${pageContext.request.contextPath}/admin/services"
+                          method="post">
+
+                        <input type="hidden" name="action" value="addCategory">
+
+                        <input type="text"
+                               name="categoryName"
+                               placeholder="Tên nhóm dịch vụ"
+                               required>
+
+                        <button type="submit">
+                            ＋ Thêm
+                        </button>
+                    </form>
+
+                        <input type="text"
+                               name="categoryName"
+                               placeholder="Tên nhóm dịch vụ"
+                               required>
+
+                        <button type="submit">
+                            ＋ Thêm
+                        </button>
+                    </form>
                 </div>
 
                 <div id="groups">

@@ -10,6 +10,10 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import com.fixgo.model.entity.catalog.ServiceCategory;
+import com.fixgo.model.dao.ServiceDAO;
+import com.fixgo.model.entity.catalog.Service;
+import java.math.BigDecimal;
 
 import java.io.IOException;
 
@@ -17,6 +21,7 @@ import java.io.IOException;
 public class AdminServlet extends HttpServlet {
 
     private final ServiceCategoryDAO categoryDAO = new ServiceCategoryDAO();
+    private final ServiceDAO serviceDAO = new ServiceDAO();
 
     @Override
     protected void doGet(
@@ -74,7 +79,105 @@ public class AdminServlet extends HttpServlet {
                 }
 
         // Chuyển dữ liệu sang JSP.
-        request.getRequestDispatcher("/WEB-INF/admin_services.jsp")
+        request.getRequestDispatcher("/admin_services.jsp")
                 .forward(request, response);
     }
+
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) throws ServletException, IOException {
+
+        request.setCharacterEncoding("UTF-8");
+        String action = request.getParameter("action");
+
+        // Kiểm tra quyền trước khi cho phép thêm nhóm.
+        HttpSession session = request.getSession(false);
+        Account account = session == null
+                ? null
+                : (Account) session.getAttribute("account");
+
+        if (account == null) {
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+
+        if (account.getRole() != Role.ADMIN
+                || account.getStatus() != AccountStatus.ACTIVE) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
+        if ("addService".equals(action)) {
+            try {
+                Long categoryId = Long.valueOf(request.getParameter("categoryId"));
+                String serviceName = request.getParameter("serviceName");
+                BigDecimal unitPrice = new BigDecimal(request.getParameter("unitPrice"));
+                int duration = Integer.parseInt(request.getParameter("estimatedDuration"));
+
+                if (serviceName == null || serviceName.isBlank()
+                        || serviceName.trim().length() > 255
+                        || unitPrice.signum() < 0
+                        || unitPrice.scale() > 2
+                        || unitPrice.precision() - unitPrice.scale() > 13
+                        || duration <= 0) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                    return;
+                }
+
+                ServiceCategory category = categoryDAO.findByIdWithServices(categoryId);
+
+                if (category == null) {
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    return;
+                }
+
+                Service service = new Service(
+                        serviceName.trim(),
+                        unitPrice,
+                        duration,
+                        category
+                );
+
+                serviceDAO.save(service);
+
+                response.sendRedirect(
+                        request.getContextPath()
+                                + "/admin/services?categoryId=" + categoryId
+                );
+                return;
+
+            } catch (NumberFormatException | NullPointerException e) {
+                response.sendError(
+                        HttpServletResponse.SC_BAD_REQUEST,
+                        "Thông tin dịch vụ không hợp lệ."
+                );
+                return;
+            }
+        }
+
+        if (!"addCategory".equals(action)) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+
+        String categoryName = request.getParameter("categoryName");
+
+        if (categoryName == null || categoryName.isBlank()) {
+            response.sendError(
+                    HttpServletResponse.SC_BAD_REQUEST,
+                    "Tên nhóm dịch vụ không được để trống."
+            );
+            return;
+        }
+
+        ServiceCategory category = new ServiceCategory();
+        category.setCategoryName(categoryName.trim());
+
+        categoryDAO.save(category);
+
+        response.sendRedirect(request.getContextPath() + "/admin/services");
+    }
+
 }
