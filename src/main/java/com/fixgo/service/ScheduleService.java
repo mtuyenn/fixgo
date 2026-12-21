@@ -4,6 +4,8 @@ import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.entity.order.ServiceOrderProcessing;
+import com.fixgo.model.enumeration.BookingType;
+import com.fixgo.model.enumeration.OrderProcessingStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -65,8 +67,18 @@ public class ScheduleService {
     // activeOrders: các đơn thợ đang giữ (ACCEPTED, ON_THE_WAY, IN_PROGRESS)
     public static boolean isFree(List<ServiceOrderProcessing> activeOrders, ServiceOrder newOrder) {
         for (ServiceOrderProcessing processing : activeOrders) {
+            OrderProcessingStatus status = processing.getProcessingStatus();
+
             // TODO (TV 2): đơn mới là Đặt ngay mà thợ đang ON_THE_WAY hoặc IN_PROGRESS thì trả về false
+            if (newOrder.getBookingType() == BookingType.INSTANT_BOOKING
+                    && (status == OrderProcessingStatus.ON_THE_WAY
+                        || status == OrderProcessingStatus.IN_PROGRESS)) {
+                return false;
+            }
             // TODO (TV 2): đơn cũ trùng lịch với đơn mới (isConflict) thì trả về false
+            if (isConflict(processing.getServiceOrder(), newOrder)) {
+                return false;
+            }
         }
         return true;
     }

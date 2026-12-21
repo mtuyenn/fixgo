@@ -114,7 +114,9 @@ public class ServiceOrderProcessingDAO {
                     OrderProcessingStatus.IN_PROGRESS
             );
             String jpql = "SELECT p FROM ServiceOrderProcessing p "
-                    + "LEFT JOIN FETCH p.serviceOrder "
+                    + "LEFT JOIN FETCH p.serviceOrder o "
+                    + "LEFT JOIN FETCH o.serviceDetails d "
+                    + "LEFT JOIN FETCH d.service "
                     + "WHERE p.technician.userId = :techId "
                     + "AND p.processingStatus IN :statuses";
             return em.createQuery(jpql, ServiceOrderProcessing.class)
