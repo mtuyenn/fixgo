@@ -1,44 +1,39 @@
 package com.fixgo.controller;
 
-import com.fixgo.model.dao.ServiceCategoryDAO;
-import com.fixgo.model.entity.catalog.ServiceCategory;
+import com.fixgo.service.CatalogService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.*;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.util.List;
 
 @WebServlet("/services")
 public class ServiceServlet extends HttpServlet {
-    private final ServiceCategoryDAO categoryDAO = new ServiceCategoryDAO();
+    private final CatalogService catalogService = new CatalogService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String categoryId = request.getParameter("categoryId");
-        List<ServiceCategory> categories;
-
-        if (categoryId == null) {
-            categories = categoryDAO.findAllWithServices();
-        } else {
-            Long id;
-            try {
-                id = Long.valueOf(categoryId);
-            } catch (NumberFormatException e) {
-                response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-                return;
-            }
-
-            ServiceCategory category = categoryDAO.findByIdWithServices(id);
-            if (category == null) {
-                response.sendError(HttpServletResponse.SC_NOT_FOUND);
-                return;
-            }
-            categories = List.of(category);
+        CatalogService.CatalogPage page;
+        try {
+            page = catalogService.search(request.getParameter("categoryId"), request.getParameter("group"),
+                    request.getParameter("q"));
+        } catch (IllegalArgumentException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
         }
-
-        request.setAttribute("categories", categories);
+        if (page == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        request.setAttribute("catalogFilters", page.filters());
+        request.setAttribute("catalogCards", page.cards());
+        request.setAttribute("activeCategoryId", page.categoryId());
+        request.setAttribute("activeGroup", page.group());
+        request.setAttribute("additionalGroup", page.additionalGroup());
+        request.setAttribute("catalogQuery", page.query());
         request.getRequestDispatcher("/services.jsp").forward(request, response);
     }
 }

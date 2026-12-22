@@ -7,50 +7,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Giá dịch vụ - HomeFix</title>
+    <title>Danh mục dịch vụ - HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
     <link rel="stylesheet" href="<c:url value='/css/services.css'/>">
-    <script src="<c:url value='/js/main.js'/>"></script>
+    <script src="<c:url value='/js/services.js'/>" defer></script>
 </head>
 <body>
-<jsp:include page="/includes/header.jsp" />
+<jsp:include page="/includes/customer-header.jsp" />
 
-<main>
-    <a href="<c:url value='/'/>#gia-cong">← Quay lại các nhóm dịch vụ</a>
-    <h1>Giá dịch vụ</h1>
+<main class="catalog">
+    <h1>Danh mục dịch vụ</h1>
 
-    <c:if test="${empty categories}">
-        <p>Hiện chưa có nhóm dịch vụ nào.</p>
-    </c:if>
+    <form class="catalog__search" action="<c:url value='/services'/>" method="get" role="search">
+        <button type="submit" aria-label="Tìm dịch vụ">
+            <img src="<c:url value='/images/icons/search.svg'/>" alt="">
+        </button>
+        <input type="search" name="q" aria-label="Tìm dịch vụ" placeholder="Tìm dịch vụ"
+               value="<c:out value='${catalogQuery}'/>">
+        <c:choose>
+            <c:when test="${not empty activeCategoryId}">
+                <input type="hidden" name="categoryId" value="${activeCategoryId}">
+            </c:when>
+            <c:when test="${not empty activeGroup}">
+                <input type="hidden" name="group" value="<c:out value='${activeGroup}'/>">
+            </c:when>
+        </c:choose>
+    </form>
 
-    <c:forEach var="category" items="${categories}">
-        <section>
-            <h2><c:out value="${category.categoryName}" /></h2>
-            <p><c:out value="${category.description}" /></p>
+    <%-- Chọn bộ lọc sẽ mở toàn bộ dịch vụ của nhóm và xóa từ khóa cũ. --%>
+    <nav class="catalog__filters" aria-label="Lọc theo nhóm dịch vụ">
+        <a href="<c:url value='/services'/>" class="button ${empty activeGroup ? 'blue' : 'light'}"
+           aria-current="${empty activeGroup ? 'true' : 'false'}">Tất cả</a>
+        <c:forEach var="filter" items="${catalogFilters}">
+            <c:set var="active" value="${activeGroup eq filter}" />
+            <c:url var="filterUrl" value="/services">
+                <c:param name="group" value="${filter}" />
+            </c:url>
+            <a href="<c:out value='${filterUrl}'/>" class="button ${active ? 'blue' : 'light'}"
+               aria-current="${active ? 'true' : 'false'}"><c:out value="${filter}" /></a>
+        </c:forEach>
+        <c:if test="${additionalGroup}">
+            <span class="button blue" aria-current="true"><c:out value="${activeGroup}" /></span>
+        </c:if>
+    </nav>
 
-            <c:if test="${empty category.services}">
-                <p>Nhóm này chưa có dịch vụ.</p>
-            </c:if>
-            <ul>
-                <c:forEach var="service" items="${category.services}">
-                    <li>
-                        <div>
-                            <c:out value="${service.serviceName}" />
-                            <small>Dự kiến ${service.estimatedDuration} phút</small>
+    <c:choose>
+        <c:when test="${empty catalogCards}">
+            <p class="catalog__empty">Không tìm thấy dịch vụ.</p>
+        </c:when>
+        <c:otherwise>
+            <div class="catalog__grid">
+                <c:forEach var="card" items="${catalogCards}">
+                    <c:set var="service" value="${card.service()}" />
+                    <c:url var="bookingUrl" value="/customer/orders">
+                        <c:param name="action" value="new" />
+                        <c:param name="serviceId" value="${service.serviceId}" />
+                    </c:url>
+                    <article class="catalog__card" data-category="<c:out value='${card.categoryLabel()}'/>">
+                        <c:if test="${not empty card.photo()}">
+                            <c:url var="photoUrl" value="/images/${card.photo()}" />
+                            <img class="catalog__photo" src="<c:out value='${photoUrl}'/>" alt="" loading="lazy">
+                        </c:if>
+                        <div class="catalog__card-body">
+                            <small><c:out value="${card.categoryLabel()}" /></small>
+                            <h2><c:out value="${service.serviceName}" /></h2>
+                            <p><fmt:formatNumber value="${service.unitPrice}" maxFractionDigits="2" /> đ / thiết bị
+                                <c:if test="${service.estimatedDuration gt 0}"> · ${service.estimatedDuration} phút</c:if>
+                            </p>
+                            <a class="button blue" href="<c:out value='${bookingUrl}'/>">Chọn hạng mục</a>
                         </div>
-                        <b><fmt:formatNumber value="${service.unitPrice}" maxFractionDigits="0" /> đ</b>
-                    </li>
+                    </article>
                 </c:forEach>
-            </ul>
-        </section>
-    </c:forEach>
-
-    <c:if test="${not empty param.categoryId}">
-        <a class="button light" href="<c:url value='/services'/>">Xem tất cả dịch vụ</a>
-    </c:if>
+            </div>
+        </c:otherwise>
+    </c:choose>
 </main>
 
-<jsp:include page="/includes/footer.jsp" />
 </body>
 </html>
