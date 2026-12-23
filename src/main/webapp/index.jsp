@@ -12,7 +12,15 @@
     <script src="<c:url value='/js/main.js'/>"></script>
 </head>
 <body>
-<jsp:include page="/includes/header.jsp" />
+<%-- Dùng menu khách hàng khi đã đăng nhập bằng tài khoản khách. --%>
+<c:choose>
+    <c:when test="${sessionScope.account.role eq 'CUSTOMER'}">
+        <jsp:include page="/includes/customer-header.jsp" />
+    </c:when>
+    <c:otherwise>
+        <jsp:include page="/includes/header.jsp" />
+    </c:otherwise>
+</c:choose>
 
 <main>
     <!-- mở đầu: ảnh căn phòng có gắn giá -->

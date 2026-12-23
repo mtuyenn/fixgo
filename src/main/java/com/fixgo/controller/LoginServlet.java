@@ -64,10 +64,17 @@ public class LoginServlet extends HttpServlet {
             request.changeSessionId();
             session.setAttribute("account", account);
 
-            boolean booking = account.getRole() == Role.CUSTOMER && "order".equals(request.getParameter("next"));
+            String next = request.getParameter("next");
+            boolean booking = account.getRole() == Role.CUSTOMER && "order".equals(next);
             String destination;
-            if(booking) {
+            if (booking) {
                 destination = "/customer/orders?action=new";
+                String serviceId = request.getParameter("serviceId");
+                if (serviceId != null && serviceId.matches("[1-9][0-9]{0,18}")) {
+                    destination += "&serviceId=" + serviceId;
+                }
+            } else if (account.getRole() == Role.CUSTOMER && "orders".equals(next)) {
+                destination = "/customer/orders?action=list";
             } else {
                 destination = getHomePage(account.getRole());
             }

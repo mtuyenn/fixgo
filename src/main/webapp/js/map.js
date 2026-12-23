@@ -34,9 +34,10 @@ function initPickerMap(mapId, latId, lngId) {
         marker = L.marker([startLat, startLng]).addTo(map);
     }
 
-    map.on("click", function(event) {
-        var lat = event.latlng.lat.toFixed(6);
-        var lng = event.latlng.lng.toFixed(6);
+    // Dùng chung cách đặt ghim cho thao tác bấm bản đồ và tìm địa chỉ.
+    map.setPickerPosition = function(latitude, longitude) {
+        var lat = latitude.toFixed(6);
+        var lng = longitude.toFixed(6);
 
         latInput.value = lat;
         lngInput.value = lng;
@@ -46,6 +47,19 @@ function initPickerMap(mapId, latId, lngId) {
         } else {
             marker.setLatLng([lat, lng]);
         }
+    };
+
+    map.clearPickerPosition = function() {
+        latInput.value = "";
+        lngInput.value = "";
+        if (marker !== null) {
+            marker.remove();
+            marker = null;
+        }
+    };
+
+    map.on("click", function(event) {
+        map.setPickerPosition(event.latlng.lat, event.latlng.lng);
     });
 
     return map;
