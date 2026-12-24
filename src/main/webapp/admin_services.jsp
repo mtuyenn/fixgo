@@ -1,227 +1,143 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="vi_VN" />
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <title>Quản lý dịch vụ | HomeFix</title>
-
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="<c:url value='/css/admin.css'/>?v=20261224-2">
+    <script defer src="<c:url value='/js/admin.js'/>?v=20261224-2"></script>
 </head>
+<body class="admin-services-page">
+<jsp:include page="/includes/admin_nav.jsp">
+    <jsp:param name="active" value="services" />
+    <jsp:param name="title" value="Dịch vụ" />
+</jsp:include>
 
-<body>
-
-    <%-- Thanh bên --%>
-    <aside>
-        <strong>
-            <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden="true">
-                <path fill="white" d="M1 12L14 1L27 12V26H1Z" />
-                <path stroke="#1557D6" stroke-width="3"
-                      d="M9 11V22M19 11V22M9 16H19" />
-            </svg>
-            HomeFix
-        </strong>
-
-        <small>QUẢN TRỊ</small>
-
-        <nav>
-            <a aria-current="page" href="admin_services.jsp">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
-                </svg>
-                Dịch vụ
-            </a>
-
-            <a href="admin_users.jsp">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M2 21a7 7 0 0 1 14 0M16 3q8 4 0 8M17 14q5 1 5 7" />
-                </svg>
-                Người dùng
-            </a>
-        </nav>
-
-        <footer>
-            HomeFix Admin<br>
-            <small>Dữ liệu mẫu</small>
-        </footer>
-    </aside>
-
-
-    <%-- Thanh phía trên --%>
-    <header>
-        <span>Quản trị / <b>Dịch vụ</b></span>
-
-        <i>QT</i>
-
+<main>
+    <div class="bar">
         <div>
-            <b>Quản trị viên</b><br>
-            admin@homefix.vn
+            <h1>Quản lý dịch vụ</h1>
+            <p>Quản lý nhóm dịch vụ, giá công và thời lượng dự kiến.</p>
         </div>
-    </header>
+    </div>
 
-
-    <%-- Nội dung trang --%>
-    <main>
-
-        <%-- Tiêu đề và nút thêm dịch vụ --%>
-        <div class="bar">
-            <div>
-                <h1>Quản lý dịch vụ</h1>
-                <p>Quản lý nhóm dịch vụ, giá công và thời lượng dự kiến.</p>
+    <div class="layout">
+        <section>
+            <div class="toolbar">
+                <h2>Nhóm dịch vụ</h2>
+                <button type="button" id="newGroup" data-open-dialog="add-category">＋ Thêm</button>
             </div>
+            <div id="groups">
+                <c:forEach var="category" items="${categories}">
+                    <a class="category-link ${category.categoryId eq selectedCategory.categoryId ? 'selected' : ''}"
+                       href="<c:url value='/admin/services'><c:param name='categoryId' value='${category.categoryId}'/></c:url>">
+                        <span><c:out value="${category.categoryName}" /></span>
+                        <span>${fn:length(category.services)}</span>
+                    </a>
+                </c:forEach>
+                <c:if test="${empty categories}"><p>Chưa có nhóm dịch vụ nào.</p></c:if>
+            </div>
+            <c:set var="totalServices" value="0" />
+            <c:forEach var="category" items="${categories}">
+                <c:set var="totalServices" value="${totalServices + fn:length(category.services)}" />
+            </c:forEach>
+            <p id="stats">${fn:length(categories)} nhóm &nbsp; • &nbsp; ${totalServices} dịch vụ</p>
+        </section>
 
-            <c:if test="${not empty selectedCategory}">
-                <form action="${pageContext.request.contextPath}/admin/services"
-                      method="post">
-
-                    <input type="hidden" name="action" value="addService">
-
-                    <input type="hidden"
-                           name="categoryId"
-                           value="${selectedCategory.categoryId}">
-
-                    <input type="text"
-                           name="serviceName"
-                           placeholder="Tên dịch vụ"
-                           required>
-
-                    <input type="number"
-                           name="unitPrice"
-                           placeholder="Giá công"
-                           min="0"
-                           step="0.01"
-                           required>
-
-                    <input type="number"
-                           name="estimatedDuration"
-                           placeholder="Thời lượng (phút)"
-                           min="1"
-                           required>
-
-                    <button class="primary" type="submit">
-                        ＋ Thêm dịch vụ
-                    </button>
-                </form>
-            </c:if>
-
-        </div>
-
-
-        <div class="layout">
-
-            <%-- Cột bên trái: nhóm dịch vụ --%>
-            <section>
-                <div class="toolbar">
-                    <h2>Nhóm dịch vụ</h2>
-
-                    <form action="${pageContext.request.contextPath}/admin/services"
-                          method="post">
-
-                        <input type="hidden" name="action" value="addCategory">
-
-                        <input type="text"
-                               name="categoryName"
-                               placeholder="Tên nhóm dịch vụ"
-                               required>
-
-                        <button type="submit">
-                            ＋ Thêm
+        <section>
+            <div class="toolbar service-toolbar">
+                <h2><c:out value="${empty selectedCategory ? 'Chọn nhóm dịch vụ' : selectedCategory.categoryName}" /></h2>
+                <c:if test="${not empty selectedCategory}">
+                    <div id="tools">
+                        <button type="button" class="icon" disabled title="Chức năng sửa nhóm đang hoàn thiện" aria-label="Chưa thể sửa nhóm">
+                            <img src="<c:url value='/images/icons/admin-edit.svg'/>" alt="" width="22" height="22">
                         </button>
-                    </form>
-
-                        <input type="text"
-                               name="categoryName"
-                               placeholder="Tên nhóm dịch vụ"
-                               required>
-
-                        <button type="submit">
-                            ＋ Thêm
+                        <button type="button" class="icon danger" disabled title="Chức năng xóa nhóm đang hoàn thiện" aria-label="Chưa thể xóa nhóm">
+                            <img src="<c:url value='/images/icons/admin-delete.svg'/>" alt="" width="22" height="22">
                         </button>
-                    </form>
+                    </div>
+                </c:if>
+                <div class="search-box">
+                    <img src="<c:url value='/images/icons/admin-search.svg'/>" alt="" width="22" height="22">
+                    <input type="search" id="query" placeholder="Tìm kiếm dịch vụ" aria-label="Tìm kiếm dịch vụ">
                 </div>
-
-                <div id="groups">
-                    <c:forEach var="category" items="${categories}">
-                        <a class="category-link"
-                           href="${pageContext.request.contextPath}/admin/services?categoryId=${category.categoryId}">
-                            <c:out value="${category.categoryName}" />
-                        </a>
+                <button type="button" class="primary add-service-button" data-open-dialog="add-service"
+                        ${empty selectedCategory ? 'disabled' : ''}>＋ Thêm dịch vụ</button>
+            </div>
+            <div class="scroll">
+                <table class="numeric">
+                    <thead><tr><th>Tên dịch vụ</th><th>Giá công</th><th>Thời lượng</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                    <c:forEach var="service" items="${selectedCategory.services}">
+                        <tr data-service-name="<c:out value='${service.serviceName}'/>">
+                            <td><c:out value="${service.serviceName}" /></td>
+                            <td><fmt:formatNumber value="${service.unitPrice}" maxFractionDigits="2" /> đ</td>
+                            <td>${service.estimatedDuration} phút</td>
+                            <td class="service-actions">
+                                <button type="button" class="icon" data-open-dialog="edit-${service.serviceId}" aria-label="Sửa <c:out value='${service.serviceName}'/>">
+                                    <img src="<c:url value='/images/icons/admin-edit.svg'/>" alt="" width="22" height="22">
+                                </button>
+                                <%-- Backend xóa chưa hoàn thành. --%>
+                                <button type="button" class="icon danger" disabled title="Chức năng xóa đang hoàn thiện" aria-label="Chưa thể xóa dịch vụ">
+                                    <img src="<c:url value='/images/icons/admin-delete.svg'/>" alt="" width="22" height="22">
+                                </button>
+                                <dialog id="edit-${service.serviceId}" aria-labelledby="edit-title-${service.serviceId}">
+                                    <form action="<c:url value='/admin/services'/>" method="post">
+                                        <input type="hidden" name="action" value="editService">
+                                        <input type="hidden" name="serviceId" value="${service.serviceId}">
+                                        <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
+                                        <div class="dialog-heading"><h2 id="edit-title-${service.serviceId}">Chỉnh sửa dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
+                                        <div class="fields">
+                                            <label>Nhóm dịch vụ<input value="<c:out value='${selectedCategory.categoryName}'/>" disabled></label>
+                                            <label>Tên dịch vụ<input name="serviceName" value="<c:out value='${service.serviceName}'/>" maxlength="255" required></label>
+                                            <label class="half">Giá công (VNĐ)<input type="number" name="unitPrice" value="${service.unitPrice}" min="0" step="0.01" required></label>
+                                            <label class="half">Thời lượng (phút)<input type="number" name="estimatedDuration" value="${service.estimatedDuration}" min="1" required></label>
+                                        </div>
+                                        <div class="actions"><button type="button" class="plain" data-close-dialog>Hủy</button><button type="submit" class="primary">Lưu thay đổi</button></div>
+                                    </form>
+                                </dialog>
+                            </td>
+                        </tr>
                     </c:forEach>
-                </div>
+                    <tr id="no-service-results" ${not empty selectedCategory.services ? 'hidden' : ''}><td colspan="4">Không có dịch vụ phù hợp.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p id="count">Tổng cộng ${fn:length(selectedCategory.services)} dịch vụ</p>
+        </section>
+    </div>
+</main>
 
-                <p id="stats"></p>
-            </section>
+<dialog id="add-category" aria-labelledby="add-category-title">
+    <form action="<c:url value='/admin/services'/>" method="post">
+        <input type="hidden" name="action" value="addCategory">
+        <div class="dialog-heading"><h2 id="add-category-title">Thêm nhóm dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
+        <div class="fields"><label>Tên nhóm dịch vụ<input name="categoryName" maxlength="255" required></label></div>
+        <div class="actions"><button type="button" class="plain" data-close-dialog>Hủy</button><button type="submit" class="primary">Thêm nhóm</button></div>
+    </form>
+</dialog>
 
-
-            <%-- Cột bên phải: danh sách dịch vụ --%>
-            <section>
-                <div class="toolbar">
-                    <h2 id="selected">
-                        <c:out value="${selectedCategory.categoryName}" />
-                    </h2>
-                    <div id="tools"></div>
-
-                    <input
-                        type="search"
-                        id="query"
-                        placeholder="Tìm kiếm dịch vụ"
-                        aria-label="Tìm kiếm dịch vụ"
-                    >
-                </div>
-
-                <div class="scroll">
-                    <table class="numeric">
-                        <thead>
-                            <tr>
-                                <th>Tên dịch vụ</th>
-                                <th>Giá công</th>
-                                <th>Thời lượng</th>
-                                <th>Thao tác</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="rows">
-                            <c:forEach var="service" items="${selectedCategory.services}">
-                                <tr>
-                                    <td>
-                                        <c:out value="${service.serviceName}" />
-                                    </td>
-
-                                    <td>
-                                        ${service.unitPrice} đ
-                                    </td>
-
-                                    <td>
-                                        ${service.estimatedDuration} phút
-                                    </td>
-
-                                    <td>
-                                        <%-- Nút sửa và xóa sẽ làm sau --%>
-                                    </td>
-                                </tr>
-                            </c:forEach>
-                        </tbody>
-                    </table>
-                </div>
-
-                <p id="count"></p>
-            </section>
-
-        </div>
-    </main>
-
-
-    <%-- Hộp thoại thêm, sửa, xóa --%>
-    <dialog aria-labelledby="title">
-        <form id="form"></form>
+<c:if test="${not empty selectedCategory}">
+    <dialog id="add-service" aria-labelledby="add-service-title">
+        <form action="<c:url value='/admin/services'/>" method="post">
+            <input type="hidden" name="action" value="addService">
+            <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
+            <div class="dialog-heading"><h2 id="add-service-title">Thêm dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
+            <div class="fields">
+                <label>Nhóm dịch vụ<input value="<c:out value='${selectedCategory.categoryName}'/>" disabled></label>
+                <label>Tên dịch vụ<input name="serviceName" maxlength="255" required></label>
+                <label class="half">Giá công (VNĐ)<input type="number" name="unitPrice" min="0" step="0.01" required></label>
+                <label class="half">Thời lượng (phút)<input type="number" name="estimatedDuration" min="1" required></label>
+            </div>
+            <div class="actions"><button type="button" class="plain" data-close-dialog>Hủy</button><button type="submit" class="primary">Thêm dịch vụ</button></div>
+        </form>
     </dialog>
-
-    <%-- Thông báo sau khi thao tác --%>
-    <div id="toast" role="status"></div>
-
+</c:if>
 </body>
 </html>

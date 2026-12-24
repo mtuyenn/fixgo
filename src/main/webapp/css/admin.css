@@ -616,3 +616,344 @@ textarea {
         padding: 15px;
     }
 }
+
+/* Các thành phần quản trị theo thiết kế Figma */
+.admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 10px 50px;
+    color: white;
+    font-size: 25px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-brand img, nav a img {
+    flex-shrink: 0;
+}
+
+#groups .category-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#groups .category-link.selected {
+    background-color: #EAF1FF;
+    color: #1557D6;
+}
+
+#groups .category-link span:last-child {
+    color: #58708D;
+    font-size: 14px;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 312px;
+    max-width: 100%;
+    margin-left: auto;
+    padding-left: 12px;
+    border: 1px solid #DFE7F2;
+    border-radius: 9px;
+}
+
+.search-box input {
+    width: 100%;
+    border: 0;
+}
+
+.search-box:focus-within {
+    outline: 3px solid #8DB4FF;
+}
+
+.search-box input:focus {
+    outline: 0;
+}
+
+.service-actions {
+    white-space: nowrap;
+}
+
+.service-actions .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 6px;
+}
+
+dialog {
+    text-align: left;
+}
+
+.dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 21px 30px;
+    border-bottom: 1px solid #DFE7F2;
+}
+
+.users-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 22px;
+}
+
+.users-tabs button {
+    background-color: white;
+    color: #58708D;
+}
+
+.users-tabs button[aria-selected="true"] {
+    background-color: #EAF1FF;
+    color: #1557D6;
+}
+
+.users-table td {
+    min-width: 130px;
+}
+
+.users-table td:first-child {
+    min-width: 230px;
+}
+
+.row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.row-actions .primary {
+    min-width: 88px;
+    padding: 10px 14px;
+    font-size: 14px;
+}
+
+.text-button {
+    padding: 0;
+    background: none;
+}
+
+.profile-detail {
+    padding: 24px 30px;
+    overflow-wrap: anywhere;
+}
+
+.profile-detail p {
+    margin: 0 0 12px;
+}
+
+.account-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0 22px 18px;
+}
+
+.clear-filter {
+    color: #1557D6;
+}
+
+.tag.pending {
+    background-color: #FFF5DB;
+    color: #956000;
+}
+
+.panel-count {
+    margin: 24px 22px;
+    color: #58708D;
+    font-size: 14px;
+}
+
+.users-section > [role="tabpanel"] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.users-section > [role="tabpanel"] .panel-count {
+    margin-top: auto;
+}
+
+.profile-person {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.profile-avatar {
+    display: grid;
+    flex: 0 0 42px;
+    place-items: center;
+    height: 42px;
+    border-radius: 50%;
+    background-color: #EAF1FF;
+    color: #0B1F44;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media only screen and (max-width: 900px) {
+    .admin-brand {
+        margin: 0;
+    }
+
+    .search-box {
+        margin-left: 0;
+    }
+
+    .dialog-heading {
+        padding: 15px;
+    }
+}
+
+/* Trang dịch vụ: bản thiết kế Figma mới */
+.admin-sidebar-services {
+    background-image:
+            linear-gradient(180deg, rgba(11, 31, 68, 0.94) 0%, rgba(11, 31, 68, 0.87) 28%, rgba(11, 31, 68, 0.64) 42%, rgba(13, 42, 79, 0.29) 58%, rgba(13, 42, 79, 0.22) 80%, rgba(11, 31, 68, 0.92) 100%),
+            url("../images/admin-sidebar-figma.png");
+    background-repeat: no-repeat;
+    background-size: 100% 100%, auto 100%;
+    background-position: center, 16.5% center;
+}
+
+.admin-sidebar-services .admin-brand {
+    margin: 2px 10px 36px;
+}
+
+.admin-sidebar-services .brand-accent {
+    color: #A1D6FF;
+}
+
+.admin-sidebar-services > small {
+    display: block;
+    margin: 0 12px 12px;
+    color: #CCDDF5;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.admin-sidebar-services nav a {
+    min-height: 42px;
+    margin: 8px 2px 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+}
+
+.admin-sidebar-services nav a[aria-current] {
+    background-color: rgba(37, 99, 235, 0.96);
+}
+
+.admin-sidebar-services footer {
+    color: #E3EDFB;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.admin-services-page .bar {
+    margin-bottom: 34px;
+}
+
+.admin-services-page #groups .category-link {
+    min-height: 46px;
+    margin-bottom: 8px;
+    padding: 10px 14px;
+    border-radius: 6px;
+}
+
+.admin-services-page #newGroup {
+    min-height: 34px;
+    padding: 7px 14px;
+    border: 1px solid #C7DAFA;
+    border-radius: 8px;
+    background-color: #EBF3FF;
+    font-size: 13px;
+}
+
+.admin-services-page .service-toolbar {
+    gap: 8px;
+}
+
+.admin-services-page #tools {
+    gap: 6px;
+}
+
+.admin-services-page #tools .icon,
+.admin-services-page .service-actions .icon {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: 1px solid #DFE7F2;
+    border-radius: 6px;
+    background-color: white;
+}
+
+.admin-services-page .service-actions .icon + .icon {
+    margin-left: 6px;
+}
+
+.admin-services-page .search-box {
+    width: 212px;
+    height: 36px;
+    padding-left: 10px;
+    border-radius: 6px;
+}
+
+.admin-services-page .search-box input {
+    height: 34px;
+    padding: 6px 8px 6px 0;
+    font-size: 13px;
+}
+
+.admin-services-page .add-service-button {
+    min-height: 36px;
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.admin-services-page #add-category {
+    max-width: 540px;
+}
+
+.admin-services-page #add-category .dialog-heading,
+.admin-services-page #add-category .actions {
+    border: 0;
+}
+
+@media only screen and (max-width: 1199px) {
+    .admin-services-page .service-toolbar {
+        flex-wrap: wrap;
+    }
+}
+
+@media only screen and (max-width: 900px) {
+    .admin-sidebar-services {
+        background-size: 100% 100%, cover;
+        background-position: center, center 36%;
+    }
+
+    .admin-sidebar-services .admin-brand {
+        margin: 0 10px 4px;
+    }
+
+    .admin-sidebar-services > small {
+        display: none;
+    }
+
+    .admin-services-page .search-box {
+        margin-left: 0;
+    }
+}
