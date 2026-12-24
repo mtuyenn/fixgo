@@ -7,6 +7,7 @@ import com.fixgo.model.enumeration.AvailabilityStatus;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 
@@ -69,6 +70,10 @@ public class TechnicianDAO {
         }
     }
 
+    public Technician lockTechnician(EntityManager em, Long technicianId) {
+        return em.find(Technician.class, technicianId, LockModeType.PESSIMISTIC_WRITE);
+    }
+
     public List<Technician> findAll() {
         EntityManager em = JpaUtil.getEntityManager();
         try {
@@ -91,6 +96,7 @@ public class TechnicianDAO {
         }
     }
 
+    // Lấy thợ đang sẵn sàng, có tài khoản hoạt động và hồ sơ đã duyệt đúng nhóm.
     public List<Technician> findAvailableByCategory(Long categoryId) {
         EntityManager em = JpaUtil.getEntityManager();
         try {
@@ -109,5 +115,24 @@ public class TechnicianDAO {
         } finally {
             em.close();
         }
+    }
+
+    // Khi nhận đơn, kiểm tra một thợ bằng EntityManager đang giữ khóa.
+    public boolean isEligibleForCategory(EntityManager em, Long technicianId, Long categoryId) {
+        String jpql = "SELECT COUNT(t) FROM Technician t "
+                + "JOIN t.qualificationProfiles qp "
+                + "WHERE t.userId = :techId "
+                + "AND t.availabilityStatus = :avail "
+                + "AND qp.approvalStatus = :approved "
+                + "AND qp.serviceCategory.categoryId = :catId "
+                + "AND EXISTS (SELECT a FROM Account a WHERE a.user = t AND a.status = :active)";
+        long count = em.createQuery(jpql, Long.class)
+                .setParameter("techId", technicianId)
+                .setParameter("avail", AvailabilityStatus.AVAILABLE)
+                .setParameter("approved", ApprovalStatus.APPROVED)
+                .setParameter("catId", categoryId)
+                .setParameter("active", AccountStatus.ACTIVE)
+                .getSingleResult();
+        return count > 0;
     }
 }

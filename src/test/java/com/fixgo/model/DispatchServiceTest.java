@@ -1,8 +1,14 @@
 package com.fixgo.model;
 
+import com.fixgo.model.dto.CandidateDTO;
 import com.fixgo.model.entity.common.Location;
+import com.fixgo.model.entity.order.ServiceOrder;
+import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.service.DispatchService;
 import org.junit.jupiter.api.Test;
+
+import java.time.LocalDateTime;
+import java.util.PriorityQueue;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -14,12 +20,59 @@ class DispatchServiceTest {
 
     @Test
     void testDistance() {
-        assertEquals(0, DispatchService.distanceKm(quan1, quan1), 0.001);
-        assertEquals(6.0, DispatchService.distanceKm(quan1, quan7), 0.01);
+        assertEquals(0, quan1.distanceTo(quan1), 0.001);
+        assertEquals(6.0, quan1.distanceTo(quan7), 0.01);
 
         // lệch 1 độ vĩ khoảng 111.2 km
         Location a = new Location("A", 10.0, 106.0);
         Location b = new Location("B", 11.0, 106.0);
-        assertEquals(111.2, DispatchService.distanceKm(a, b), 0.1);
+        assertEquals(111.2, a.distanceTo(b), 0.1);
+    }
+
+    @Test
+    void deadlineStartsAtBookingTime() {
+        LocalDateTime booking = LocalDateTime.of(2026, 12, 20, 9, 0);
+        ServiceOrder order = new ServiceOrder();
+        order.setBookingTime(booking);
+        order.setBookingType(BookingType.INSTANT_BOOKING);
+        assertEquals(booking.plusMinutes(10), DispatchService.acceptanceDeadline(order));
+
+        order.setBookingType(BookingType.SCHEDULED_BOOKING);
+        order.setAppointmentTime(booking.plusHours(5));
+        assertEquals(booking.plusMinutes(30), DispatchService.acceptanceDeadline(order));
+    }
+
+    @Test
+    void higherScoreWinsEvenWhenFartherAway() {
+        // Bình cách 3,6 km, chưa có đơn. Cường cách 1,2 km, đã nhận một đơn.
+        double binh = DispatchService.totalScore(DispatchService.distanceScore(3.6),
+                DispatchService.ratingScore(98, 20, 4.5), DispatchService.loadScore(0, 0));
+        double cuong = DispatchService.totalScore(DispatchService.distanceScore(1.2),
+                DispatchService.ratingScore(20, 5, 4.5), DispatchService.loadScore(1, 0));
+        assertEquals(0.8824, binh, 0.00001);
+        assertEquals(0.7625, cuong, 0.00001);
+        assertTrue(binh > cuong);
+    }
+
+    @Test
+    void compareScoreThenWeeklyOrdersThenId() {
+        PriorityQueue<CandidateDTO> queue = new PriorityQueue<>(DispatchService::compareCandidates);
+        queue.offer(candidate(2L, 0.8, 5));
+        queue.offer(candidate(1L, 0.8, 5));
+        queue.offer(candidate(3L, 0.8, 2));
+        queue.offer(candidate(4L, 0.9, 10));
+
+        assertEquals(4L, queue.poll().getTechnicianId());
+        assertEquals(3L, queue.poll().getTechnicianId());
+        assertEquals(1L, queue.poll().getTechnicianId());
+        assertEquals(2L, queue.poll().getTechnicianId());
+    }
+
+    private CandidateDTO candidate(Long id, double score, int ordersLast7Days) {
+        CandidateDTO candidate = new CandidateDTO();
+        candidate.setTechnicianId(id);
+        candidate.setScore(score);
+        candidate.setOrdersLast7Days(ordersLast7Days);
+        return candidate;
     }
 }
