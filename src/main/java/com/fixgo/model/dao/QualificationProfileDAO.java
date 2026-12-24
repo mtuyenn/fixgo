@@ -105,4 +105,19 @@ public class QualificationProfileDAO {
             em.close();
         }
     }
+
+    public QualificationProfile findByCertificate(String certificatePath) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT qp FROM QualificationProfile qp "
+                    + "JOIN FETCH qp.technician "
+                    + "WHERE qp.certificate = :cert";
+            List<QualificationProfile> list = em.createQuery(jpql, QualificationProfile.class)
+                    .setParameter("cert", certificatePath)
+                    .getResultList();
+            return list.isEmpty() ? null : list.get(0);
+        } finally {
+            em.close();
+        }
+    }
 }

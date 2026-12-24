@@ -132,4 +132,48 @@ public class AccountDAO {
             em.close();
         }
     }
+
+    // kiểm tra số CCCD đã được người dùng khác đăng ký chưa
+    public boolean existsByNationalId(String nationalId, Long excludeUserId) {
+        if (nationalId == null || nationalId.isBlank()) {
+            return false;
+        }
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT COUNT(u) FROM User u WHERE u.nationalId = :nid";
+            if (excludeUserId != null) {
+                jpql += " AND u.userId <> :excludeId";
+            }
+            TypedQuery<Long> q = em.createQuery(jpql, Long.class);
+            q.setParameter("nid", nationalId);
+            if (excludeUserId != null) {
+                q.setParameter("excludeId", excludeUserId);
+            }
+            return q.getSingleResult() > 0;
+        } finally {
+            em.close();
+        }
+    }
+
+    // chuyển tài khoản từ PENDING_VERIFICATION sang ACTIVE, chỉ thành công nếu đúng trạng thái chờ xác minh
+    public boolean activatePendingAccount(Long accountId) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            int rows = em.createQuery("UPDATE Account a SET a.status = :active "
+                            + "WHERE a.accountId = :id AND a.status = :pending")
+                    .setParameter("active", AccountStatus.ACTIVE)
+                    .setParameter("id", accountId)
+                    .setParameter("pending", AccountStatus.PENDING_VERIFICATION)
+                    .executeUpdate();
+            tx.commit();
+            return rows == 1;
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
 }

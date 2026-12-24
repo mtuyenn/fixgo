@@ -1,14 +1,14 @@
 package com.fixgo.service;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.entity.order.ServiceOrderProcessing;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 // các hàm tính thời gian đi đường và kiểm tra trùng lịch của thợ
 public class ScheduleService {
@@ -21,8 +21,9 @@ public class ScheduleService {
 
     // thời gian đi từ a tới b (phút): ETA = d x 1.3 / 25 x 60 + 10, làm tròn lên
     public static int travelMinutes(Location a, Location b) {
-        double d = DispatchService.distanceKm(a, b);
+        double d = a.distanceTo(b);
         double minutes = d * ROAD_FACTOR / CITY_SPEED_KMH * 60;
+
         return (int) Math.ceil(minutes) + PREPARE_MINUTES;
     }
 
@@ -74,7 +75,6 @@ public class ScheduleService {
                         || status == OrderProcessingStatus.IN_PROGRESS)) {
                 return false;
             }
-
             if (isConflict(processing.getServiceOrder(), newOrder)) {
                 return false;
             }

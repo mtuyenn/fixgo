@@ -2,18 +2,26 @@
 var TILE_URL = "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png";
 var TILE_ATTR = "&copy; OpenStreetMap";
 
-// bản đồ 1: bấm chuột để ghim vị trí và ghi vào 2 ô ẩn latitude, longitude
-// dùng cho profile.jsp (TV 4) và order_form.jsp (TV 2)
-function initPickerMap(mapId, latId, lngId) {
+// phạm vi giới hạn khu vực TP.HCM (Tây-Nam -> Đông-Bắc)
+var HCMC_SW = [10.35, 106.35];
+var HCMC_NE = [11.16, 107.05];
+
+// bản đồ 1: nhập địa chỉ tự động ghim hoặc bấm chuột ghim vị trí vào 2 ô ẩn latitude, longitude
+// dùng cho profile.jsp và order_form.jsp
+function initPickerMap(mapId, latId, lngId, addressId) {
     if (!mapId) mapId = "map";
     if (!latId) latId = "latitude";
     if (!lngId) lngId = "longitude";
+    if (!addressId) addressId = "address";
 
     var latInput = document.getElementById(latId);
     var lngInput = document.getElementById(lngId);
+    var addressInput = document.getElementById(addressId);
     if (!document.getElementById(mapId) || !latInput || !lngInput) {
         return null;
     }
+
+    var hcmcBounds = L.latLngBounds(HCMC_SW, HCMC_NE);
 
     // tọa độ mặc định: Quận 1, TP.HCM
     var startLat = 10.776;
@@ -26,29 +34,33 @@ function initPickerMap(mapId, latId, lngId) {
         hasOldLocation = true;
     }
 
-    var map = L.map(mapId).setView([startLat, startLng], 14);
+    // khởi tạo bản đồ giới hạn trong khu vực TP.HCM
+    var map = L.map(mapId, {
+        maxBounds: hcmcBounds,
+        maxBoundsViscosity: 1.0,
+        minZoom: 10
+    }).setView([startLat, startLng], 14);
+
     L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(map);
 
     var marker = null;
-    if (hasOldLocation) {
-        marker = L.marker([startLat, startLng]).addTo(map);
-    }
 
-    // Dùng chung cách đặt ghim cho thao tác bấm bản đồ và tìm địa chỉ.
-    map.setPickerPosition = function(latitude, longitude) {
-        var lat = latitude.toFixed(6);
-        var lng = longitude.toFixed(6);
+    // hàm dùng chung để cắm ghim và ghi tọa độ vào 2 ô input ẩn
+    function setPin(lat, lng) {
+        var fixedLat = Number(lat).toFixed(6);
+        var fixedLng = Number(lng).toFixed(6);
 
-        latInput.value = lat;
-        lngInput.value = lng;
+        latInput.value = fixedLat;
+        lngInput.value = fixedLng;
 
         if (marker === null) {
-            marker = L.marker([lat, lng]).addTo(map);
+            marker = L.marker([fixedLat, fixedLng]).addTo(map);
         } else {
-            marker.setLatLng([lat, lng]);
+            marker.setLatLng([fixedLat, fixedLng]);
         }
-    };
+    }
 
+    map.setPickerPosition = setPin;
     map.clearPickerPosition = function() {
         latInput.value = "";
         lngInput.value = "";
@@ -58,11 +70,66 @@ function initPickerMap(mapId, latId, lngId) {
         }
     };
 
+    if (hasOldLocation) {
+        setPin(startLat, startLng);
+    }
+
+    // cách 1: bấm chuột trực tiếp lên bản đồ để ghim
     map.on("click", function(event) {
-        map.setPickerPosition(event.latlng.lat, event.latlng.lng);
+        if (hcmcBounds.contains(event.latlng)) {
+            setPin(event.latlng.lat, event.latlng.lng);
+        }
     });
 
+    // cách 2: gõ địa chỉ vào ô nhập -> dừng gõ 0.6 giây thì tự tìm và ghim lên bản đồ
+    if (addressInput) {
+        var typingTimer = null;
+        addressInput.addEventListener("input", function() {
+            clearTimeout(typingTimer);
+            var text = addressInput.value.trim();
+            if (text.length < 5) {
+                return;
+            }
+            typingTimer = setTimeout(function() {
+                geocodeInHcmc(text, hcmcBounds, map, setPin);
+            }, 600);
+        });
+    }
+
     return map;
+}
+
+// tìm tọa độ từ địa chỉ chữ trong phạm vi TP.HCM
+function geocodeInHcmc(addressText, hcmcBounds, map, setPin) {
+    var query = addressText;
+    var lower = query.toLowerCase();
+    if (lower.indexOf("hồ chí minh") < 0 && lower.indexOf("hcm") < 0) {
+        query = query + ", TP. Hồ Chí Minh";
+    }
+
+    var url = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates"
+            + "?f=json&countryCode=VNM&maxLocations=1"
+            + "&searchExtent=106.35,10.35,107.05,11.16"
+            + "&SingleLine=" + encodeURIComponent(query);
+
+    fetch(url)
+        .then(function(response) {
+            return response.json();
+        })
+        .then(function(data) {
+            if (!data.candidates || data.candidates.length === 0) {
+                return;
+            }
+            var loc = data.candidates[0].location;
+            var point = L.latLng(loc.y, loc.x);
+            if (hcmcBounds.contains(point)) {
+                setPin(loc.y, loc.x);
+                map.setView(point, 16);
+            }
+        })
+        .catch(function() {
+            // nếu mất mạng tìm tự động thì người dùng vẫn bấm ghim tay trên bản đồ bình thường
+        });
 }
 
 // bản đồ 2: chỉ xem vị trí nhà khách (dùng cho my_orders.jsp)
@@ -71,7 +138,13 @@ function initViewMap(mapId, lat, lng, address) {
         return null;
     }
 
-    var map = L.map(mapId).setView([lat, lng], 16);
+    var hcmcBounds = L.latLngBounds(HCMC_SW, HCMC_NE);
+    var map = L.map(mapId, {
+        maxBounds: hcmcBounds,
+        maxBoundsViscosity: 1.0,
+        minZoom: 10
+    }).setView([lat, lng], 16);
+
     L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(map);
 
     var marker = L.marker([lat, lng]).addTo(map);

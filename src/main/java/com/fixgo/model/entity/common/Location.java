@@ -7,16 +7,13 @@ import jakarta.persistence.Embeddable;
 @Embeddable
 public class Location {
     // địa chỉ dạng chữ để hiển thị
-    @Column(name = "address")
     private String address;
-
     // vĩ độ
-    @Column(name = "latitude")
     private Double latitude;
-
     // kinh độ
-    @Column(name = "longitude")
     private Double longitude;
+
+    private static final double EARTH_RADIUS_KM = 6371;
 
     public Location() {
     }
@@ -58,5 +55,24 @@ public class Location {
             throw new IllegalArgumentException("Kinh do phai tu -180 den 180");
         }
         this.longitude = longitude;
+    }
+
+    // khoảng cách đường chim bay giữa hai vị trí, đơn vị km
+    public double distanceTo(Location other) {
+        double dLat = Math.toRadians(
+                other.getLatitude() - this.latitude
+        );
+
+        double dLng = Math.toRadians(
+                other.getLongitude() - this.longitude
+        );
+
+        double h = Math.pow(Math.sin(dLat / 2), 2)
+                + Math.cos(Math.toRadians(this.latitude))
+                * Math.cos(Math.toRadians(other.getLatitude()))
+                * Math.pow(Math.sin(dLng / 2), 2);
+
+        return 2 * EARTH_RADIUS_KM
+                * Math.asin(Math.sqrt(Math.min(1.0, h)));
     }
 }
