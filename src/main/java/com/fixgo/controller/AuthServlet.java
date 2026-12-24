@@ -1,12 +1,9 @@
 package com.fixgo.controller;
 
-import com.fixgo.model.dao.AccountDAO;
-import com.fixgo.model.entity.billing.Wallet;
-import com.fixgo.model.entity.identity.*;
-import com.fixgo.model.enumeration.*;
-import com.fixgo.util.*;
+import com.fixgo.model.entity.identity.Account;
+import com.fixgo.service.AuthService;
+import com.fixgo.util.MailUtil;
 import jakarta.mail.MessagingException;
-import jakarta.persistence.EntityManager;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
@@ -17,16 +14,32 @@ import java.io.IOException;
 public class AuthServlet extends HttpServlet {
 
     private static final long FIVE_MINUTES_MS = 5 * 60 * 1000;
-    private final AccountDAO accountDAO = new AccountDAO();
+    private static final int MAX_OTP_ATTEMPTS = 5;
 
-    // mở trang đăng ký
+    private final AuthService authService = new AuthService();
+
+    // mở trang đăng ký (/register) hoặc mở lại bước 2 nhập mã (/verify)
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        if (request.getServletPath().equals("/register")) {
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            return;
+        }
+
+        HttpSession session = request.getSession();
+        Account account = authService.getPendingAccount((Long) session.getAttribute("verifyAccountId"));
+        if (account == null) {
+            clearVerifySession(session);
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+
+        prepareStep2Attributes(request, session, account);
         request.getRequestDispatcher("/register.jsp").forward(request, response);
     }
 
-    // xử lý đăng ký và xác minh mã 6 số
+    // điều phối yêu cầu POST cho đăng ký và xác minh OTP
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -38,107 +51,136 @@ public class AuthServlet extends HttpServlet {
         } else if (path.equals("/verify")) {
             String action = request.getParameter("action");
             if (action != null && action.equals("resend")) {
-                handleResendCode(request, response);
+                handleSendOrResendCode(request, response);
             } else {
                 handleVerifyCode(request, response);
             }
         }
     }
 
-    // bước 1: tạo tài khoản mới và gửi mã xác minh qua email
+    // bước 1: nhận tham số đăng ký, gọi AuthService xử lý rồi chuyển sang bước 2
     private void handleRegister(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String role = request.getParameter("role");
         String fullName = request.getParameter("fullName");
-        String phoneNumber = request.getParameter("phoneNumber");
+        String phone = request.getParameter("phoneNumber");
         String nationalId = request.getParameter("nationalId");
         String email = request.getParameter("email");
         String password = request.getParameter("password");
         String confirmPassword = request.getParameter("confirmPassword");
 
-        // giữ lại thông tin đã nhập trên form nếu có lỗi
         request.setAttribute("role", role);
         request.setAttribute("fullName", fullName);
-        request.setAttribute("phoneNumber", phoneNumber);
+        request.setAttribute("phoneNumber", phone);
         request.setAttribute("nationalId", nationalId);
         request.setAttribute("email", email);
 
-        if (fullName == null || fullName.isBlank()
-                || email == null || email.isBlank()
-                || password == null || password.isBlank()) {
-            request.setAttribute("error", "Vui lòng nhập đầy đủ họ tên, email và mật khẩu.");
+        String error = authService.validateRegistration(fullName, phone, nationalId, email, password, confirmPassword);
+        if (error != null) {
+            request.setAttribute("error", error);
             request.getRequestDispatcher("/register.jsp").forward(request, response);
             return;
         }
 
-        email = email.trim().toLowerCase();
-
-        if (!password.equals(confirmPassword)) {
-            request.setAttribute("error", "Mật khẩu nhập lại không khớp.");
+        if (!MailUtil.isConfigured()) {
+            getServletContext().log("Thiếu biến môi trường HOMEFIX_EMAIL hoặc HOMEFIX_PASSWORD.");
+            request.setAttribute("error", "Hiện chưa gửi được email xác minh. Vui lòng thử lại sau.");
             request.getRequestDispatcher("/register.jsp").forward(request, response);
             return;
         }
 
-        if (accountDAO.existsByEmail(email)) {
-            request.setAttribute("error", "Email này đã được đăng ký. Vui lòng dùng email khác.");
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
-            return;
-        }
-
-        String cleanNationalId = (nationalId == null || nationalId.isBlank()) ? null : nationalId.trim();
-
-        if (existsByNationalId(cleanNationalId)) {
-            request.setAttribute("error", "Số CCCD này đã được đăng ký ở tài khoản khác.");
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
-            return;
-        }
-
-        Role accountRole;
-        User user;
-        if (role != null && role.equals("TECHNICIAN")) {
-            accountRole = Role.TECHNICIAN;
-            Technician technician = new Technician(cleanNationalId, fullName.trim(), phoneNumber, null);
-            new Wallet(technician);
-            user = technician;
-        } else {
-            accountRole = Role.CUSTOMER;
-            user = new Customer(cleanNationalId, fullName.trim(), phoneNumber);
-        }
-
-        String passwordHash = PasswordUtil.hashAndSaltPassword(password);
-        Account account = new Account(email, passwordHash, accountRole, user);
-
-        String code = MailUtil.generateCode();
-        try {
-            MailUtil.sendVerificationEmail(email, code);
-        } catch (MessagingException e) {
-            request.setAttribute("error", "Không gửi được email xác minh. Vui lòng kiểm tra lại địa chỉ email.");
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
-            return;
-        }
-
-        accountDAO.save(account);
+        Account account = authService.createPendingAccount(role, nationalId, fullName, phone, email, password);
 
         HttpSession session = request.getSession();
-        session.setAttribute("verifyEmail", email);
-        session.setAttribute("verifyCode", code);
-        session.setAttribute("verifyExpireTime", System.currentTimeMillis() + FIVE_MINUTES_MS);
+        clearVerifySession(session);
+        session.setAttribute("verifyAccountId", account.getAccountId());
 
-        request.setAttribute("step", 2);
-        request.setAttribute("remainingSeconds", 300);
+        MailUtil.checkAndRecordSend(account.getAccountId());
+        try {
+            String code = authService.sendNewOtp(account.getEmail());
+            storeNewOtpInSession(session, account.getAccountId(), code);
+        } catch (MessagingException e) {
+            getServletContext().log("Lỗi gửi email xác minh: " + e.getClass().getSimpleName());
+            request.setAttribute("codeError", "Hiện chưa gửi được email xác minh. Vui lòng thử lại sau.");
+        }
+
+        prepareStep2Attributes(request, session, account);
         request.getRequestDispatcher("/register.jsp").forward(request, response);
     }
 
-    // bước 2: kiểm tra mã xác minh 6 số
+    // bước 2: gửi mã mới hoặc gửi lại mã
+    private void handleSendOrResendCode(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        HttpSession session = request.getSession();
+        Account account = authService.getPendingAccount((Long) session.getAttribute("verifyAccountId"));
+        if (account == null) {
+            clearVerifySession(session);
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+
+        if (!MailUtil.isConfigured()) {
+            getServletContext().log("Thiếu biến môi trường HOMEFIX_EMAIL hoặc HOMEFIX_PASSWORD.");
+            request.setAttribute("codeError", "Hiện chưa gửi được email xác minh. Vui lòng thử lại sau.");
+            prepareStep2Attributes(request, session, account);
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            return;
+        }
+
+        String rateError = MailUtil.checkAndRecordSend(account.getAccountId());
+        if (rateError != null) {
+            request.setAttribute("codeError", rateError);
+            prepareStep2Attributes(request, session, account);
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            return;
+        }
+
+        try {
+            String newCode = authService.sendNewOtp(account.getEmail());
+            storeNewOtpInSession(session, account.getAccountId(), newCode);
+            request.setAttribute("message", "Đã gửi mã xác minh mới tới " + account.getEmail());
+        } catch (MessagingException e) {
+            getServletContext().log("Lỗi gửi lại email xác minh: " + e.getClass().getSimpleName());
+            request.setAttribute("codeError", "Hiện chưa gửi được email xác minh. Vui lòng thử lại sau.");
+        }
+
+        prepareStep2Attributes(request, session, account);
+        request.getRequestDispatcher("/register.jsp").forward(request, response);
+    }
+
+    // bước 2: kiểm tra mã xác minh 6 số (tối đa 5 lần nhập sai)
     private void handleVerifyCode(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         HttpSession session = request.getSession();
-        String verifyEmail = (String) session.getAttribute("verifyEmail");
+        Account account = authService.getPendingAccount((Long) session.getAttribute("verifyAccountId"));
+        if (account == null) {
+            clearVerifySession(session);
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+
+        Long accountId = account.getAccountId();
         String verifyCode = (String) session.getAttribute("verifyCode");
         Long expireTime = (Long) session.getAttribute("verifyExpireTime");
+        Integer attempts = (Integer) session.getAttribute("verifyAttempts");
+        Long codeAccountId = (Long) session.getAttribute("verifyCodeAccountId");
+        Integer sessionVersion = (Integer) session.getAttribute("verifyVersion");
 
-        if (verifyEmail == null || verifyCode == null || expireTime == null) {
-            response.sendRedirect(request.getContextPath() + "/register");
+        if (verifyCode == null || expireTime == null
+                || !accountId.equals(codeAccountId)
+                || !MailUtil.isLatestCodeVersion(accountId, sessionVersion)) {
+            invalidateCurrentCode(session);
+            request.setAttribute("codeError", "Mã xác minh không còn hiệu lực. Vui lòng bấm Gửi mã mới.");
+            prepareStep2Attributes(request, session, account);
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            return;
+        }
+
+        if (System.currentTimeMillis() >= expireTime) {
+            invalidateCurrentCode(session);
+            request.setAttribute("codeError", "Mã xác minh đã hết hạn (quá 5 phút). Vui lòng bấm Gửi lại mã.");
+            prepareStep2Attributes(request, session, account);
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
             return;
         }
 
@@ -146,78 +188,64 @@ public class AuthServlet extends HttpServlet {
         if (inputCode != null) {
             inputCode = inputCode.trim();
         }
-        long remainingSeconds = (expireTime - System.currentTimeMillis()) / 1000;
-
-        if (remainingSeconds <= 0) {
-            request.setAttribute("step", 2);
-            request.setAttribute("remainingSeconds", 0);
-            request.setAttribute("codeError", "Mã xác minh đã hết hạn (quá 5 phút). Vui lòng bấm Gửi lại mã.");
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
-            return;
-        }
 
         if (!verifyCode.equals(inputCode)) {
-            request.setAttribute("step", 2);
-            request.setAttribute("remainingSeconds", remainingSeconds);
-            request.setAttribute("codeError", "Mã xác minh chưa đúng. Vui lòng kiểm tra lại.");
+            int failCount = (attempts == null ? 0 : attempts) + 1;
+            session.setAttribute("verifyAttempts", failCount);
+
+            if (failCount >= MAX_OTP_ATTEMPTS) {
+                invalidateCurrentCode(session);
+                request.setAttribute("codeError", "Bạn đã nhập sai 5 lần. Mã đã bị hủy, vui lòng bấm Gửi lại mã.");
+            } else {
+                request.setAttribute("codeError", "Mã xác minh chưa đúng (còn " + (MAX_OTP_ATTEMPTS - failCount) + " lần thử).");
+            }
+            prepareStep2Attributes(request, session, account);
             request.getRequestDispatcher("/register.jsp").forward(request, response);
             return;
         }
 
-        Account account = accountDAO.findByEmail(verifyEmail);
-        if (account != null) {
-            account.setStatus(AccountStatus.ACTIVE);
-            accountDAO.update(account);
-        }
-
-        session.removeAttribute("verifyEmail");
-        session.removeAttribute("verifyCode");
-        session.removeAttribute("verifyExpireTime");
-
+        authService.activateAccount(accountId);
+        clearVerifySession(session);
         response.sendRedirect(request.getContextPath() + "/login");
     }
 
-    // bước 2: gửi lại mã xác minh mới
-    private void handleResendCode(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        HttpSession session = request.getSession();
-        String verifyEmail = (String) session.getAttribute("verifyEmail");
-
-        if (verifyEmail == null) {
-            response.sendRedirect(request.getContextPath() + "/register");
-            return;
-        }
-
-        String newCode = MailUtil.generateCode();
-        try {
-            MailUtil.sendVerificationEmail(verifyEmail, newCode);
-            session.setAttribute("verifyCode", newCode);
-            session.setAttribute("verifyExpireTime", System.currentTimeMillis() + FIVE_MINUTES_MS);
-            request.setAttribute("message", "Đã gửi mã xác minh mới tới " + verifyEmail);
-            request.setAttribute("remainingSeconds", 300);
-        } catch (MessagingException e) {
-            e.printStackTrace();
-            request.setAttribute("codeError", "Không thể gửi lại mã lúc này. Vui lòng thử lại.");
-            request.setAttribute("remainingSeconds", 0);
-        }
-
+    private void prepareStep2Attributes(HttpServletRequest request, HttpSession session, Account account) {
         request.setAttribute("step", 2);
-        request.getRequestDispatcher("/register.jsp").forward(request, response);
+        request.setAttribute("verifyEmail", account.getEmail());
+
+        String verifyCode = (String) session.getAttribute("verifyCode");
+        Long expireTime = (Long) session.getAttribute("verifyExpireTime");
+        Long codeAccountId = (Long) session.getAttribute("verifyCodeAccountId");
+        Integer sessionVersion = (Integer) session.getAttribute("verifyVersion");
+        long now = System.currentTimeMillis();
+
+        boolean validCode = verifyCode != null && expireTime != null
+                && now < expireTime
+                && account.getAccountId().equals(codeAccountId)
+                && MailUtil.isLatestCodeVersion(account.getAccountId(), sessionVersion);
+
+        request.setAttribute("hasCode", validCode);
+        request.setAttribute("remainingSeconds", validCode ? (expireTime - now) / 1000 : 0);
     }
 
-    // kiểm tra số CCCD đã tồn tại trong bảng users chưa
-    private boolean existsByNationalId(String nationalId) {
-        if (nationalId == null) {
-            return false;
-        }
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            Long count = em.createQuery("SELECT COUNT(u) FROM User u WHERE u.nationalId = :nid", Long.class)
-                    .setParameter("nid", nationalId)
-                    .getSingleResult();
-            return count > 0;
-        } finally {
-            em.close();
-        }
+    private void storeNewOtpInSession(HttpSession session, Long accountId, String code) {
+        session.setAttribute("verifyCode", code);
+        session.setAttribute("verifyCodeAccountId", accountId);
+        session.setAttribute("verifyExpireTime", System.currentTimeMillis() + FIVE_MINUTES_MS);
+        session.setAttribute("verifyAttempts", 0);
+        session.setAttribute("verifyVersion", MailUtil.nextCodeVersion(accountId));
+    }
+
+    private void invalidateCurrentCode(HttpSession session) {
+        session.removeAttribute("verifyCode");
+        session.removeAttribute("verifyExpireTime");
+        session.removeAttribute("verifyAttempts");
+        session.removeAttribute("verifyCodeAccountId");
+        session.removeAttribute("verifyVersion");
+    }
+
+    private void clearVerifySession(HttpSession session) {
+        session.removeAttribute("verifyAccountId");
+        invalidateCurrentCode(session);
     }
 }

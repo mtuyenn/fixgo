@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%-- trang hồ sơ cá nhân dùng chung cho khách hàng và kỹ thuật viên
      chuyển tab bằng tham số ?tab=... trên URL để code đơn giản, không cần JS ẩn/hiện --%>
 <c:set var="acc" value="${sessionScope.account}"/>
@@ -24,13 +25,17 @@
     </a>
     <nav id="menu">
         <c:if test="${acc.role == 'TECHNICIAN'}">
-            <a href="<c:url value='/technician/orders'/>">Nhận đơn</a>
-            <a href="<c:url value='/technician/my-orders'/>">Đơn của tôi</a>
-            <a href="<c:url value='/technician/wallet'/>">Ví</a>
+            <c:choose>
+                <c:when test="${hasApprovedProfile}">
+                    <a href="<c:url value='/technician/orders'/>">Nhận đơn</a>
+                </c:when>
+                <c:otherwise>
+                    <span class="nav_locked" title="Cần có hồ sơ chuyên môn được duyệt">Nhận đơn (Khóa)</span>
+                </c:otherwise>
+            </c:choose>
         </c:if>
         <c:if test="${acc.role == 'CUSTOMER'}">
             <a href="<c:url value='/services'/>">Dịch vụ</a>
-            <a href="<c:url value='/customer/orders'/>">Đơn của tôi</a>
         </c:if>
         <div class="account">
             <a href="<c:url value='/profile'/>">Hồ sơ</a>
@@ -40,6 +45,18 @@
 </header>
 
 <main>
+    <c:if test="${not empty onboardingNotice}">
+        <div class="warning">
+            <p><c:out value="${onboardingNotice}"/></p>
+            <c:if test="${not hasApprovedProfile && tab != 'qualification'}">
+                <a href="<c:url value='/profile?tab=qualification'/>">Đi tới nộp chứng chỉ &rarr;</a>
+            </c:if>
+            <c:if test="${hasApprovedProfile && empty technician.baseLocation && tab != 'location'}">
+                <a href="<c:url value='/profile?tab=location'/>">Đi tới ghim vị trí cơ sở &rarr;</a>
+            </c:if>
+        </div>
+    </c:if>
+
     <c:if test="${not empty message}">
         <p class="notice"><c:out value="${message}"/></p>
     </c:if>
@@ -70,7 +87,8 @@
 
                 <form action="<c:url value='/profile'/>" method="post">
                     <input type="hidden" name="action" value="availability">
-                    <button type="submit" class="button dark">
+                    <button type="submit" class="button dark"
+                            ${technician.availabilityStatus != 'AVAILABLE' && not canToggleReady ? 'disabled' : ''}>
                         ${technician.availabilityStatus == 'AVAILABLE' ? 'Tắt sẵn sàng' : 'Bật sẵn sàng'}
                     </button>
                 </form>
@@ -132,7 +150,7 @@
                             <th>Tọa độ</th>
                             <th></th>
                         </tr>
-                        <c:forEach var="addr" items="${customer.addresses}" varStatus="st">
+                        <c:forEach var="addr" items="${customer.addresses}">
                             <tr>
                                 <td><c:out value="${addr.address}"/></td>
                                 <td>${addr.latitude}, ${addr.longitude}</td>
@@ -140,7 +158,9 @@
                                     <form action="<c:url value='/profile'/>" method="post">
                                         <input type="hidden" name="action" value="address">
                                         <input type="hidden" name="subAction" value="delete">
-                                        <input type="hidden" name="index" value="${st.index}">
+                                        <input type="hidden" name="address" value="<c:out value='${addr.address}'/>">
+                                        <input type="hidden" name="latitude" value="${addr.latitude}">
+                                        <input type="hidden" name="longitude" value="${addr.longitude}">
                                         <button type="submit" class="delete_btn">Xóa</button>
                                     </form>
                                 </td>
@@ -159,9 +179,9 @@
                     <input type="text" id="address" name="address"
                            placeholder="Ví dụ: 12 Lê Lợi, Quận 1, TP.HCM" required>
 
-                    <label>Bấm lên bản đồ để ghim vị trí nhà</label>
+                    <label>Vị trí trên bản đồ (TP.HCM)</label>
                     <div id="map"></div>
-                    <small class="hint">Hệ thống dùng tọa độ này để tìm thợ ở gần bạn.</small>
+                    <small class="hint">Nhập địa chỉ ở trên để tự động ghim, hoặc bấm trực tiếp lên bản đồ để chỉnh lại vị trí.</small>
 
                     <input type="submit" class="button blue" value="Thêm địa chỉ">
                 </form>
@@ -184,7 +204,18 @@
                         <c:forEach var="p" items="${profiles}">
                             <tr>
                                 <td><b><c:out value="${p.serviceCategory.categoryName}"/></b></td>
-                                <td><c:out value="${p.certificate}"/></td>
+                                <td>
+                                    <c:choose>
+                                        <c:when test="${fn:startsWith(p.certificate, '/uploads/certificates/')}">
+                                            <a class="file_link" href="<c:url value='${p.certificate}'/>" target="_blank">
+                                                Xem file chứng chỉ
+                                            </a>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <c:out value="${p.certificate}"/>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </td>
                                 <td>${p.experienceYears} năm</td>
                                 <td>
                                     <c:choose>
@@ -205,31 +236,39 @@
                 </c:if>
 
                 <h3>Nộp hoặc cập nhật hồ sơ</h3>
-                <form action="<c:url value='/profile'/>" method="post">
-                    <input type="hidden" name="action" value="qualification">
+                <c:choose>
+                    <c:when test="${empty categories}">
+                        <p>Hiện chưa có nhóm dịch vụ để chọn.</p>
+                    </c:when>
+                    <c:otherwise>
+                        <form action="<c:url value='/profile'/>" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="action" value="qualification">
 
-                    <div class="two_cols">
-                        <div>
-                            <label for="categoryId">Nhóm dịch vụ</label>
-                            <select id="categoryId" name="categoryId" required>
-                                <c:forEach var="cat" items="${categories}">
-                                    <option value="${cat.categoryId}"><c:out value="${cat.categoryName}"/></option>
-                                </c:forEach>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="experienceYears">Số năm kinh nghiệm</label>
-                            <input type="number" id="experienceYears" name="experienceYears"
-                                   min="0" max="50" value="1" required>
-                        </div>
-                    </div>
+                            <div class="two_cols">
+                                <div>
+                                    <label for="categoryId">Nhóm dịch vụ</label>
+                                    <select id="categoryId" name="categoryId" required>
+                                        <c:forEach var="cat" items="${categories}">
+                                            <option value="${cat.categoryId}"><c:out value="${cat.categoryName}"/></option>
+                                        </c:forEach>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="experienceYears">Số năm kinh nghiệm</label>
+                                    <input type="number" id="experienceYears" name="experienceYears"
+                                           min="0" max="50" value="1" required>
+                                </div>
+                            </div>
 
-                    <label for="certificate">Giấy chứng nhận chuyên môn</label>
-                    <input type="text" id="certificate" name="certificate"
-                           placeholder="Ví dụ: Chứng chỉ Điện lạnh bậc 3/7" required>
+                            <label for="certificateFile">Tải lên file chứng chỉ</label>
+                            <input type="file" id="certificateFile" name="certificateFile"
+                                   accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx" required>
+                            <small class="hint">Chấp nhận ảnh (JPG, PNG, WEBP) hoặc tài liệu (PDF, DOC, DOCX), tối đa 5MB.</small>
 
-                    <input type="submit" class="button blue" value="Gửi hồ sơ">
-                </form>
+                            <input type="submit" class="button blue" value="Gửi hồ sơ">
+                        </form>
+                    </c:otherwise>
+                </c:choose>
             </section>
         </c:when>
 
@@ -247,9 +286,9 @@
                            placeholder="Ví dụ: 45 Nguyễn Thông, Quận 3, TP.HCM"
                            value="<c:out value='${technician.baseLocation.address}'/>" required>
 
-                    <label>Bấm lên bản đồ để ghim vị trí cơ sở</label>
+                    <label>Vị trí cơ sở trên bản đồ (TP.HCM)</label>
                     <div id="map"></div>
-                    <small class="hint">Hệ thống tính khoảng cách từ vị trí này tới nhà khách khi điều phối đơn.</small>
+                    <small class="hint">Nhập địa chỉ ở trên để tự động ghim, hoặc bấm trực tiếp lên bản đồ để chỉnh lại vị trí.</small>
 
                     <input type="submit" class="button blue" value="Lưu vị trí">
                 </form>
@@ -274,12 +313,14 @@
                         <div>
                             <label for="phoneNumber">Số điện thoại</label>
                             <input type="tel" id="phoneNumber" name="phoneNumber"
-                                   pattern="[0-9]{9,11}" value="<c:out value='${acc.user.phoneNumber}'/>" required>
+                                   pattern="[0-9]{10}" maxlength="10"
+                                   value="<c:out value='${acc.user.phoneNumber}'/>" required>
                         </div>
                         <div>
                             <label for="nationalId">Số CCCD</label>
                             <input type="text" id="nationalId" name="nationalId"
-                                   pattern="[0-9]{9,12}" value="<c:out value='${acc.user.nationalId}'/>">
+                                   pattern="[0-9]{12}" maxlength="12"
+                                   value="<c:out value='${acc.user.nationalId}'/>">
                         </div>
                     </div>
 
