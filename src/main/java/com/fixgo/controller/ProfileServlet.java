@@ -47,7 +47,7 @@ public class ProfileServlet extends HttpServlet {
 
         // nếu yêu cầu xem file chứng chỉ (/uploads/certificates/...)
         if (request.getServletPath().equals("/uploads/certificates")) {
-            serveCertificateFile(request, response);
+            serveCertificateFile(request, response, account);
             return;
         }
 
@@ -71,6 +71,8 @@ public class ProfileServlet extends HttpServlet {
             request.setAttribute("hasApprovedProfile", hasApproved);
             request.setAttribute("canToggleReady", hasApproved && technician.getBaseLocation() != null);
             request.setAttribute("onboardingNotice", profileService.getOnboardingNotice(technician, profiles));
+            request.setAttribute("walletBalance", profileService.getWalletBalance(userId));
+            request.setAttribute("techInitial", profileService.extractInitial(account.getUser().getFullName()));
         }
 
         request.getRequestDispatcher("/profile.jsp").forward(request, response);
@@ -193,15 +195,29 @@ public class ProfileServlet extends HttpServlet {
                         : "Đã chuyển sang trạng thái Đang nghỉ.";
                 session.setAttribute("message", msg);
             }
-            response.sendRedirect(request.getContextPath() + "/profile");
+            String returnTo = request.getParameter("returnTo");
+            if (returnTo != null && returnTo.equals("my-orders")) {
+                String rawOrderId = request.getParameter("orderId");
+                String suffix = (rawOrderId != null && rawOrderId.matches("[0-9]+"))
+                        ? "?orderId=" + rawOrderId
+                        : "";
+                response.sendRedirect(request.getContextPath() + "/technician/my-orders" + suffix);
+            } else {
+                response.sendRedirect(request.getContextPath() + "/profile");
+            }
         } else {
             response.sendRedirect(request.getContextPath() + "/profile");
         }
     }
 
-    private void serveCertificateFile(HttpServletRequest request, HttpServletResponse response)
+    private void serveCertificateFile(HttpServletRequest request, HttpServletResponse response, Account viewer)
             throws IOException {
-        Path filePath = profileService.getCertificateFilePath(request.getPathInfo());
+        String pathInfo = request.getPathInfo();
+        if (!profileService.canViewCertificate(viewer, pathInfo)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        Path filePath = profileService.getCertificateFilePath(pathInfo);
         if (filePath == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;

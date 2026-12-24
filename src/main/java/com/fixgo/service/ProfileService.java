@@ -1,6 +1,7 @@
 package com.fixgo.service;
 
 import com.fixgo.model.dao.*;
+import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.catalog.ServiceCategory;
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.*;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.Part;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.file.*;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +32,7 @@ public class ProfileService {
     private final TechnicianDAO technicianDAO = new TechnicianDAO();
     private final QualificationProfileDAO profileDAO = new QualificationProfileDAO();
     private final ServiceCategoryDAO categoryDAO = new ServiceCategoryDAO();
+    private final WalletDAO walletDAO = new WalletDAO();
 
     // lấy tài khoản mới nhất từ DB và đảm bảo còn đang ACTIVE
     public Account getActiveAccount(String email) {
@@ -57,6 +60,28 @@ public class ProfileService {
 
     public List<ServiceCategory> getAllCategories() {
         return categoryDAO.findAll();
+    }
+
+    // lấy số dư ví hiện tại của thợ để hiển thị trên thanh đầu trang
+    public BigDecimal getWalletBalance(Long technicianId) {
+        Wallet wallet = walletDAO.findByTechnicianId(technicianId);
+        if (wallet == null || wallet.getBalance() == null) {
+            return BigDecimal.ZERO;
+        }
+        return wallet.getBalance();
+    }
+
+    // lấy chữ cái đầu của tên gọi (ví dụ "Nguyễn Thu Lan" -> "L") cho hình đại diện tròn
+    public String extractInitial(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "U";
+        }
+        String clean = fullName.trim();
+        int lastSpace = clean.lastIndexOf(' ');
+        String firstChar = (lastSpace >= 0 && lastSpace + 1 < clean.length())
+                ? clean.substring(lastSpace + 1, lastSpace + 2)
+                : clean.substring(0, 1);
+        return firstChar.toUpperCase();
     }
 
     // kiểm tra thợ đã có ít nhất một hồ sơ chuyên môn được duyệt (APPROVED) chưa
@@ -231,19 +256,51 @@ public class ProfileService {
             return "Không thể lưu file chứng chỉ lúc này. Vui lòng thử lại.";
         }
 
-        if (existing == null) {
-            Technician techRef = new Technician();
-            techRef.setUserId(userId);
-            profileDAO.save(new QualificationProfile(techRef, category, savedCertificatePath, years));
-        } else {
-            deleteOldCertificateFile(existing.getCertificate());
-            existing.setCertificate(savedCertificatePath);
-            existing.setExperienceYears(years);
-            existing.setApprovalStatus(ApprovalStatus.PENDING_APPROVAL);
-            existing.setApprovedBy(null);
-            profileDAO.update(existing);
+        String oldCertificatePath = (existing != null) ? existing.getCertificate() : null;
+        try {
+            if (existing == null) {
+                Technician techRef = new Technician();
+                techRef.setUserId(userId);
+                profileDAO.save(new QualificationProfile(techRef, category, savedCertificatePath, years));
+            } else {
+                existing.setCertificate(savedCertificatePath);
+                existing.setExperienceYears(years);
+                existing.setApprovalStatus(ApprovalStatus.PENDING_APPROVAL);
+                existing.setApprovedBy(null);
+                profileDAO.update(existing);
+            }
+        } catch (RuntimeException e) {
+            // nếu lưu CSDL thất bại thì xóa file mới vừa ghi, giữ nguyên file cũ
+            deleteCertificateFile(savedCertificatePath);
+            throw e;
+        }
+
+        // chỉ xóa file chứng chỉ cũ sau khi CSDL đã cập nhật thành công
+        if (oldCertificatePath != null && !oldCertificatePath.equals(savedCertificatePath)) {
+            deleteCertificateFile(oldCertificatePath);
         }
         return null;
+    }
+
+    // kiểm tra quyền xem file chứng chỉ: chỉ cho phép Admin hoặc chính kỹ thuật viên sở hữu hồ sơ
+    public boolean canViewCertificate(Account viewer, String pathInfo) {
+        if (viewer == null || pathInfo == null || pathInfo.length() <= 1) {
+            return false;
+        }
+        String fileName = pathInfo.substring(1);
+        if (fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
+            return false;
+        }
+        if (viewer.getRole() == Role.ADMIN) {
+            return true;
+        }
+        if (viewer.getRole() != Role.TECHNICIAN || viewer.getUser() == null) {
+            return false;
+        }
+        QualificationProfile profile = profileDAO.findByCertificate("/uploads/certificates/" + fileName);
+        return profile != null
+                && profile.getTechnician() != null
+                && profile.getTechnician().getUserId().equals(viewer.getUser().getUserId());
     }
 
     // lấy đường dẫn file chứng chỉ trên ổ đĩa để hiển thị ra trình duyệt
@@ -327,11 +384,11 @@ public class ProfileService {
         return "/uploads/certificates/" + fileName;
     }
 
-    private void deleteOldCertificateFile(String oldPath) {
-        if (oldPath == null || !oldPath.startsWith("/uploads/certificates/")) {
+    private void deleteCertificateFile(String certPath) {
+        if (certPath == null || !certPath.startsWith("/uploads/certificates/")) {
             return;
         }
-        String fileName = oldPath.substring("/uploads/certificates/".length());
+        String fileName = certPath.substring("/uploads/certificates/".length());
         Path target = UPLOAD_DIR.resolve(fileName).normalize();
         if (target.startsWith(UPLOAD_DIR)) {
             try {
