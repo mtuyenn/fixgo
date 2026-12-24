@@ -44,6 +44,7 @@ public class TechnicianOrderServlet extends HttpServlet {
             throws ServletException, IOException {
         HttpSession session = request.getSession();
         Account account = (Account) session.getAttribute("account");
+
         if (account == null) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
@@ -51,8 +52,20 @@ public class TechnicianOrderServlet extends HttpServlet {
 
         String action = request.getParameter("action");
         if ("accept".equals(action)) {
-            Long orderId = Long.valueOf(request.getParameter("orderId"));
+            Long orderId;
+            try {
+                orderId = Long.valueOf(request.getParameter("orderId"));
+            } catch (NumberFormatException e) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            }
+            if (orderId <= 0) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            }
+
             Long technicianId = account.getUser().getUserId();
+
             if (DispatchService.acceptOrder(orderId, technicianId, LocalDateTime.now())) {
                 session.setAttribute("message", "Nhận đơn thành công.");
             } else {

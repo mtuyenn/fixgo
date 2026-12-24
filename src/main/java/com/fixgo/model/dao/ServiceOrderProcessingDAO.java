@@ -5,11 +5,17 @@ import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.LockModeType;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ServiceOrderProcessingDAO {
+
+    public record OrderCounts(int today, int last7Days) {
+    }
 
     public void save(ServiceOrderProcessing processing) {
         EntityManager em = JpaUtil.getEntityManager();
@@ -50,6 +56,10 @@ public class ServiceOrderProcessingDAO {
         }
     }
 
+    public ServiceOrderProcessing lockProcessing(EntityManager em, Long orderId) {
+        return em.find(ServiceOrderProcessing.class, orderId, LockModeType.PESSIMISTIC_WRITE);
+    }
+
     public List<ServiceOrderProcessing> findAll() {
         EntityManager em = JpaUtil.getEntityManager();
         try {
@@ -78,9 +88,8 @@ public class ServiceOrderProcessingDAO {
         EntityManager em = JpaUtil.getEntityManager();
         try {
             String jpql = "SELECT p FROM ServiceOrderProcessing p "
-                    + "LEFT JOIN FETCH p.serviceOrder "
-                    + "LEFT JOIN FETCH p.technician "
-                    + "WHERE p.processingStatus = :status";
+                    + "WHERE p.processingStatus = :status "
+                    + "ORDER BY p.serviceOrder.bookingTime DESC";
             return em.createQuery(jpql, ServiceOrderProcessing.class)
                     .setParameter("status", status)
                     .getResultList();
@@ -105,43 +114,86 @@ public class ServiceOrderProcessingDAO {
         }
     }
 
-    public List<ServiceOrderProcessing> findActiveByTechnicianId(Long technicianId) {
+    public List<ServiceOrderProcessing> findActiveOrdersByTechnicians(List<Long> technicianIds) {
         EntityManager em = JpaUtil.getEntityManager();
         try {
-            List<OrderProcessingStatus> activeStatuses = List.of(
-                    OrderProcessingStatus.ACCEPTED,
-                    OrderProcessingStatus.ON_THE_WAY,
-                    OrderProcessingStatus.IN_PROGRESS
-            );
-            String jpql = "SELECT p FROM ServiceOrderProcessing p "
-                    + "LEFT JOIN FETCH p.serviceOrder o "
-                    + "LEFT JOIN FETCH o.serviceDetails d "
-                    + "LEFT JOIN FETCH d.service "
-                    + "WHERE p.technician.userId = :techId "
-                    + "AND p.processingStatus IN :statuses";
-            return em.createQuery(jpql, ServiceOrderProcessing.class)
-                    .setParameter("techId", technicianId)
-                    .setParameter("statuses", activeStatuses)
-                    .getResultList();
+            return queryActiveOrdersForTechnicians(em, technicianIds);
         } finally {
             em.close();
         }
     }
 
-    // đếm số đơn thợ đã nhận từ thời điểm from, không tính đơn đã hủy
-    public int countOrdersSince(Long technicianId, LocalDateTime from) {
+    // lấy các đơn của thợ phù hợp nhưng đang bận làm đơn đó để kiểm tra trùng lịch
+    public List<ServiceOrderProcessing> queryActiveOrdersForTechnicians(EntityManager em, List<Long> technicianIds) {
+        List<OrderProcessingStatus> activeStatuses = List.of(
+                OrderProcessingStatus.ACCEPTED,
+                OrderProcessingStatus.ON_THE_WAY,
+                OrderProcessingStatus.IN_PROGRESS
+        );
+        String jpql = "SELECT p FROM ServiceOrderProcessing p "
+                + "LEFT JOIN FETCH p.serviceOrder o "
+                + "LEFT JOIN FETCH o.serviceDetails d "
+                + "LEFT JOIN FETCH d.service "
+                + "WHERE p.technician.userId IN :technicianIds "
+                + "AND p.processingStatus IN :statuses";
+        return em.createQuery(jpql, ServiceOrderProcessing.class)
+                .setParameter("technicianIds", technicianIds)
+                .setParameter("statuses", activeStatuses)
+                .getResultList();
+    }
+
+    // Đếm đơn theo giờ đặt, bỏ qua đơn đã hủy.
+    public Map<Long, OrderCounts> countRecentOrdersByTechnicians(List<Long> technicianIds,
+            LocalDateTime startOfDay, LocalDateTime sevenDaysAgo) {
         EntityManager em = JpaUtil.getEntityManager();
         try {
-            String jpql = "SELECT COUNT(p) FROM ServiceOrderProcessing p "
-                    + "WHERE p.technician.userId = :techId "
+            String jpql = "SELECT p.technician.userId, "
+                    + "SUM(CASE WHEN p.serviceOrder.bookingTime >= :startOfDay THEN 1 ELSE 0 END), COUNT(p) "
+                    + "FROM ServiceOrderProcessing p "
+                    + "WHERE p.technician.userId IN :technicianIds "
                     + "AND p.processingStatus <> :cancelled "
-                    + "AND p.serviceOrder.bookingTime >= :from";
-            Long count = em.createQuery(jpql, Long.class)
-                    .setParameter("techId", technicianId)
+                    + "AND p.serviceOrder.bookingTime >= :sevenDaysAgo "
+                    + "GROUP BY p.technician.userId";
+            List<Object[]> rows = em.createQuery(jpql, Object[].class)
+                    .setParameter("technicianIds", technicianIds)
                     .setParameter("cancelled", OrderProcessingStatus.CANCELLED)
-                    .setParameter("from", from)
-                    .getSingleResult();
-            return count.intValue();
+                    .setParameter("startOfDay", startOfDay)
+                    .setParameter("sevenDaysAgo", sevenDaysAgo)
+                    .getResultList();
+
+            Map<Long, OrderCounts> counts = new HashMap<>();
+            for (Object[] row : rows) {
+                Long technicianId = (Long) row[0];
+                int today = ((Number) row[1]).intValue();
+                int last7Days = ((Number) row[2]).intValue();
+                counts.put(technicianId, new OrderCounts(today, last7Days));
+            }
+            return counts;
+        } finally {
+            em.close();
+        }
+    }
+
+    // Chỉ hủy nếu đơn vẫn đang chờ thợ nhận tại thời điểm cập nhật.
+    public boolean cancelIfPending(Long orderId) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            String jpql = "UPDATE ServiceOrderProcessing p "
+                    + "SET p.processingStatus = :cancelled "
+                    + "WHERE p.serviceOrderId = :orderId "
+                    + "AND p.processingStatus = :pending";
+            int rows = em.createQuery(jpql)
+                    .setParameter("cancelled", OrderProcessingStatus.CANCELLED)
+                    .setParameter("orderId", orderId)
+                    .setParameter("pending", OrderProcessingStatus.PENDING_ACCEPTANCE)
+                    .executeUpdate();
+            tx.commit();
+            return rows == 1;
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
         } finally {
             em.close();
         }

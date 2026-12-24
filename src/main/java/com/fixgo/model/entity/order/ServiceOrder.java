@@ -5,6 +5,7 @@ import com.fixgo.model.entity.identity.Customer;
 import com.fixgo.model.enumeration.BookingType;
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -85,6 +86,16 @@ public class ServiceOrder {
 
     public List<ServiceOrderDetail> getServiceDetails() {
         return serviceDetails;
+    }
+
+    // Tính tiền công theo đơn giá đã chốt khi đặt, chưa tính vật tư.
+    public BigDecimal calculateLaborCost() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (ServiceOrderDetail detail : serviceDetails) {
+            BigDecimal quantity = BigDecimal.valueOf(detail.getQuantity());
+            total = total.add(detail.getUnitPriceAtBooking().multiply(quantity));
+        }
+        return total;
     }
 
     public void addServiceDetail(ServiceOrderDetail detail) {
