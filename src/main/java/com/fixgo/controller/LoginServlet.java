@@ -61,6 +61,7 @@ public class LoginServlet extends HttpServlet {
         } else {
             // đăng nhập đúng: đổi mã session rồi lưu account vào session
             HttpSession session = request.getSession();
+            session.removeAttribute(TechnicianOrderServlet.GPS_SESSION);
             request.changeSessionId();
             session.setAttribute("account", account);
 
