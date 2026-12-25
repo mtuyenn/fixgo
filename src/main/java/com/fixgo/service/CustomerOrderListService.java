@@ -2,6 +2,7 @@ package com.fixgo.service;
 
 import com.fixgo.model.dao.CustomerOrderListDAO;
 import com.fixgo.model.entity.order.ServiceOrder;
+import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.SearchText;
 
 import java.time.LocalDate;
@@ -17,7 +18,7 @@ public class CustomerOrderListService {
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private final CustomerOrderListDAO orderDAO = new CustomerOrderListDAO();
 
-    public record OrderRow(String code, String services, String date, String dateIso, String status) {}
+    public record OrderRow(long orderId, String code, String services, String date, String dateIso, String status) {}
 
     public List<OrderRow> list(long customerId, String search, String period, String fromValue, String toValue) {
         LocalDate from = null;
@@ -66,12 +67,11 @@ public class CustomerOrderListService {
         }
     }
 
-    private OrderRow toRow(ServiceOrder order) {
-        var names = order.getServiceDetails().stream()
-                .sorted(Comparator.comparing(detail -> detail.getDetailId()))
-                .map(detail -> detail.getService().getServiceName())
-                .toList();
-        String status = order.getProcessing() == null ? "Đang cập nhật" : switch (order.getProcessing().getProcessingStatus()) {
+    public static String statusLabel(OrderProcessingStatus status) {
+        if (status == null) {
+            return "Đang cập nhật";
+        }
+        return switch (status) {
             case PENDING_ACCEPTANCE -> "Chờ thợ nhận";
             case ACCEPTED -> "Đã có thợ nhận";
             case ON_THE_WAY -> "Thợ đang đến";
@@ -79,8 +79,16 @@ public class CustomerOrderListService {
             case COMPLETED -> "Hoàn thành";
             case CANCELLED -> "Đã hủy";
         };
+    }
+
+    private OrderRow toRow(ServiceOrder order) {
+        var names = order.getServiceDetails().stream()
+                .sorted(Comparator.comparing(detail -> detail.getDetailId()))
+                .map(detail -> detail.getService().getServiceName())
+                .toList();
+        String status = statusLabel(order.getProcessing() == null ? null : order.getProcessing().getProcessingStatus());
         LocalDate date = order.getBookingTime().toLocalDate();
-        return new OrderRow(formatOrderCode(order.getServiceOrderId()), String.join(", ", names),
-                date.format(DATE_VIEW), date.toString(), status);
+        return new OrderRow(order.getServiceOrderId(), formatOrderCode(order.getServiceOrderId()),
+                String.join(", ", names), date.format(DATE_VIEW), date.toString(), status);
     }
 }

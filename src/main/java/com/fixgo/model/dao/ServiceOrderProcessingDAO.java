@@ -198,4 +198,31 @@ public class ServiceOrderProcessingDAO {
             em.close();
         }
     }
+
+    // Khách chỉ được hủy khi thợ chưa xuất phát (PENDING_ACCEPTANCE hoặc ACCEPTED).
+    public boolean cancelByCustomer(Long orderId) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            String jpql = "UPDATE ServiceOrderProcessing p "
+                    + "SET p.processingStatus = :cancelled "
+                    + "WHERE p.serviceOrderId = :orderId "
+                    + "AND p.processingStatus IN :cancellable";
+            int rows = em.createQuery(jpql)
+                    .setParameter("cancelled", OrderProcessingStatus.CANCELLED)
+                    .setParameter("orderId", orderId)
+                    .setParameter("cancellable", List.of(
+                            OrderProcessingStatus.PENDING_ACCEPTANCE,
+                            OrderProcessingStatus.ACCEPTED))
+                    .executeUpdate();
+            tx.commit();
+            return rows == 1;
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
 }

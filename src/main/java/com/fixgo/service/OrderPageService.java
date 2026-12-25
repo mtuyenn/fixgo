@@ -1,15 +1,22 @@
 package com.fixgo.service;
 
 import com.fixgo.model.dao.CustomerDAO;
+import com.fixgo.model.dao.InvoiceDAO;
+import com.fixgo.model.dao.QuotationDAO;
 import com.fixgo.model.dao.ServiceCategoryDAO;
 import com.fixgo.model.dao.ServiceDAO;
 import com.fixgo.model.dao.ServiceOrderDAO;
+import com.fixgo.model.dao.ServiceOrderProcessingDAO;
+import com.fixgo.model.entity.billing.Invoice;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
 import com.fixgo.model.entity.identity.Customer;
+import com.fixgo.model.entity.order.Quotation;
 import com.fixgo.model.entity.order.ServiceOrder;
+import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.JpaUtil;
 
+import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +30,9 @@ public class OrderPageService {
     private final ServiceCategoryDAO categoryDAO = new ServiceCategoryDAO();
     private final CustomerDAO customerDAO = new CustomerDAO();
     private final ServiceOrderDAO orderDAO = new ServiceOrderDAO();
+    private final ServiceOrderProcessingDAO processingDAO = new ServiceOrderProcessingDAO();
+    private final QuotationDAO quotationDAO = new QuotationDAO();
+    private final InvoiceDAO invoiceDAO = new InvoiceDAO();
     private final CustomerOrderListService orderListService = new CustomerOrderListService();
 
     public Map<String, Object> bookingForm(long customerId, long serviceId) {
@@ -54,7 +64,7 @@ public class OrderPageService {
                 "createdOrder", order,
                 "orderCode", CustomerOrderListService.formatOrderCode(order.getServiceOrderId()),
                 "appointment", order.getAppointmentTime().format(APPOINTMENT_FORMAT),
-                "laborCost", DispatchService.laborCost(order)
+                "laborCost", order.calculateLaborCost()
         );
     }
 
@@ -73,6 +83,51 @@ public class OrderPageService {
             attributes.put("listError", e.getMessage());
         }
         return attributes;
+    }
+
+    public Map<String, Object> orderDetail(long customerId, long orderId) {
+        ServiceOrder order = orderDAO.findByIdWithDetails(orderId);
+        if (order == null || !order.getCustomer().getUserId().equals(customerId)) {
+            return null;
+        }
+        Quotation quotation = quotationDAO.findByOrderId(orderId);
+        Invoice invoice = invoiceDAO.findByOrderId(orderId);
+        BigDecimal laborCost = order.calculateLaborCost();
+        BigDecimal materialCost = quotation != null ? quotation.calculateTotalMaterialCost() : BigDecimal.ZERO;
+        BigDecimal totalAmount = laborCost.add(materialCost);
+        OrderProcessingStatus status = order.getProcessing() == null ? null : order.getProcessing().getProcessingStatus();
+        boolean canCancel = status == OrderProcessingStatus.PENDING_ACCEPTANCE
+                || status == OrderProcessingStatus.ACCEPTED;
+
+        var attributes = new HashMap<String, Object>();
+        attributes.put("order", order);
+        attributes.put("orderCode", CustomerOrderListService.formatOrderCode(order.getServiceOrderId()));
+        attributes.put("appointment", order.getAppointmentTime().format(APPOINTMENT_FORMAT));
+        attributes.put("bookingTime", order.getBookingTime().format(APPOINTMENT_FORMAT));
+        attributes.put("statusLabel", CustomerOrderListService.statusLabel(status));
+        attributes.put("canCancel", canCancel);
+        attributes.put("laborCost", laborCost);
+        attributes.put("materialCost", materialCost);
+        attributes.put("totalAmount", totalAmount);
+        if (quotation != null) {
+            attributes.put("quotation", quotation);
+        }
+        if (invoice != null) {
+            attributes.put("invoice", invoice);
+        }
+        return attributes;
+    }
+
+    public Boolean cancelOrder(long customerId, long orderId) {
+        ServiceOrder order = orderDAO.findByIdWithDetails(orderId);
+        if (order == null || !order.getCustomer().getUserId().equals(customerId)) {
+            return null;
+        }
+        boolean cancelled = processingDAO.cancelByCustomer(orderId);
+        if (cancelled) {
+            DispatchService.removeQueue(orderId);
+        }
+        return cancelled;
     }
 
     // Đặt dịch vụ đã chọn ở đầu form.

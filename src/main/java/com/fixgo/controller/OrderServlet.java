@@ -31,7 +31,8 @@ public class OrderServlet extends HttpServlet {
         String action = request.getParameter("action");
         boolean newForm = "new".equals(action);
         boolean orderList = "list".equals(action);
-        if (!newForm && !orderList && !"created".equals(action)) {
+        boolean orderDetail = "detail".equals(action);
+        if (!newForm && !orderList && !orderDetail && !"created".equals(action)) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
@@ -58,7 +59,7 @@ public class OrderServlet extends HttpServlet {
 
         HttpSession session = request.getSession(false);
         Account account = session == null ? null : (Account) session.getAttribute("account");
-        if (account == null && (newForm || orderList)) {
+        if (account == null && (newForm || orderList || orderDetail)) {
             String next = newForm ? "/login?next=order&serviceId=" + serviceId : "/login?next=orders";
             response.sendRedirect(request.getContextPath() + next);
             return;
@@ -99,6 +100,28 @@ public class OrderServlet extends HttpServlet {
                     response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 }
             }
+            case "detail" -> {
+                view = "/order_detail.jsp";
+                long orderId;
+                try {
+                    orderId = Long.parseLong(request.getParameter("id"));
+                } catch (NumberFormatException e) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                    return;
+                }
+                attributes = orderPageService.orderDetail(customerId, orderId);
+                if (attributes == null) {
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    return;
+                }
+                request.setAttribute("hasInvoiceTemplate",
+                        getServletContext().getResource("/parts/invoice.jsp") != null);
+                Object detailMessage = session.getAttribute("detailMessage");
+                if (detailMessage != null) {
+                    request.setAttribute("detailMessage", detailMessage);
+                    session.removeAttribute("detailMessage");
+                }
+            }
             default -> {
                 view = "/order_created.jsp";
                 long orderId;
@@ -122,11 +145,16 @@ public class OrderServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");
+        String action = request.getParameter("action");
+        if ("cancel".equals(action)) {
+            handleCancel(request, response);
+            return;
+        }
         String error;
         int status;
         HttpSession session = request.getSession(false);
         Account account = session == null ? null : (Account) session.getAttribute("account");
-        if (!"create".equals(request.getParameter("action"))) {
+        if (!"create".equals(action)) {
             status = HttpServletResponse.SC_NOT_FOUND;
             error = "Thao tác đặt đơn không hợp lệ.";
         } else if (account == null) {
@@ -164,5 +192,34 @@ public class OrderServlet extends HttpServlet {
         response.setStatus(status);
         response.setContentType("text/plain; charset=UTF-8");
         response.getWriter().write(error);
+    }
+
+    private void handleCancel(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        HttpSession session = request.getSession(false);
+        Account account = session == null ? null : (Account) session.getAttribute("account");
+        if (account == null) {
+            response.sendRedirect(request.getContextPath() + "/login?next=orders");
+            return;
+        }
+        if (account.getRole() != Role.CUSTOMER || account.getStatus() != AccountStatus.ACTIVE) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        long orderId;
+        try {
+            orderId = Long.parseLong(request.getParameter("orderId"));
+        } catch (NumberFormatException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        Boolean cancelled = orderPageService.cancelOrder(account.getUser().getUserId(), orderId);
+        if (cancelled == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        session.setAttribute("detailMessage", Boolean.TRUE.equals(cancelled)
+                ? "Đã hủy đơn thành công."
+                : "Không thể hủy đơn vì thợ đã xuất phát hoặc đơn đã kết thúc.");
+        response.sendRedirect(request.getContextPath() + "/customer/orders?action=detail&id=" + orderId);
     }
 }
