@@ -5,7 +5,6 @@ public class CandidateDTO {
     private int totalStars;
     private int reviewCount;
     private int ordersToday;
-    private int ordersLast7Days;
     private double distance;
     private double score;
 
@@ -42,14 +41,6 @@ public class CandidateDTO {
 
     public void setOrdersToday(int ordersToday) {
         this.ordersToday = ordersToday;
-    }
-
-    public int getOrdersLast7Days() {
-        return ordersLast7Days;
-    }
-
-    public void setOrdersLast7Days(int ordersLast7Days) {
-        this.ordersLast7Days = ordersLast7Days;
     }
 
     public double getDistance() {

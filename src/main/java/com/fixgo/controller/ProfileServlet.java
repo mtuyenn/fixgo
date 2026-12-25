@@ -5,6 +5,7 @@ import com.fixgo.model.entity.identity.QualificationProfile;
 import com.fixgo.model.entity.identity.Technician;
 import com.fixgo.model.enumeration.AvailabilityStatus;
 import com.fixgo.model.enumeration.Role;
+import com.fixgo.service.DispatchService;
 import com.fixgo.service.ProfileService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
@@ -69,8 +70,11 @@ public class ProfileServlet extends HttpServlet {
             request.setAttribute("profiles", profiles);
             request.setAttribute("categories", profileService.getAllCategories());
             request.setAttribute("hasApprovedProfile", hasApproved);
-            request.setAttribute("canToggleReady", hasApproved && technician.getBaseLocation() != null);
-            request.setAttribute("onboardingNotice", profileService.getOnboardingNotice(technician, profiles));
+            request.setAttribute("canToggleReady", hasApproved);
+            request.setAttribute("technicianReady", technician != null
+                    && technician.getAvailabilityStatus() == AvailabilityStatus.AVAILABLE
+                    && DispatchService.getCurrentLocation(userId) != null);
+            request.setAttribute("onboardingNotice", profileService.getOnboardingNotice(profiles));
             request.setAttribute("walletBalance", profileService.getWalletBalance(userId));
             request.setAttribute("techInitial", profileService.extractInitial(account.getUser().getFullName()));
         }
@@ -185,15 +189,16 @@ public class ProfileServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN);
                 return;
             }
-            String error = profileService.toggleAvailability(userId);
+            if (DispatchService.getCurrentLocation(userId) == null) {
+                response.sendRedirect(request.getContextPath() + "/technician/orders");
+                return;
+            }
+            String error = profileService.setAvailability(userId, null);
             if (error != null) {
                 session.setAttribute("error", error);
             } else {
-                Technician tech = profileService.getTechnician(userId);
-                String msg = (tech.getAvailabilityStatus() == AvailabilityStatus.AVAILABLE)
-                        ? "Đã bật Sẵn sàng nhận đơn."
-                        : "Đã chuyển sang trạng thái Đang nghỉ.";
-                session.setAttribute("message", msg);
+                session.removeAttribute(TechnicianOrderServlet.GPS_SESSION);
+                session.setAttribute("message", "Đã chuyển sang trạng thái Đang nghỉ.");
             }
             String returnTo = request.getParameter("returnTo");
             if (returnTo != null && returnTo.equals("my-orders")) {

@@ -6,6 +6,18 @@ var TILE_ATTR = "&copy; OpenStreetMap";
 var HCMC_SW = [10.35, 106.35];
 var HCMC_NE = [11.16, 107.05];
 
+// Mọi trang dùng cùng bản đồ nền OpenStreetMap và giới hạn TP.HCM.
+function createLocationMap(mapId, point, zoom, options = {}) {
+    const map = L.map(mapId, {
+        maxBounds: L.latLngBounds(HCMC_SW, HCMC_NE),
+        maxBoundsViscosity: 1.0,
+        minZoom: 10,
+        ...options
+    }).setView(point, zoom);
+    const tiles = L.tileLayer(TILE_URL, {attribution: TILE_ATTR}).addTo(map);
+    return {map, tiles};
+}
+
 // bản đồ 1: nhập địa chỉ tự động ghim hoặc bấm chuột ghim vị trí vào 2 ô ẩn latitude, longitude
 // dùng cho profile.jsp và order_form.jsp
 function initPickerMap(mapId, latId, lngId, addressId) {
@@ -34,14 +46,7 @@ function initPickerMap(mapId, latId, lngId, addressId) {
         hasOldLocation = true;
     }
 
-    // khởi tạo bản đồ giới hạn trong khu vực TP.HCM
-    var map = L.map(mapId, {
-        maxBounds: hcmcBounds,
-        maxBoundsViscosity: 1.0,
-        minZoom: 10
-    }).setView([startLat, startLng], 14);
-
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(map);
+    var {map} = createLocationMap(mapId, [startLat, startLng], 14);
 
     var marker = null;
 
@@ -128,15 +133,7 @@ function initViewMap(mapId, lat, lng, address) {
         return null;
     }
 
-    var hcmcBounds = L.latLngBounds(HCMC_SW, HCMC_NE);
-    var map = L.map(mapId, {
-        maxBounds: hcmcBounds,
-        maxBoundsViscosity: 1.0,
-        minZoom: 10
-    }).setView([lat, lng], 16);
-
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(map);
-
+    var {map} = createLocationMap(mapId, [lat, lng], 16);
     var marker = L.marker([lat, lng]).addTo(map);
     if (address) {
         marker.bindPopup(address).openPopup();
