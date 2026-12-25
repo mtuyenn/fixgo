@@ -98,9 +98,9 @@ public class ProfileService {
     }
 
     // tạo thông báo nhắc thợ hoàn tất hồ sơ / chờ duyệt trước khi nhận đơn (trả về null khi đã đủ điều kiện)
-    public String getOnboardingNotice(Technician technician, List<QualificationProfile> profiles) {
+    public String getOnboardingNotice(List<QualificationProfile> profiles) {
         if (profiles == null || profiles.isEmpty()) {
-            return "Bạn cần tải lên chứng chỉ ở tab Hồ sơ chuyên môn và ghim Vị trí cơ sở để chờ quản trị viên duyệt trước khi nhận đơn.";
+            return "Bạn cần tải lên chứng chỉ ở tab Hồ sơ chuyên môn để quản trị viên duyệt trước khi nhận đơn.";
         }
 
         if (!hasApprovedProfile(profiles)) {
@@ -110,10 +110,6 @@ public class ProfileService {
                 }
             }
             return "Hồ sơ chuyên môn của bạn đã bị từ chối. Vui lòng tải lên lại file chứng chỉ mới ở tab Hồ sơ chuyên môn.";
-        }
-
-        if (technician.getBaseLocation() == null) {
-            return "Hồ sơ chuyên môn đã được duyệt! Bạn hãy ghim Vị trí cơ sở để bật Sẵn sàng nhận đơn.";
         }
 
         return null;
@@ -337,27 +333,21 @@ public class ProfileService {
         return null;
     }
 
-    // 6. Thợ bật hoặc tắt trạng thái sẵn sàng; chỉ cho bật khi đã có hồ sơ APPROVED và vị trí cơ sở
-    public String toggleAvailability(Long userId) {
-        Technician tech = technicianDAO.findById(userId);
-        if (tech.getAvailabilityStatus() == AvailabilityStatus.AVAILABLE) {
-            tech.updateStatus(AvailabilityStatus.UNAVAILABLE);
+    // Có tọa độ GPS thì bắt đầu nhận đơn, null thì chuyển sang nghỉ.
+    public String setAvailability(Long userId, Location currentLocation) {
+        synchronized (ProfileService.class) {
+            Technician tech = technicianDAO.findById(userId);
+            if (tech == null) {
+                return "Không tìm thấy hồ sơ thợ.";
+            }
+            if (currentLocation != null && !hasApprovedProfile(profileDAO.findByTechnicianId(userId))) {
+                return "Bạn cần có ít nhất một hồ sơ chuyên môn được quản trị viên duyệt trước khi bật Sẵn sàng.";
+            }
+            tech.updateStatus(currentLocation == null ? AvailabilityStatus.UNAVAILABLE : AvailabilityStatus.AVAILABLE);
             technicianDAO.update(tech);
+            DispatchService.setCurrentLocation(userId, currentLocation);
             return null;
         }
-
-        List<QualificationProfile> profiles = profileDAO.findByTechnicianId(userId);
-        if (!hasApprovedProfile(profiles)) {
-            return "Bạn cần có ít nhất một hồ sơ chuyên môn được quản trị viên duyệt trước khi bật Sẵn sàng.";
-        }
-
-        if (tech.getBaseLocation() == null) {
-            return "Bạn cần ghim Vị trí cơ sở trước khi bật Sẵn sàng.";
-        }
-
-        tech.updateStatus(AvailabilityStatus.AVAILABLE);
-        technicianDAO.update(tech);
-        return null;
     }
 
     private String extractValidExtension(String submittedName) {

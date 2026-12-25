@@ -33,17 +33,7 @@
             <p class="price_tag tag_socket only-pc">Thay ổ cắm, công tắc <b>80.000 đ</b></p>
         </div>
 
-        <%-- OrderServlet mở order_form.jsp khi action=new. --%>
-        <c:url var="bookingUrl" value="/login">
-            <c:param name="next" value="order" />
-        </c:url>
-
-        <c:if test="${not empty sessionScope.account
-        and sessionScope.account.role eq 'CUSTOMER'}">
-            <c:url var="bookingUrl" value="/customer/orders">
-                <c:param name="action" value="new" />
-            </c:url>
-        </c:if>
+        <c:url var="bookingUrl" value="/services"/>
         <div class="booking">
             <a class="booking_link" href="${bookingUrl}">
                 <img src="<c:url value='/images/icons/search.svg'/>" alt="">
@@ -96,10 +86,10 @@
         </div>
     </section>
 
-    <!-- ví dụ một báo giá, hai nút chỉ để minh họa -->
+    <!-- Ví dụ báo giá vật tư -->
     <section class="section">
         <h2>Bạn đồng ý giá,<br>thợ mới bắt đầu sửa</h2>
-        <p class="note only-mobile">Thợ gửi báo giá ngay trên đơn của bạn. Thấy không hợp lý thì từ chối, đơn được hủy.</p>
+        <p class="note only-mobile">Thợ báo giá tại nhà và ghi nhận quyết định của bạn trước khi sửa.</p>
 
         <div class="quote">
             <img src="<c:url value='/images/tho-khoan.jpg'/>" alt="Thợ điện đang khoan tường">
@@ -111,8 +101,6 @@
                     <li><b>65.000 đ</b>Ổ cắm đôi, 1 cái</li>
                     <li class="total"><b>145.000 đ</b>Tổng cộng</li>
                 </ul>
-                <span class="button light">Từ chối</span>
-                <span class="button blue">Duyệt báo giá</span>
             </div>
         </div>
     </section>
@@ -187,7 +175,14 @@
             <div>
                 <h2>Bạn muốn nhận thêm việc gần nhà?</h2>
                 <p>Tham gia đội thợ HomeFix để chọn việc theo lịch của mình.</p>
-                <a class="button white" href="<c:url value='/register'/>">Đăng ký làm thợ <span aria-hidden="true">→</span></a>
+                <c:choose>
+                    <c:when test="${sessionScope.account.role eq 'TECHNICIAN'}">
+                        <a class="button white" href="<c:url value='/technician/orders'/>">Xem đơn đang mời</a>
+                    </c:when>
+                    <c:otherwise>
+                        <a class="button white" href="<c:url value='/register'/>">Đăng ký làm thợ <span aria-hidden="true">→</span></a>
+                    </c:otherwise>
+                </c:choose>
             </div>
         </div>
     </section>

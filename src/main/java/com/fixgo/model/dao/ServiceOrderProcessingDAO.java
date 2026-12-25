@@ -1,5 +1,6 @@
 package com.fixgo.model.dao;
 
+import com.fixgo.model.entity.identity.Technician;
 import com.fixgo.model.entity.order.ServiceOrderProcessing;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.JpaUtil;
@@ -13,9 +14,6 @@ import java.util.List;
 import java.util.Map;
 
 public class ServiceOrderProcessingDAO {
-
-    public record OrderCounts(int today, int last7Days) {
-    }
 
     public void save(ServiceOrderProcessing processing) {
         EntityManager em = JpaUtil.getEntityManager();
@@ -58,6 +56,17 @@ public class ServiceOrderProcessingDAO {
 
     public ServiceOrderProcessing lockProcessing(EntityManager em, Long orderId) {
         return em.find(ServiceOrderProcessing.class, orderId, LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    public boolean acceptIfPending(EntityManager em, Long orderId, Technician technician) {
+        return em.createQuery("UPDATE ServiceOrderProcessing p "
+                        + "SET p.technician = :technician, p.processingStatus = :accepted "
+                        + "WHERE p.serviceOrderId = :orderId AND p.processingStatus = :pending")
+                .setParameter("technician", technician)
+                .setParameter("accepted", OrderProcessingStatus.ACCEPTED)
+                .setParameter("orderId", orderId)
+                .setParameter("pending", OrderProcessingStatus.PENDING_ACCEPTANCE)
+                .executeUpdate() == 1;
     }
 
     public List<ServiceOrderProcessing> findAll() {
@@ -142,31 +151,27 @@ public class ServiceOrderProcessingDAO {
                 .getResultList();
     }
 
-    // Đếm đơn theo giờ đặt, bỏ qua đơn đã hủy.
-    public Map<Long, OrderCounts> countRecentOrdersByTechnicians(List<Long> technicianIds,
-            LocalDateTime startOfDay, LocalDateTime sevenDaysAgo) {
+    // Đếm đơn đặt trong ngày của từng thợ, bỏ qua đơn đã hủy.
+    public Map<Long, Integer> countOrdersTodayByTechnicians(List<Long> technicianIds, LocalDateTime startOfDay) {
         EntityManager em = JpaUtil.getEntityManager();
         try {
-            String jpql = "SELECT p.technician.userId, "
-                    + "SUM(CASE WHEN p.serviceOrder.bookingTime >= :startOfDay THEN 1 ELSE 0 END), COUNT(p) "
+            String jpql = "SELECT p.technician.userId, COUNT(p) "
                     + "FROM ServiceOrderProcessing p "
                     + "WHERE p.technician.userId IN :technicianIds "
                     + "AND p.processingStatus <> :cancelled "
-                    + "AND p.serviceOrder.bookingTime >= :sevenDaysAgo "
+                    + "AND p.serviceOrder.bookingTime >= :startOfDay "
                     + "GROUP BY p.technician.userId";
             List<Object[]> rows = em.createQuery(jpql, Object[].class)
                     .setParameter("technicianIds", technicianIds)
                     .setParameter("cancelled", OrderProcessingStatus.CANCELLED)
                     .setParameter("startOfDay", startOfDay)
-                    .setParameter("sevenDaysAgo", sevenDaysAgo)
                     .getResultList();
 
-            Map<Long, OrderCounts> counts = new HashMap<>();
+            Map<Long, Integer> counts = new HashMap<>();
             for (Object[] row : rows) {
                 Long technicianId = (Long) row[0];
                 int today = ((Number) row[1]).intValue();
-                int last7Days = ((Number) row[2]).intValue();
-                counts.put(technicianId, new OrderCounts(today, last7Days));
+                counts.put(technicianId, today);
             }
             return counts;
         } finally {
@@ -196,6 +201,28 @@ public class ServiceOrderProcessingDAO {
             throw e;
         } finally {
             em.close();
+        }
+    }
+
+    // Chỉ hủy các đơn thợ chưa xuất phát tại thời điểm cập nhật.
+    public void cancelLateAcceptedOrders(LocalDateTime cutoff) {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
+                em.createQuery("UPDATE ServiceOrderProcessing p SET p.processingStatus = :cancelled "
+                                + "WHERE p.processingStatus = :accepted AND p.serviceOrderId IN ("
+                                + "SELECT o.serviceOrderId FROM ServiceOrder o WHERE o.appointmentTime < :cutoff)")
+                        .setParameter("cancelled", OrderProcessingStatus.CANCELLED)
+                        .setParameter("accepted", OrderProcessingStatus.ACCEPTED)
+                        .setParameter("cutoff", cutoff)
+                        .executeUpdate();
+                tx.commit();
+            } finally {
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+            }
         }
     }
 }

@@ -19,7 +19,9 @@ public class DispatchListener implements ServletContextListener {
         scheduler = Executors.newSingleThreadScheduledExecutor();
         scheduler.scheduleWithFixedDelay(() -> {
             try {
-                DispatchService.processPendingOrders(LocalDateTime.now());
+                LocalDateTime now = DispatchService.now();
+                DispatchService.cancelLateAcceptedOrders(now);
+                DispatchService.processPendingOrders(now);
             } catch (RuntimeException e) {
                 context.log("Lỗi khi rà đơn chờ nhận", e);
             }
