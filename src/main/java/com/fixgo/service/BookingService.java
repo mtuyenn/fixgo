@@ -140,11 +140,10 @@ public class BookingService {
                     new ServiceOrderDetail(order, service, price, line.quantity());
                 }
 
-                int waveSeconds = type == BookingType.INSTANT_BOOKING
-                        ? DispatchService.INSTANT_WAVE_SECONDS : DispatchService.SCHEDULED_WAVE_SECONDS;
-                new ServiceOrderProcessing(order).setAcceptanceDeadline(now.plusSeconds(3L * waveSeconds));
+                new ServiceOrderProcessing(order).setAcceptanceDeadline(DispatchService.acceptanceDeadline(order));
                 em.persist(order);
                 transaction.commit();
+                DispatchService.createQueue(order);
                 return order.getServiceOrderId();
             } finally {
                 if (transaction.isActive()) {
