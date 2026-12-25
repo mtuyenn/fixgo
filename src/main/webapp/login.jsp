@@ -31,17 +31,12 @@
             </c:if>
 
             <form action="<c:url value='/login'/>" method="post">
-                <c:if test="${param.next eq 'order'}">
-                    <input type="hidden" name="next" value="order">
-                </c:if>
                 <label for="email">Email</label>
                 <input type="email" id="email" name="email" placeholder="Nhập email của bạn"
                        value="<c:out value='${email}'/>" required>
 
                 <div class="password_label">
                     <label for="password">Mật khẩu</label>
-                    <%-- chưa có trang quên mật khẩu --%>
-                    <a href="#">Quên mật khẩu?</a>
                 </div>
                 <div class="password_box">
                     <input type="password" id="password" name="password" placeholder="Nhập mật khẩu" required>

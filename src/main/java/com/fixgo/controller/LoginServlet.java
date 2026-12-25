@@ -12,8 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-import java.awt.*;
 import java.io.IOException;
+import java.util.Locale;
 
 @WebServlet(urlPatterns = {"/login", "/logout"})
 public class LoginServlet extends HttpServlet {
@@ -46,49 +46,42 @@ public class LoginServlet extends HttpServlet {
         String password = request.getParameter("password");
         if (email == null) {
             email = "";
+        } else {
+            email = email.trim().toLowerCase(Locale.ROOT);
         }
-        email = email.trim();
 
         Account account = accountDAO.findByEmail(email);
-        String message;
+        String error = null;
 
         if (account == null || !PasswordUtil.checkPassword(password, account.getPasswordHash())) {
-            message = "Email hoặc mật khẩu chưa đúng.";
+            error = "Email hoặc mật khẩu chưa đúng.";
         } else if (account.getStatus() == AccountStatus.LOCKED) {
-            message = "Tài khoản của bạn đã bị khóa.";
-        } else if (account.getStatus() == AccountStatus.PENDING_VERIFICATION) {
-            message = "Tài khoản chưa xác minh email. Bạn nhập mã đã gửi qua email để xác minh.";
-        } else {
-            // đăng nhập đúng: đổi mã session rồi lưu account vào session
-            HttpSession session = request.getSession();
-            request.changeSessionId();
-            session.setAttribute("account", account);
+            error = "Tài khoản của bạn đã bị khóa.";
+        }
 
-            boolean booking = account.getRole() == Role.CUSTOMER && "order".equals(request.getParameter("next"));
-            String destination;
-            if(booking) {
-                destination = "/customer/orders?action=new";
-            } else {
-                destination = getHomePage(account.getRole());
-            }
-            response.sendRedirect(request.getContextPath() + destination);
+        if (error != null) {
+            request.setAttribute("message", error);
+            request.setAttribute("email", email);
+            request.getRequestDispatcher("/login.jsp").forward(request, response);
             return;
         }
 
-        // đăng nhập sai: quay lại trang đăng nhập, giữ email đã gõ
-        request.setAttribute("message", message);
-        request.setAttribute("email", email);
-        request.getRequestDispatcher("/login.jsp").forward(request, response);
-    }
-
-    // trang đầu tiên của từng vai trò
-    private String getHomePage(Role role) {
-        if (role == Role.TECHNICIAN) {
-            return "/technician/orders";
-        } else if (role == Role.ADMIN) {
-            return "/admin/users";
-        } else {
-            return "/";
+        HttpSession session = request.getSession();
+        session.removeAttribute(TechnicianOrderServlet.GPS_SESSION); // xóa GPS của thợ nếu đăng nhập đè mà chưa đăng xuất
+        request.changeSessionId();
+        if (account.getStatus() == AccountStatus.PENDING_VERIFICATION) {
+            session.removeAttribute("account");
+            session.setAttribute("verifyAccountId", account.getAccountId());
+            response.sendRedirect(request.getContextPath() + "/verify");
+            return;
         }
+
+        session.removeAttribute("verifyAccountId");
+        session.setAttribute("account", account);
+        String nextPage = "/";
+        if (account.getRole() == Role.TECHNICIAN) {
+            nextPage = "/technician/orders";
+        }
+        response.sendRedirect(request.getContextPath() + nextPage);
     }
 }
