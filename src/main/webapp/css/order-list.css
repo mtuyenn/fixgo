@@ -103,12 +103,21 @@
 }
 
 .order-list__row {
+    border-bottom: 1px solid #D6E2F3;
+}
+
+.order-list__link {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 8px 20px;
     padding: clamp(13px, 1.5vw, 25px) 0;
-    border-bottom: 1px solid #D6E2F3;
+    color: inherit;
+    text-decoration: none;
+}
+
+.order-list__link:hover .order-list__name {
+    color: #1555E9;
 }
 
 .order-list__name, .order-list__status {
