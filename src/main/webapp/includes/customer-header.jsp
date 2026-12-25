@@ -14,10 +14,9 @@
             <a href="<c:url value='/services'/>">Dịch vụ</a>
             <a href="<c:url value='/customer/orders?action=list'/>"
                aria-current="${requestScope.orderListPage ? 'page' : 'false'}">Đơn của tôi</a>
-            <span aria-disabled="true">Bảo hành</span>
             <c:choose>
                 <c:when test="${sessionScope.account.role eq 'CUSTOMER'}">
-                    <span aria-disabled="true">Tài khoản</span>
+                    <a href="<c:url value='/profile'/>">Tài khoản</a>
                 </c:when>
                 <c:otherwise>
                     <a href="<c:url value='/login'/>">Tài khoản</a>
