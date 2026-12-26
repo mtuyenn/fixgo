@@ -34,6 +34,11 @@
         </div>
 
         <c:url var="bookingUrl" value="/services"/>
+        <c:if test="${empty sessionScope.account}">
+            <c:url var="bookingUrl" value="/login">
+                <c:param name="next" value="order"/>
+            </c:url>
+        </c:if>
         <div class="booking">
             <a class="booking_link" href="${bookingUrl}">
                 <img src="<c:url value='/images/icons/search.svg'/>" alt="">

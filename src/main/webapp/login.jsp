@@ -31,6 +31,12 @@
             </c:if>
 
             <form action="<c:url value='/login'/>" method="post">
+                <c:if test="${param.next eq 'order' or param.next eq 'orders'}">
+                    <input type="hidden" name="next" value="<c:out value='${param.next}'/>">
+                </c:if>
+                <c:if test="${param.next eq 'order' and not empty param.serviceId}">
+                    <input type="hidden" name="serviceId" value="<c:out value='${param.serviceId}'/>">
+                </c:if>
                 <label for="email">Email</label>
                 <input type="email" id="email" name="email" placeholder="Nhập email của bạn"
                        value="<c:out value='${email}'/>" required>
