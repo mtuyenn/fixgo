@@ -37,6 +37,41 @@ main {
     color: #B42318;
 }
 
+.warning {
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    border: 1px solid #FEDF89;
+    border-radius: 14px;
+    background-color: #FFFAEB;
+    color: #B54708;
+}
+
+.warning p {
+    font-weight: 600;
+}
+
+.warning a {
+    display: inline-block;
+    margin-top: 6px;
+    font-weight: 700;
+    color: #1557D6;
+}
+
+.nav_locked {
+    float: left;
+    margin-right: 36px;
+    line-height: 48px;
+    font-weight: 600;
+    color: #98A2B3;
+    cursor: not-allowed;
+}
+
+.button:disabled {
+    background-color: #D0D5DD;
+    color: #667085;
+    cursor: not-allowed;
+}
+
 /* khung tóm tắt người dùng & nút bật sẵn sàng của thợ */
 .summary {
     display: flex;
@@ -156,6 +191,7 @@ input[type="email"],
 input[type="tel"],
 input[type="password"],
 input[type="number"],
+input[type="file"],
 select {
     display: block;
     width: 100%;
@@ -167,6 +203,19 @@ select {
     font-size: 16px;
     color: #0B1F44;
     background-color: white;
+}
+
+input[type="file"] {
+    margin-bottom: 6px;
+}
+
+.file_link {
+    font-weight: 600;
+    color: #1557D6;
+}
+
+.file_link:hover {
+    text-decoration: underline;
 }
 
 input:disabled {

@@ -1,49 +1,185 @@
-main {
-    max-width: 840px;
-    margin: 0 auto;
-    padding: 32px 20px 64px;
+.catalog {
+    width: min(89%, 1600px);
+    margin: 28px auto 64px;
+    color: #112750;
 }
 
-main a {
-    color: #1557D6;
+.catalog h1 {
+    margin-bottom: 14px;
+    font-size: clamp(30px, 2.9vw, 50px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
 }
 
-main h1 {
-    margin: 24px 0;
-    font-size: 36px;
-    line-height: 46px;
-    letter-spacing: -1px;
+.catalog__search {
+    display: flex;
+    width: min(100%, 50%);
+    min-width: min(100%, 360px);
+    min-height: clamp(38px, 3.3vw, 60px);
+    margin-bottom: 12px;
+    border: 1px solid #D6E2F3;
+    border-radius: 8px;
 }
 
-main section {
-    margin-bottom: 36px;
+.catalog__search:focus-within {
+    outline: 2px solid #8DB4FF;
 }
 
-main h2 {
-    font-size: 24px;
-    line-height: 32px;
+.catalog__search button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    padding: 0 7px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.catalog__search img {
+    width: 100%;
+}
+
+.catalog__search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px 0 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: clamp(13px, 1.1vw, 18px);
+}
+
+.catalog__search input:focus {
+    outline: none;
+}
+
+.catalog__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.catalog .button {
+    border-radius: clamp(8px, 0.85vw, 14px);
+    font-size: clamp(12px, 1.12vw, 18px);
+    line-height: 1.35;
+}
+
+.catalog__filters .button {
+    padding: 9px 24px;
+}
+
+.catalog__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 1.65vw, 28px);
+}
+
+.catalog__card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #D6E2F3;
+    border-radius: clamp(9px, 0.85vw, 14px);
+}
+
+.catalog__photo {
+    width: 100%;
+    aspect-ratio: 2.75;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+.catalog__card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px clamp(11px, 1.05vw, 20px) 8px;
+}
+
+.catalog__card small {
+    color: #1555E9;
+    font-size: clamp(11px, 0.96vw, 15px);
+    line-height: 1.35;
+}
+
+.catalog__card h2 {
+    font-size: clamp(16px, 1.45vw, 25px);
+    line-height: 1.35;
     letter-spacing: normal;
 }
 
-main p {
-    margin: 8px 0 20px;
-    color: #56657F;
+.catalog__card p, .catalog__empty {
+    color: #425676;
+    font-size: clamp(12px, 1.15vw, 19px);
+    line-height: 1.4;
 }
 
-main li {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 0;
-    border-top: 1px solid #DCE4F0;
+.catalog__card .button {
+    margin-top: auto;
+    padding: 9px 12px;
 }
 
-main small {
-    display: block;
-    margin-top: 4px;
+.catalog__card p {
+    margin-bottom: 5px;
 }
 
-main b {
-    white-space: nowrap;
+/* Trên điện thoại, bộ lọc có hai cột và thẻ dịch vụ có một cột. */
+@media (max-width: 700px) {
+    .catalog {
+        width: calc(100% - 40px);
+    }
+
+    .catalog h1 {
+        margin-bottom: 16px;
+        font-size: clamp(24px, 7vw, 30px);
+    }
+
+    .catalog__search {
+        width: 100%;
+        min-height: 48px;
+        margin-bottom: 15px;
+    }
+
+    .catalog__filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-bottom: 22px;
+    }
+
+    .catalog__filters .button {
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+        padding-inline: 8px;
+    }
+
+    .catalog__grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .catalog__photo {
+        aspect-ratio: 3.15;
+    }
+
+    .catalog__card-body {
+        padding: 10px 15px 9px;
+    }
+
+    .catalog__card h2 {
+        font-size: 18px;
+    }
+
+    .catalog__card small, .catalog__card p, .catalog .button {
+        font-size: 14px;
+    }
+
+    .catalog__card .button {
+        padding-block: 12px;
+    }
 }

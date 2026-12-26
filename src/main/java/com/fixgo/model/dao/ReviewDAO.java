@@ -5,9 +5,14 @@ import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ReviewDAO {
+
+    public record RatingStats(int totalStars, int reviewCount) {
+    }
 
     public void save(Review review) {
         EntityManager em = JpaUtil.getEntityManager();
@@ -88,6 +93,30 @@ public class ReviewDAO {
             return em.createQuery(jpql, Review.class)
                     .setParameter("techId", technicianId)
                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public Map<Long, RatingStats> findRatingStatsByTechnicians(List<Long> technicianIds) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT p.technician.userId, SUM(r.rating), COUNT(r) "
+                    + "FROM Review r JOIN r.serviceOrder.processing p "
+                    + "WHERE p.technician.userId IN :technicianIds "
+                    + "GROUP BY p.technician.userId";
+            List<Object[]> ratingRows = em.createQuery(jpql, Object[].class)
+                    .setParameter("technicianIds", technicianIds)
+                    .getResultList();
+
+            Map<Long, RatingStats> ratings = new HashMap<>();
+            for (Object[] row : ratingRows) {
+                Long technicianId = (Long) row[0];
+                int totalStars = ((Number) row[1]).intValue();
+                int reviewCount = ((Number) row[2]).intValue();
+                ratings.put(technicianId, new RatingStats(totalStars, reviewCount));
+            }
+            return ratings;
         } finally {
             em.close();
         }

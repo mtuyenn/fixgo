@@ -16,9 +16,24 @@
         <a href="<c:url value='/'/>#danh-cho-tho">Dành cho thợ</a>
         <a href="<c:url value='/'/>#hoi-dap">Hỗ trợ</a>
         <div class="account">
-            <a href="<c:url value='/login'/>">Đăng nhập</a>
-            <a class="button blue book" href="<c:url value='/services'/>">Đặt thợ</a>
-            <a class="button dark register" href="<c:url value='/register'/>">Đăng ký</a>
+            <c:choose>
+                <c:when test="${empty sessionScope.account}">
+                    <a href="<c:url value='/login'/>">Đăng nhập</a>
+                    <a class="button blue book" href="<c:url value='/services'/>">Đặt thợ</a>
+                    <a class="button dark register" href="<c:url value='/register'/>">Đăng ký</a>
+                </c:when>
+                <c:otherwise>
+                    <c:choose>
+                        <c:when test="${sessionScope.account.role eq 'TECHNICIAN'}">
+                            <a href="<c:url value='/technician/orders'/>">Nhận đơn</a>
+                        </c:when>
+                        <c:otherwise>
+                            <a href="<c:url value='/profile'/>">Hồ sơ</a>
+                        </c:otherwise>
+                    </c:choose>
+                    <a href="<c:url value='/logout'/>">Đăng xuất</a>
+                </c:otherwise>
+            </c:choose>
         </div>
     </nav>
 

@@ -1,0 +1,303 @@
+/* quotation.css: giao diện cho phần lập báo giá của thợ (quotation_form.jsp)
+   và phần xem tiến độ báo giá của khách (quotation_view.jsp) */
+
+.quotation_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.quotation_card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid #DCE4F0;
+    border-radius: 20px;
+    background-color: white;
+}
+
+.quotation_card h2 {
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: normal;
+}
+
+.quotation_card h3 {
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: normal;
+}
+
+.card_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.info_box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px solid #DCE4F0;
+    border-radius: 14px;
+    background-color: #F3F7FD;
+}
+
+.sub_text {
+    font-size: 14px;
+    line-height: 20px;
+    color: #56657F;
+}
+
+.price {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1557D6;
+}
+
+/* danh sách dòng tổng hợp (tiền công, tiền vật tư, tổng báo giá) */
+.summary_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    list-style: none;
+}
+
+.summary_list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.summary_list .label {
+    font-size: 14px;
+    color: #56657F;
+}
+
+.summary_list .total {
+    padding-top: 12px;
+    border-top: 1px solid #DCE4F0;
+    font-weight: 700;
+}
+
+/* nhãn trạng thái và nút bấm */
+.badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background-color: #EAF1FE;
+    color: #1557D6;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.badge_green {
+    background-color: #ECFDF3;
+    color: #027A48;
+}
+
+.badge_amber {
+    background-color: #FFFAEB;
+    color: #B54708;
+}
+
+.badge_red {
+    background-color: #FEF3F2;
+    color: #B42318;
+}
+
+.chip_btn {
+    padding: 7px 14px;
+    border: 1px solid #DCE4F0;
+    border-radius: 999px;
+    background-color: white;
+    color: #56657F;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chip_btn:hover:not(:disabled) {
+    border-color: #1557D6;
+    color: #1557D6;
+}
+
+.chip_btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn_full {
+    width: 100%;
+}
+
+.btn_blue {
+    background-color: #1557D6;
+    color: white;
+}
+
+.btn_blue:hover {
+    background-color: #0F48B8;
+}
+
+.btn_red {
+    border-color: #FECDCA;
+    background-color: #FEF3F2;
+    color: #B42318;
+}
+
+/* bảng kê vật tư và ô nhập khảo sát */
+.table_wrap {
+    border: 1px solid #DCE4F0;
+    border-radius: 14px;
+    overflow-x: auto;
+}
+
+.data_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.data_table th,
+.data_table td {
+    padding: 12px 14px;
+    border-top: 1px solid #DCE4F0;
+    text-align: left;
+}
+
+.data_table th {
+    border-top: 0;
+    background-color: #F3F7FD;
+    color: #56657F;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.data_table .col_num {
+    text-align: right;
+}
+
+.data_table .col_mid {
+    text-align: center;
+}
+
+.field_label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.field_input,
+.field_area {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 12px;
+    background-color: white;
+    font-family: inherit;
+    font-size: 14px;
+    color: #0B1F44;
+}
+
+.field_area {
+    min-height: 76px;
+    resize: vertical;
+}
+
+.unit_input {
+    width: 84px;
+}
+
+.qty_input {
+    width: 72px;
+}
+
+.price_input {
+    width: 124px;
+}
+
+.del_btn {
+    margin-left: 6px;
+    border: 0;
+    background: none;
+    color: #B42318;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.check_box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: #F3F7FD;
+    cursor: pointer;
+}
+
+/* thanh tiến độ 4 bước của đơn dịch vụ */
+.steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    list-style: none;
+}
+
+.steps li {
+    font-size: 13px;
+    color: #56657F;
+}
+
+.steps li::before {
+    content: "";
+    display: block;
+    height: 5px;
+    margin-bottom: 6px;
+    border-radius: 99px;
+    background-color: #DCE4F0;
+}
+
+.steps li.done::before,
+.steps li.active::before {
+    background-color: #1557D6;
+}
+
+.steps li.active {
+    color: #1557D6;
+    font-weight: 600;
+}
+
+@media only screen and (max-width: 959px) {
+    .quotation_grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .quotation_card {
+        padding: 18px;
+    }
+}

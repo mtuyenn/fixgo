@@ -7,272 +7,601 @@ import com.fixgo.model.dao.TechnicianDAO;
 import com.fixgo.model.dto.CandidateDTO;
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.Technician;
-import com.fixgo.model.entity.order.Review;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.entity.order.ServiceOrderProcessing;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.JpaUtil;
+import com.fixgo.util.OfferEvents;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.LockModeType;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DispatchService {
-    // bán kính Trái Đất (km)
-    public static final double EARTH_RADIUS_KM = 6371;
-    // hoa hồng 15% tiền công
-    public static final BigDecimal COMMISSION_RATE = new BigDecimal("0.15");
-    // số giây mỗi đợt
-    public static final int INSTANT_WAVE_SECONDS = 60;
-    public static final int SCHEDULED_WAVE_SECONDS = 600;
-    // bán kính lớn nhất (km)
     public static final double MAX_RADIUS_KM = 12;
-    // trọng số: khoảng cách, uy tín, cân bằng tải
-    public static final double[] WEIGHTS = {0.35, 0.35, 0.3};
-    // bán kính mỗi đợt (km)
-    public static final double[] RADIUS_KM = {3, 7, 12};
-    // số thợ được mời mỗi đợt
-    public static final int[] TOP_N = {3, 6, 9};
-    // số đánh giá ảo
+    private static final double MIN_GPS_MOVEMENT_KM = 0.2;
+
+    public static final int OFFER_SECONDS = 60;
+    public static final int INSTANT_LIMIT = 10;
+    public static final int SCHEDULED_LIMIT = 30;
+    private static final ZoneId BOOKING_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     public static final int BAYES_C = 5;
 
-    // số dư ví >= 15% tiền công
-    public static boolean hasEnoughBalance(BigDecimal balance, BigDecimal laborCost) {
-        BigDecimal commission = laborCost.multiply(COMMISSION_RATE);
-        return (balance.compareTo(commission) >= 0);
+    // Mỗi đơn có một hàng đợi trong RAM.
+    private static final Map<Long, OrderQueue> orderQueues = new ConcurrentHashMap<>();
+    // Vị trí GPS gần nhất nhận được từ thợ.
+    private static final Map<Long, Location> currentLocations = new ConcurrentHashMap<>();
+
+    public static Location getCurrentLocation(Long technicianId) {
+        return currentLocations.get(technicianId);
     }
 
-    // khoảng cách theo công thức Haversine
-    public static double distanceKm(Location a, Location b) {
-        double dLat = Math.toRadians(b.getLatitude() - a.getLatitude());
-        double dLng = Math.toRadians(b.getLongitude() - a.getLongitude());
-        double h = Math.pow(Math.sin(dLat / 2), 2)
-                + Math.cos(Math.toRadians(a.getLatitude()))
-                * Math.cos(Math.toRadians(b.getLatitude()))
-                * Math.pow(Math.sin(dLng / 2), 2);
-        return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
-    }
-
-    // đợt hiện tại: 1, 2 hoặc 3
-    public static int waveNumber(LocalDateTime bookingTime, LocalDateTime now, BookingType bookingType) {
-        long elapsedSeconds = Duration.between(bookingTime, now).getSeconds();
-        if(bookingType == BookingType.INSTANT_BOOKING) {
-            long wave = elapsedSeconds / INSTANT_WAVE_SECONDS + 1;
-            if (wave > 3) {
-                return 3;
-            }
-            return (int) wave;
+    public static void setCurrentLocation(Long technicianId, Location location) {
+        if (location == null) {
+            currentLocations.remove(technicianId);
         } else {
-            long wave = elapsedSeconds / SCHEDULED_WAVE_SECONDS + 1;
-            if (wave > 3) {
-                return 3;
+            currentLocations.put(technicianId, location);
+        }
+        OfferEvents.offersChanged(technicianId);
+    }
+
+    public static void clearCurrentLocation(Long technicianId, Location location) {
+        if (currentLocations.remove(technicianId, location)) {
+            OfferEvents.offersChanged(technicianId);
+        }
+    }
+
+    public static Location updateCurrentLocation(Long technicianId, Location previous, Location location) {
+        double movementKm = previous.distanceTo(location);
+        if (movementKm < MIN_GPS_MOVEMENT_KM) {
+            Location currentLocation = getCurrentLocation(technicianId);
+            // Cùng đối tượng nghĩa là vị trí vẫn thuộc phiên đã gửi yêu cầu này.
+            if (currentLocation == previous) {
+                return previous;
             }
-            return (int) wave;
+            return null;
         }
-    }
-
-    // bán kính của đợt (km)
-    public static double radiusOf(int wave) {
-        return RADIUS_KM[wave - 1];
-    }
-
-    // số thợ được mời của đợt
-    public static int topOf(int wave) {
-        return TOP_N[wave - 1];
-    }
-
-    // điểm khoảng cách
-    public static double distanceScore(double distance) {
-        return 1 - distance / MAX_RADIUS_KM;
-    }
-
-    // điểm uy tín theo trung bình Bayes
-    public static double ratingScore(int totalStars, int reviewCount, double systemRating) {
-        double R_Bayes = (BAYES_C * systemRating + totalStars) / (BAYES_C + reviewCount);
-        return R_Bayes / 5;
-    }
-
-    // điểm cân bằng tải
-    public static double loadScore(int ordersToday, int minOrders) {
-        return (1.0 + minOrders) / (1.0 + ordersToday);
-    }
-
-    // điểm tổng
-    public static double totalScore(double distanceScore, double ratingScore, double loadScore) {
-        return WEIGHTS[0] * distanceScore + WEIGHTS[1] * ratingScore + WEIGHTS[2] * loadScore;
-    }
-
-    // tiền công của đơn
-    public static BigDecimal laborCost(ServiceOrder order) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (ServiceOrderDetail detail : order.getServiceDetails()) {
-            BigDecimal quantity = new BigDecimal(detail.getQuantity());
-            total = total.add(detail.getUnitPriceAtBooking().multiply(quantity));
+        // Chỉ thay vị trí của phiên đang sẵn sàng. Phiên cũ không thể ghi đè hoặc bật lại GPS.
+        if (currentLocations.replace(technicianId, previous, location)) {
+            return location;
         }
-        return total;
+        return null;
     }
 
-    // lấy các thợ của nhóm dịch vụ kèm số liệu từ database
-    public static List<CandidateDTO> createCandidates(Long categoryId, LocalDateTime now) {
+    public static LocalDateTime now() {
+        return LocalDateTime.now(BOOKING_ZONE);
+    }
+
+    // 1. Lọc thợ đủ điều kiện.
+
+    // Các dịch vụ trong một đơn cùng nhóm.
+    private static Long categoryId(ServiceOrder order) {
+        ServiceOrderDetail firstDetail = order.getServiceDetails().get(0);
+        return firstDetail.getService().getServiceCategory().getCategoryId();
+    }
+
+    // Lọc thợ theo nhóm dịch vụ và khoảng cách.
+    private static List<CandidateDTO> prefilterCandidates(ServiceOrder order) {
         TechnicianDAO technicianDAO = new TechnicianDAO();
-        ReviewDAO reviewDAO = new ReviewDAO();
-        ServiceOrderProcessingDAO processingDAO = new ServiceOrderProcessingDAO();
 
-        LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
-        LocalDateTime sevenDaysAgo = now.minusDays(7);
+        Long categoryId = categoryId(order);
+
+        List<CandidateDTO> prefiltered = new ArrayList<>();
+        for (Technician technician : technicianDAO.findAvailableByCategory(categoryId)) {
+            Location currentLocation = getCurrentLocation(technician.getUserId());
+            if (currentLocation == null) {
+                continue;
+            }
+
+            double distanceKm = currentLocation.distanceTo(order.getServiceLocation());
+            if (distanceKm > MAX_RADIUS_KM) {
+                continue;
+            }
+
+            CandidateDTO candidate = new CandidateDTO();
+            candidate.setTechnicianId(technician.getUserId());
+            candidate.setDistance(distanceKm);
+            prefiltered.add(candidate);
+        }
+        return prefiltered;
+    }
+
+    // Xét trùng lịch cho những thợ đã qua vòng lọc đầu.
+    private static List<CandidateDTO> filterCandidatesBySchedule(ServiceOrder order, List<CandidateDTO> prefiltered) {
+        if (prefiltered.isEmpty()) {
+            return prefiltered;
+        }
+
+        List<Long> technicianIds = new ArrayList<>();
+        for (CandidateDTO candidate : prefiltered) {
+            technicianIds.add(candidate.getTechnicianId());
+        }
+
+        // Lấy các đơn đã nhận và còn phải làm của những thợ vừa qua vòng lọc đầu.
+        ServiceOrderProcessingDAO processingDAO = new ServiceOrderProcessingDAO();
+        List<ServiceOrderProcessing> activeOrders = processingDAO.findActiveOrdersByTechnicians(technicianIds);
+
+        // Gom đơn theo mã thợ để kiểm tra trùng lịch riêng cho từng người.
+        Map<Long, List<ServiceOrderProcessing>> ordersByTechnician = new HashMap<>();
+        for (ServiceOrderProcessing activeOrder : activeOrders) {
+            Long technicianId = activeOrder.getTechnician().getUserId();
+            List<ServiceOrderProcessing> technicianOrders = ordersByTechnician.get(technicianId);
+            if (technicianOrders == null) { // Mã thợ này chưa có danh sách đơn trong Map.
+                technicianOrders = new ArrayList<>();
+                ordersByTechnician.put(technicianId, technicianOrders); // thêm vào map với dạng (ID, [list các đơn thợ đã nhận])
+            }
+            technicianOrders.add(activeOrder);
+        }
 
         List<CandidateDTO> candidates = new ArrayList<>();
-        for (Technician technician : technicianDAO.findAvailableByCategory(categoryId)) {
-            Long id = technician.getUserId();
-
-            List<Review> reviews = reviewDAO.findByTechnicianId(id);
-            int totalStars = 0;
-            for (Review review : reviews) {
-                totalStars += review.getRating();
+        for (CandidateDTO candidate : prefiltered) {
+            Long technicianId = candidate.getTechnicianId();
+            List<ServiceOrderProcessing> technicianOrders = ordersByTechnician.getOrDefault(technicianId, List.of());
+            if (ScheduleService.isFree(technicianOrders, order)) {
+                candidates.add(candidate);
             }
-
-            CandidateDTO c = new CandidateDTO();
-            c.setTechnician(technician);
-            c.setTotalStars(totalStars);
-            c.setReviewCount(reviews.size());
-            c.setActiveOrders(processingDAO.findActiveByTechnicianId(id));
-            c.setOrdersToday(processingDAO.countOrdersSince(id, startOfDay));
-            c.setOrdersLast7Days(processingDAO.countOrdersSince(id, sevenDaysAgo));
-            candidates.add(c);
         }
         return candidates;
     }
 
-    // danh sách thợ được mời, điểm cao đứng trước
-    public static List<CandidateDTO> findCandidates(ServiceOrder order, List<CandidateDTO> candidates,
-                                                    BigDecimal laborCost, double systemRating,
-                                                    LocalDateTime now) {
-        int wave = waveNumber(order.getBookingTime(), now, order.getBookingType());
-        double radius = radiusOf(wave);
-        int top = topOf(wave);
+    // 2. Chấm điểm và xếp thứ tự mời.
 
-        // lọc thợ
-        List<CandidateDTO> validList = new ArrayList<>();
-        for (CandidateDTO c : candidates) {
-            // thợ chưa ghim vị trí thì bỏ qua
-            if (c.getTechnician().getBaseLocation() == null) {
-                continue;
+    // Lấy đánh giá và số đơn cho nhóm thợ đã qua bước lọc.
+    private static void loadScoringData(List<CandidateDTO> candidates, LocalDateTime now) {
+        List<Long> candidateIds = new ArrayList<>();
+        for (CandidateDTO candidate : candidates) {
+            candidateIds.add(candidate.getTechnicianId());
+        }
+
+        LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
+        ReviewDAO reviewDAO = new ReviewDAO();
+        ServiceOrderProcessingDAO processingDAO = new ServiceOrderProcessingDAO();
+
+        Map<Long, ReviewDAO.RatingStats> ratings = reviewDAO.findRatingStatsByTechnicians(candidateIds);
+
+        Map<Long, Integer> ordersToday = processingDAO.countOrdersTodayByTechnicians(candidateIds, startOfDay);
+
+        for (CandidateDTO candidate : candidates) {
+            Long technicianId = candidate.getTechnicianId();
+            ReviewDAO.RatingStats rating = ratings.get(technicianId);
+            if (rating != null) {
+                candidate.setTotalStars(rating.totalStars());
+                candidate.setReviewCount(rating.reviewCount());
             }
-            double distance = distanceKm(c.getTechnician().getBaseLocation(), order.getServiceLocation());
-            c.setDistance(distance);
-            BigDecimal balance = c.getTechnician().getWallet().getBalance();
-
-            if (distance <= radius && hasEnoughBalance(balance, laborCost)
-                    && ScheduleService.isFree(c.getActiveOrders(), order)) {
-                validList.add(c);
-            }
+            candidate.setOrdersToday(ordersToday.getOrDefault(technicianId, 0));
         }
-
-        // tìm số đơn ít nhất trong ngày
-        int minOrders = Integer.MAX_VALUE;
-        for (CandidateDTO c : validList) {
-            if (c.getOrdersToday() < minOrders) {
-                minOrders = c.getOrdersToday();
-            }
-        }
-
-        // chấm điểm
-        for (CandidateDTO c : validList) {
-            double distanceScore = distanceScore(c.getDistance());
-            double ratingScore = ratingScore(c.getTotalStars(), c.getReviewCount(), systemRating);
-            double loadScore = loadScore(c.getOrdersToday(), minOrders);
-            c.setScore(totalScore(distanceScore, ratingScore, loadScore));
-        }
-
-        // sắp xếp rồi lấy top thợ đầu tiên
-        Collections.sort(validList);
-        List<CandidateDTO> result = new ArrayList<>();
-        for (int i = 0; i < validList.size() && i < top; i++) {
-            result.add(validList.get(i));
-        }
-        return result;
     }
 
-    // thợ có đang được mời nhận đơn này không
-    public static boolean isInvited(ServiceOrder order, Long technicianId, LocalDateTime now) {
-        ServiceOrderProcessing processing = order.getProcessing();
-        if (processing.getProcessingStatus() != OrderProcessingStatus.PENDING_ACCEPTANCE
-                || now.isAfter(processing.getAcceptanceDeadline())) {
+    public static double distanceScore(double distance) {
+        return 1 - distance / MAX_RADIUS_KM;
+    }
+
+    // Thợ chưa có đánh giá bắt đầu với mức trung bình của hệ thống.
+    public static double ratingScore(int totalStars, int reviewCount, double systemRating) {
+        double bayesRating = (BAYES_C * systemRating + totalStars) / (BAYES_C + reviewCount);
+        return bayesRating / 5;
+    }
+
+    public static double loadScore(int ordersToday, int minOrders) {
+        return (1.0 + minOrders) / (1.0 + ordersToday);
+    }
+
+    public static double totalScore(double distanceScore, double ratingScore, double loadScore) {
+        return 0.35 * distanceScore + 0.35 * ratingScore + 0.30 * loadScore;
+    }
+
+    // Điểm cao đứng trước. Nếu bằng điểm, mã thợ nhỏ đứng trước.
+    public static int compareCandidates(CandidateDTO firstCandidate, CandidateDTO secondCandidate) {
+        int scoreOrder = Double.compare(secondCandidate.getScore(), firstCandidate.getScore());
+        if (scoreOrder != 0) {
+            return scoreOrder;
+        }
+        return firstCandidate.getTechnicianId().compareTo(secondCandidate.getTechnicianId());
+    }
+
+    // Tìm số đơn ít nhất trong nhóm hợp lệ để mọi thợ được chấm trên cùng một mốc.
+    private static PriorityQueue<CandidateDTO> buildQueue(List<CandidateDTO> candidates, double systemRating) {
+        // lọc ra số đơn nhỏ nhất của tất cả các thợ hợp lệ để tính S_tải
+        int minOrders = Integer.MAX_VALUE;
+        for (CandidateDTO candidate : candidates) {
+            if (candidate.getOrdersToday() < minOrders) {
+                minOrders = candidate.getOrdersToday();
+            }
+        }
+
+        PriorityQueue<CandidateDTO> queue = new PriorityQueue<>((firstCandidate, secondCandidate) -> {
+            return compareCandidates(firstCandidate, secondCandidate);
+        });
+        for (CandidateDTO candidate : candidates) {
+            double scoreForDistance = distanceScore(candidate.getDistance());
+            double scoreForRating = ratingScore(candidate.getTotalStars(), candidate.getReviewCount(), systemRating);
+            double scoreForLoad = loadScore(candidate.getOrdersToday(), minOrders);
+            double score = totalScore(scoreForDistance, scoreForRating, scoreForLoad);
+            candidate.setScore(score);
+            queue.offer(candidate);
+        }
+        return queue;
+    }
+
+    // 3. Tính hạn nhận và tạo hàng đợi cho đơn.
+
+    // Tính hạn trước khi lưu đơn. Cả hai loại đơn đều tính từ giờ đặt.
+    public static LocalDateTime acceptanceDeadline(ServiceOrder order) {
+        int turns;
+        if (order.getBookingType() == BookingType.INSTANT_BOOKING) {
+            turns = INSTANT_LIMIT;
+        } else {
+            turns = SCHEDULED_LIMIT;
+        }
+        return order.getBookingTime().plusSeconds((long) turns * OFFER_SECONDS);
+    }
+
+    private static class OrderQueue {
+        private LocalDateTime turnStart;
+        private PriorityQueue<CandidateDTO> queue;
+
+        private Long invitedTechnicianId() {
+            if (queue == null || queue.isEmpty()) {
+                return null;
+            }
+            return queue.peek().getTechnicianId(); // xem id thợ cao điểm nhất
+        }
+
+        private boolean firstTechnicianHasGps() {
+            Long technicianId = queue.peek().getTechnicianId();
+            return getCurrentLocation(technicianId) != null;
+        }
+
+        // Bỏ qua thợ không còn GPS sẵn sàng trước khi bắt đầu lượt mới.
+        private void startTurn(LocalDateTime now) {
+            while (!queue.isEmpty() && !firstTechnicianHasGps()) {
+                queue.poll();
+            }
+            turnStart = now;
+        }
+
+        private void advanceTurnIfNeeded(LocalDateTime now) {
+            if (queue.isEmpty()) {
+                return;
+            }
+
+            LocalDateTime turnDeadline = turnStart.plusSeconds(OFFER_SECONDS);
+            boolean turnExpired = !now.isBefore(turnDeadline);
+            if (turnExpired || !firstTechnicianHasGps()) {
+                queue.poll();
+                startTurn(now);
+            }
+        }
+    }
+
+    // Khách hủy đơn thành công cũng gọi hàm này để dừng mời.
+    public static void removeQueue(Long orderId) {
+        OrderQueue state = orderQueues.remove(orderId);
+        if (state != null) {
+            Long technicianId;
+            synchronized (state) {
+                technicianId = state.invitedTechnicianId();
+            }
+            OfferEvents.offersChanged(technicianId);
+        }
+    }
+
+    // Chỉ hủy trong database nếu đơn vẫn đang chờ nhận.
+    private static void cancelPendingOrder(Long orderId) {
+        new ServiceOrderProcessingDAO().cancelIfPending(orderId);
+        removeQueue(orderId);
+    }
+
+    // Sau khi lưu đơn thành công, ráp bước lọc thợ và bước xếp hàng.
+    public static void createQueue(ServiceOrder order) {
+        createQueue(order, now());
+    }
+
+    // kiểm tra xem đơn đã là trạng thái PENDING_ACCEPTANCE và có thời hạn chờ hay chưa
+    private static boolean isPending(ServiceOrderProcessing processing) {
+        if (processing == null || processing.getProcessingStatus() != OrderProcessingStatus.PENDING_ACCEPTANCE) {
             return false;
         }
-
-        // các dịch vụ trong đơn cùng một nhóm nên lấy nhóm của dịch vụ đầu tiên
-        Long categoryId = order.getServiceDetails().get(0).getService().getServiceCategory().getCategoryId();
-        double systemRating = new ReviewDAO().getSystemRating();
-        List<CandidateDTO> candidates = createCandidates(categoryId, now);
-
-        for (CandidateDTO c : findCandidates(order, candidates, laborCost(order), systemRating, now)) {
-            if (c.getTechnician().getUserId().equals(technicianId)) {
-                return true;
-            }
-        }
-        return false;
+        return processing.getAcceptanceDeadline() != null;
     }
 
-    // các đơn đang mời thợ này
-    public static List<ServiceOrder> findOffers(Long technicianId, LocalDateTime now) {
+    private static void createQueue(ServiceOrder order, LocalDateTime now) {
+        if (order == null || order.getServiceOrderId() == null || order.getBookingTime() == null) {
+            return;
+        }
+
+        List<ServiceOrderDetail> serviceDetails = order.getServiceDetails();
+        if (serviceDetails == null || serviceDetails.isEmpty()) {
+            return;
+        }
+
+        ServiceOrderProcessing processing = order.getProcessing();
+        if (!isPending(processing)) {
+            return;
+        }
+
+        Long orderId = order.getServiceOrderId();
+        if (!now.isBefore(processing.getAcceptanceDeadline())) {
+            cancelPendingOrder(orderId);
+            return;
+        }
+
+        // Giữ chỗ để hai request cho cùng một đơn chỉ quét thợ một lần.
+        OrderQueue state = new OrderQueue();
+        if (orderQueues.putIfAbsent(orderId, state) != null) {
+            return;
+        }
+
+        try {
+            List<CandidateDTO> prefiltered = prefilterCandidates(order);
+            List<CandidateDTO> candidates = filterCandidatesBySchedule(order, prefiltered);
+            if (candidates.isEmpty()) {
+                // Chưa có thợ thì bỏ chỗ giữ trong RAM để lần rà sau tìm lại.
+                orderQueues.remove(orderId, state);
+                return;
+            }
+
+            loadScoringData(candidates, now);
+            double systemRating = new ReviewDAO().getSystemRating();
+            PriorityQueue<CandidateDTO> queue = buildQueue(candidates, systemRating);
+            Long firstTechnician;
+            synchronized (state) {
+                state.queue = queue;
+                state.startTurn(now);
+                firstTechnician = state.invitedTechnicianId();
+                if (firstTechnician == null) {
+                    orderQueues.remove(orderId, state);
+                    return;
+                }
+            }
+            OfferEvents.offersChanged(firstTechnician);
+        } catch (RuntimeException e) {
+            orderQueues.remove(orderId, state);
+            throw e;
+        }
+    }
+
+    // 4. Chuyển lượt hoặc hủy đơn khi hết hạn.
+
+    // Đơn chưa có hàng đợi sẽ được tìm thợ lại. Khi mời hết hàng đợi thì hủy đơn.
+    public static void processPendingOrders(LocalDateTime now) {
+        ServiceOrderProcessingDAO processingDAO = new ServiceOrderProcessingDAO();
         ServiceOrderDAO orderDAO = new ServiceOrderDAO();
-        List<ServiceOrder> offers = new ArrayList<>();
-        for (ServiceOrder pending : orderDAO.findByStatus(OrderProcessingStatus.PENDING_ACCEPTANCE)) {
-            ServiceOrder order = orderDAO.findByIdWithDetails(pending.getServiceOrderId());
-            if (isInvited(order, technicianId, now)) {
-                offers.add(order);
+        for (ServiceOrderProcessing processing : processingDAO.findByStatus(OrderProcessingStatus.PENDING_ACCEPTANCE)) {
+            LocalDateTime deadline = processing.getAcceptanceDeadline();
+            if (deadline == null) {
+                continue;
+            }
+
+            Long orderId = processing.getServiceOrderId();
+            if (!now.isBefore(deadline)) {
+                cancelPendingOrder(orderId);
+                continue;
+            }
+
+            OrderQueue state = orderQueues.get(orderId);
+            if (state == null) {
+                if (!currentLocations.isEmpty()) {
+                    // Tìm thợ cho đơn đang chờ mà chưa có hàng đợi.
+                    createQueue(orderDAO.findByIdWithDetails(orderId), now);
+                }
+                continue;
+            }
+
+            Long previous;
+            Long next;
+            synchronized (state) {
+                if (orderQueues.get(orderId) != state || state.queue == null) {
+                    continue;
+                }
+                previous = state.invitedTechnicianId();
+                state.advanceTurnIfNeeded(now);
+                next = state.invitedTechnicianId();
+            }
+            if (next == null) {
+                cancelPendingOrder(orderId);
+            }
+            if (!Objects.equals(previous, next)) {
+                OfferEvents.offersChanged(previous);
+                OfferEvents.offersChanged(next);
+            }
+        }
+    }
+
+    public static void cancelLateAcceptedOrders(LocalDateTime now) {
+        new ServiceOrderProcessingDAO().cancelLateAcceptedOrders(now.minusMinutes(30));
+    }
+
+    // 5. Hiển thị lời mời và xác nhận nhận đơn.
+
+    private record Invitation(Long technicianId, LocalDateTime deadline) {
+    }
+
+    public record Offer(ServiceOrder order, long remainingMillis, BigDecimal laborCost, String area) {
+        public ServiceOrder getOrder() {
+            return order;
+        }
+
+        public long getRemainingMillis() {
+            return remainingMillis;
+        }
+
+        public long remainingSeconds() {
+            return (remainingMillis + 999) / 1000;
+        }
+
+        public long getRemainingSeconds() {
+            return remainingSeconds();
+        }
+
+        public BigDecimal getLaborCost() {
+            return laborCost;
+        }
+
+        public int getRepairMinutes() {
+            return ScheduleService.repairMinutes(order);
+        }
+
+        public String getArea() {
+            return area;
+        }
+    }
+
+    // Chỉ lấy khu vực từ địa chỉ văn bản để hiện trước khi thợ nhận đơn.
+    private static String extractArea(String address) {
+        List<String> areaParts = new ArrayList<>();
+        for (String part : address.split(",")) {
+            String name = part.strip();
+            boolean hasAreaName = name.matches("(?iu)(?:phường|xã|quận|huyện|thị xã|thành phố|tp\\.?)\\s*\\p{L}.*");
+            boolean hasAreaNumber = name.matches("(?iu)(?:phường|quận)\\s+\\d+");
+            if (hasAreaName || hasAreaNumber) {
+                areaParts.add(name);
+            }
+        }
+        return String.join(", ", areaParts);
+    }
+
+    // Đọc đầu hàng đợi và kiểm tra hạn của lượt lẫn hạn chung của đơn.
+    private static Invitation currentInvitation(ServiceOrderProcessing processing, LocalDateTime now) {
+        if (!isPending(processing)) {
+            return null;
+        }
+
+        LocalDateTime orderDeadline = processing.getAcceptanceDeadline();
+        if (!now.isBefore(orderDeadline)) {
+            return null;
+        }
+
+        Long orderId = processing.getServiceOrderId();
+        OrderQueue state = orderQueues.get(orderId);
+        if (state == null) {
+            return null;
+        }
+        synchronized (state) {
+            if (orderQueues.get(orderId) != state || state.queue == null
+                    || now.isBefore(state.turnStart)) {
+                return null;
+            }
+
+            LocalDateTime turnDeadline = state.turnStart.plusSeconds(OFFER_SECONDS);
+            if (orderDeadline.isBefore(turnDeadline)) {
+                turnDeadline = orderDeadline;
+            }
+            if (!now.isBefore(turnDeadline)) {
+                return null;
+            }
+
+            CandidateDTO candidate = state.queue.peek();
+            if (candidate == null) {
+                return null;
+            }
+            return new Invitation(candidate.getTechnicianId(), turnDeadline);
+        }
+    }
+
+    private static boolean isInvited(ServiceOrderProcessing processing, Long technicianId, LocalDateTime now) {
+        Invitation invitation = currentInvitation(processing, now);
+        if (invitation == null) {
+            return false;
+        }
+        return technicianId.equals(invitation.technicianId());
+    }
+
+    // Chỉ tải chi tiết các đơn đang mời đúng thợ này.
+    public static List<Offer> findOffers(Long technicianId, LocalDateTime now) {
+        ServiceOrderDAO orderDAO = new ServiceOrderDAO();
+        ServiceOrderProcessingDAO processingDAO = new ServiceOrderProcessingDAO();
+        List<Offer> offers = new ArrayList<>();
+        if (technicianId == null || getCurrentLocation(technicianId) == null || orderQueues.isEmpty()) {
+            return offers;
+        }
+
+        for (ServiceOrderProcessing processing : processingDAO.findByStatus(OrderProcessingStatus.PENDING_ACCEPTANCE)) {
+            Invitation invitation = currentInvitation(processing, now);
+            if (invitation == null || !technicianId.equals(invitation.technicianId())) {
+                continue;
+            }
+            ServiceOrder order = orderDAO.findByIdWithDetails(processing.getServiceOrderId());
+            if (order != null && isPending(order.getProcessing())) {
+                long remainingMillis = Duration.between(now, invitation.deadline()).toMillis();
+                String area = extractArea(order.getServiceLocation().getAddress());
+                offers.add(new Offer(order, remainingMillis, order.calculateLaborCost(), area));
             }
         }
         return offers;
     }
 
-    // thợ nhận đơn, trả về false nếu đơn đã có người khác nhận hoặc thợ không đủ điều kiện
+    // Kiểm tra lượt, rồi khóa dữ liệu và kiểm tra lại trước khi ghi nhận thợ.
     public static boolean acceptOrder(Long orderId, Long technicianId, LocalDateTime now) {
-        ServiceOrder order = new ServiceOrderDAO().findByIdWithDetails(orderId);
-        if (order == null || !isInvited(order, technicianId, now)) {
+        if (orderId == null || technicianId == null) {
+            return false;
+        }
+        ServiceOrderProcessingDAO processingDAO = new ServiceOrderProcessingDAO();
+        ServiceOrderProcessing pending = processingDAO.findByOrderId(orderId);
+        if (!isInvited(pending, technicianId, now)) {
             return false;
         }
 
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            // khóa dòng của thợ, thợ bấm nhận 2 đơn cùng lúc thì phải chờ nhau
-            Technician technician = em.find(Technician.class, technicianId, LockModeType.PESSIMISTIC_WRITE);
+        TechnicianDAO technicianDAO = new TechnicianDAO();
+        try (EntityManager entityManager = JpaUtil.getEntityManager()) {
+            EntityTransaction transaction = entityManager.getTransaction();
+            try {
+                transaction.begin();
 
-            // kiểm tra lại lịch và số dư ví
-            List<ServiceOrderProcessing> activeOrders =
-                    new ServiceOrderProcessingDAO().findActiveByTechnicianId(technicianId);
-            int rows = 0;
-            if (ScheduleService.isFree(activeOrders, order)
-                    && hasEnoughBalance(technician.getWallet().getBalance(), laborCost(order))) {
-                // chỉ cập nhật khi đơn chưa có ai nhận
-                String jpql = "UPDATE ServiceOrderProcessing p "
-                        + "SET p.technician = :technician, p.processingStatus = :accepted "
-                        + "WHERE p.serviceOrderId = :orderId AND p.processingStatus = :pending";
-                rows = em.createQuery(jpql)
-                        .setParameter("technician", technician)
-                        .setParameter("accepted", OrderProcessingStatus.ACCEPTED)
-                        .setParameter("orderId", orderId)
-                        .setParameter("pending", OrderProcessingStatus.PENDING_ACCEPTANCE)
-                        .executeUpdate();
+                // Hai đơn của cùng một thợ phải kiểm tra lịch lần lượt.
+                Technician technician = technicianDAO.lockTechnician(entityManager, technicianId);
+                if (technician == null || getCurrentLocation(technicianId) == null) {
+                    return false;
+                }
+                ServiceOrderProcessing processing = processingDAO.lockProcessing(entityManager, orderId);
+                if (!isPending(processing)) {
+                    return false;
+                }
+
+                ServiceOrder order = processing.getServiceOrder();
+                if (order.getServiceDetails().isEmpty()) {
+                    return false;
+                }
+
+                Long serviceCategoryId = categoryId(order);
+                if (!technicianDAO.isEligibleForCategory(entityManager, technicianId, serviceCategoryId)) {
+                    return false;
+                }
+
+                List<ServiceOrderProcessing> activeOrders =
+                        processingDAO.queryActiveOrdersForTechnicians(entityManager, List.of(technicianId));
+                if (!ScheduleService.isFree(activeOrders, order)) {
+                    return false;
+                }
+
+                // Lượt có thể đã hết trong lúc chờ khóa database.
+                if (!isInvited(processing, technicianId, now())) {
+                    return false;
+                }
+                if (!processingDAO.acceptIfPending(entityManager, orderId, technician)) {
+                    return false;
+                }
+                transaction.commit();
+            } finally {
+                if (transaction.isActive()) {
+                    transaction.rollback();
+                }
             }
-            tx.commit();
-            return rows == 1;
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
         }
+        removeQueue(orderId);
+        return true;
     }
 }

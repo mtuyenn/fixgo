@@ -8,10 +8,13 @@ import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.service.ScheduleService;
+import com.fixgo.model.entity.order.ServiceOrderProcessing;
+import com.fixgo.model.enumeration.OrderProcessingStatus;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,6 +55,42 @@ class ScheduleServiceTest {
         assertTrue(ScheduleService.isConflict(oldOrder, createOrder(quan7, time(8, 0), 45)));
         // 07:45 - 08:30, cộng 29 phút là 08:59, kịp
         assertFalse(ScheduleService.isConflict(oldOrder, createOrder(quan7, time(7, 45), 45)));
+    }
+
+    @Test
+    void technicianWithNoOrdersIsFree() {
+        ServiceOrder newOrder = createOrder(quan7, time(11, 0), 45);
+
+        assertTrue(ScheduleService.isFree(List.of(), newOrder));
+    }
+
+    @Test
+    void scheduledOrderNeedsEnoughTravelTime() {
+        ServiceOrder oldOrder = createOrder(quan1, time(9, 0), 90);
+        ServiceOrderProcessing processing = new ServiceOrderProcessing(oldOrder);
+        processing.setProcessingStatus(OrderProcessingStatus.ACCEPTED);
+
+        ServiceOrder tooEarly = createOrder(quan7, time(10, 58), 45);
+        ServiceOrder justInTime = createOrder(quan7, time(10, 59), 45);
+
+        assertFalse(ScheduleService.isFree(List.of(processing), tooEarly));
+        assertTrue(ScheduleService.isFree(List.of(processing), justInTime));
+    }
+
+    @Test
+    void instantBookingIsBlockedWhileTechnicianIsStillBusy() {
+        ServiceOrder oldOrder = createOrder(quan1, time(9, 0), 90);
+        ServiceOrderProcessing processing = new ServiceOrderProcessing(oldOrder);
+
+        ServiceOrder instantOrder = createOrder(quan7, time(11, 30), 45);
+        instantOrder.setBookingType(BookingType.INSTANT_BOOKING);
+        instantOrder.setBookingTime(time(11, 30));
+
+        processing.setProcessingStatus(OrderProcessingStatus.ON_THE_WAY);
+        assertFalse(ScheduleService.isFree(List.of(processing), instantOrder));
+
+        processing.setProcessingStatus(OrderProcessingStatus.IN_PROGRESS);
+        assertFalse(ScheduleService.isFree(List.of(processing), instantOrder));
     }
 
     private LocalDateTime time(int hour, int minute) {

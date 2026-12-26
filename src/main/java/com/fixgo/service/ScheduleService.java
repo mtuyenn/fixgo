@@ -4,6 +4,8 @@ import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.entity.order.ServiceOrderProcessing;
+import com.fixgo.model.enumeration.BookingType;
+import com.fixgo.model.enumeration.OrderProcessingStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,8 +21,9 @@ public class ScheduleService {
 
     // thời gian đi từ a tới b (phút): ETA = d x 1.3 / 25 x 60 + 10, làm tròn lên
     public static int travelMinutes(Location a, Location b) {
-        double d = DispatchService.distanceKm(a, b);
+        double d = a.distanceTo(b);
         double minutes = d * ROAD_FACTOR / CITY_SPEED_KMH * 60;
+
         return (int) Math.ceil(minutes) + PREPARE_MINUTES;
     }
 
@@ -65,8 +68,16 @@ public class ScheduleService {
     // activeOrders: các đơn thợ đang giữ (ACCEPTED, ON_THE_WAY, IN_PROGRESS)
     public static boolean isFree(List<ServiceOrderProcessing> activeOrders, ServiceOrder newOrder) {
         for (ServiceOrderProcessing processing : activeOrders) {
-            // TODO (TV 2): đơn mới là Đặt ngay mà thợ đang ON_THE_WAY hoặc IN_PROGRESS thì trả về false
-            // TODO (TV 2): đơn cũ trùng lịch với đơn mới (isConflict) thì trả về false
+            OrderProcessingStatus status = processing.getProcessingStatus();
+
+            if (newOrder.getBookingType() == BookingType.INSTANT_BOOKING
+                    && (status == OrderProcessingStatus.ON_THE_WAY
+                        || status == OrderProcessingStatus.IN_PROGRESS)) {
+                return false;
+            }
+            if (isConflict(processing.getServiceOrder(), newOrder)) {
+                return false;
+            }
         }
         return true;
     }

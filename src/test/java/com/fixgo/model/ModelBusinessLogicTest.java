@@ -20,6 +20,22 @@ import static org.junit.jupiter.api.Assertions.*;
 class ModelBusinessLogicTest {
 
     @Test
+    void calculatesLaborCostUsingPricesAtBooking() {
+        ServiceOrder order = new ServiceOrder();
+        assertEquals(BigDecimal.ZERO, order.calculateLaborCost());
+
+        ServiceCategory category = new ServiceCategory("Dien lanh", "Sua chua");
+        Service cleaning = new Service("Ve sinh", new BigDecimal("150000"), 45, category);
+        Service maintenance = new Service("Bao duong", new BigDecimal("90000"), 30, category);
+        new ServiceOrderDetail(order, cleaning, cleaning.getUnitPrice(), 2);
+        new ServiceOrderDetail(order, maintenance, maintenance.getUnitPrice(), 1);
+
+        cleaning.setUnitPrice(new BigDecimal("200000"));
+
+        assertEquals(new BigDecimal("390000"), order.calculateLaborCost());
+    }
+
+    @Test
     void testWalletAddAndDeductFunds() {
         Technician technician = new Technician("001200000003", "Tran Van Tho", "0900000003", new Location("Quan 3", 10.78, 106.69));
         Wallet wallet = new Wallet(technician);

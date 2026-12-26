@@ -1,7 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%-- trang đăng ký tài khoản cho khách hàng và kỹ thuật viên
-     gồm 2 bước trên cùng một trang: bước 1 nhập thông tin, bước 2 nhập mã 6 số --%>
+     gồm 2 bước trên cùng một trang: bước 1 nhập thông tin, bước 2 nhập mã OTP 6 số --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -26,36 +26,51 @@
             <c:when test="${step == 2}">
                 <h1>Xác minh email</h1>
                 <p class="intro">
-                    Mã 6 chữ số đã được gửi tới <b><c:out value="${sessionScope.verifyEmail}"/></b>.
+                    <c:choose>
+                        <c:when test="${hasCode}">
+                            Mã 6 chữ số đã được gửi tới <b><c:out value="${verifyEmail}"/></b>.
+                        </c:when>
+                        <c:otherwise>
+                            Tài khoản <b><c:out value="${verifyEmail}"/></b> chưa xác minh email. Bấm nút bên dưới để nhận mã 6 số.
+                        </c:otherwise>
+                    </c:choose>
                 </p>
 
                 <c:if test="${not empty message}">
                     <p class="notice"><c:out value="${message}"/></p>
                 </c:if>
 
+                <c:if test="${hasCode}">
+                    <form action="<c:url value='/verify'/>" method="post">
+                        <label for="code">Mã xác minh</label>
+                        <input type="text" id="code" name="code"
+                               class="text_input ${not empty codeError ? 'input_error' : ''}"
+                               placeholder="000000" maxlength="6" pattern="[0-9]{6}" required>
+
+                        <c:if test="${not empty codeError}">
+                            <p class="field_error"><c:out value="${codeError}"/></p>
+                        </c:if>
+
+                        <p class="countdown">
+                            Hiệu lực còn lại:
+                            <b id="timer" data-seconds="${remainingSeconds}">05:00</b>
+                        </p>
+
+                        <button type="submit" name="action" value="confirm" class="button blue">Xác nhận</button>
+                    </form>
+                </c:if>
+
+                <c:if test="${not hasCode && not empty codeError}">
+                    <p class="error"><c:out value="${codeError}"/></p>
+                </c:if>
+
                 <form action="<c:url value='/verify'/>" method="post">
-                    <label for="code">Mã xác minh</label>
-                    <input type="text" id="code" name="code"
-                           class="text_input ${not empty codeError ? 'input_error' : ''}"
-                           placeholder="000000" maxlength="6" pattern="[0-9]{6}" required>
-
-                    <c:if test="${not empty codeError}">
-                        <p class="field_error"><c:out value="${codeError}"/></p>
-                    </c:if>
-
-                    <p class="countdown">
-                        Hiệu lực còn lại:
-                        <b id="timer" data-seconds="${empty remainingSeconds ? 300 : remainingSeconds}">05:00</b>
-                    </p>
-
-                    <button type="submit" name="action" value="confirm" class="button blue">Xác nhận</button>
+                    <button type="submit" name="action" value="resend" class="${hasCode ? 'button light' : 'button blue'}">
+                        ${hasCode ? 'Gửi lại mã' : 'Gửi mã'}
+                    </button>
                 </form>
 
-                <form action="<c:url value='/verify'/>" method="post">
-                    <button type="submit" name="action" value="resend" class="button light">Gửi lại mã</button>
-                </form>
-
-                <p class="login_link">Nhập sai email? <a href="<c:url value='/register'/>">Đăng ký lại</a></p>
+                <p class="login_link"><a href="<c:url value='/login'/>">Quay lại đăng nhập</a></p>
             </c:when>
 
             <%-- bước 1: nhập thông tin tài khoản --%>
@@ -89,13 +104,13 @@
                         <div>
                             <label for="phoneNumber">Số điện thoại</label>
                             <input type="tel" id="phoneNumber" name="phoneNumber" class="text_input"
-                                   placeholder="09xxxxxxxx" pattern="[0-9]{9,11}"
+                                   placeholder="10 chữ số" pattern="[0-9]{10}" maxlength="10"
                                    value="<c:out value='${phoneNumber}'/>" required>
                         </div>
                         <div>
                             <label for="nationalId">Số CCCD</label>
                             <input type="text" id="nationalId" name="nationalId" class="text_input"
-                                   placeholder="12 chữ số" pattern="[0-9]{9,12}"
+                                   placeholder="12 chữ số" pattern="[0-9]{12}" maxlength="12"
                                    value="<c:out value='${nationalId}'/>">
                         </div>
                     </div>
