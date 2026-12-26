@@ -38,7 +38,7 @@ public class AuthFilter implements Filter {
             signedIn = (Account) session.getAttribute("account");
         }
         if (signedIn == null) {
-            httpResponse.sendRedirect(httpRequest.getContextPath() + "/login");
+            httpResponse.sendRedirect(loginRedirectUrl(httpRequest, path));
             return;
         }
 
@@ -59,6 +59,25 @@ public class AuthFilter implements Filter {
         session.setAttribute("account", account);
         httpResponse.setHeader("Cache-Control", "no-store");
         chain.doFilter(request, response);
+    }
+
+    private String loginRedirectUrl(HttpServletRequest request, String path) {
+        String loginUrl = request.getContextPath() + "/login";
+        if (!"/customer/orders".equals(path)) {
+            return loginUrl;
+        }
+        String action = request.getParameter("action");
+        if ("list".equals(action)) {
+            return loginUrl + "?next=orders";
+        }
+        if ("new".equals(action)) {
+            String serviceId = request.getParameter("serviceId");
+            if (serviceId != null && serviceId.matches("[1-9][0-9]{0,18}")) {
+                return loginUrl + "?next=order&serviceId=" + serviceId;
+            }
+            return loginUrl + "?next=order";
+        }
+        return loginUrl;
     }
 
     private Role requiredRole(String path) {
