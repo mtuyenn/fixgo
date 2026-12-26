@@ -78,10 +78,43 @@ public class LoginServlet extends HttpServlet {
 
         session.removeAttribute("verifyAccountId");
         session.setAttribute("account", account);
-        String nextPage = "/";
-        if (account.getRole() == Role.TECHNICIAN) {
-            nextPage = "/technician/orders";
-        }
+        String nextPage = destinationAfterLogin(account.getRole(), request);
         response.sendRedirect(request.getContextPath() + nextPage);
+    }
+
+    private String destinationAfterLogin(Role role, HttpServletRequest request) {
+        if (role == Role.TECHNICIAN) {
+            return "/technician/orders";
+        }
+
+        if (role == Role.ADMIN) {
+            return "/admin/users";
+        }
+
+        if (role != Role.CUSTOMER) {
+            return "/";
+        }
+
+        String next = request.getParameter("next");
+        if ("orders".equals(next)) {
+            return "/customer/orders?action=list";
+        }
+        if (!"order".equals(next)) {
+            return "/";
+        }
+
+        String serviceId = request.getParameter("serviceId");
+        if (serviceId == null) {
+            return "/services";
+        }
+        try {
+            long id = Long.parseLong(serviceId);
+            if (id > 0) {
+                return "/customer/orders?action=new&serviceId=" + id;
+            }
+        } catch (NumberFormatException e) {
+            return "/services";
+        }
+        return "/services";
     }
 }
