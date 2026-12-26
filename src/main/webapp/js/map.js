@@ -65,6 +65,16 @@ function initPickerMap(mapId, latId, lngId, addressId) {
         }
     }
 
+    map.setPickerPosition = setPin;
+    map.clearPickerPosition = function() {
+        latInput.value = "";
+        lngInput.value = "";
+        if (marker !== null) {
+            marker.remove();
+            marker = null;
+        }
+    };
+
     if (hasOldLocation) {
         setPin(startLat, startLng);
     }
