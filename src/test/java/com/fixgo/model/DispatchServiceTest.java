@@ -55,24 +55,25 @@ class DispatchServiceTest {
     }
 
     @Test
-    void compareScoreThenWeeklyOrdersThenId() {
-        PriorityQueue<CandidateDTO> queue = new PriorityQueue<>(DispatchService::compareCandidates);
-        queue.offer(candidate(2L, 0.8, 5));
-        queue.offer(candidate(1L, 0.8, 5));
-        queue.offer(candidate(3L, 0.8, 2));
-        queue.offer(candidate(4L, 0.9, 10));
+    void compareScoreThenTechnicianId() {
+        PriorityQueue<CandidateDTO> queue = new PriorityQueue<>((firstCandidate, secondCandidate) -> {
+            return DispatchService.compareCandidates(firstCandidate, secondCandidate);
+        });
+        queue.offer(candidate(2L, 0.8));
+        queue.offer(candidate(1L, 0.8));
+        queue.offer(candidate(3L, 0.8));
+        queue.offer(candidate(4L, 0.9));
 
         assertEquals(4L, queue.poll().getTechnicianId());
-        assertEquals(3L, queue.poll().getTechnicianId());
         assertEquals(1L, queue.poll().getTechnicianId());
         assertEquals(2L, queue.poll().getTechnicianId());
+        assertEquals(3L, queue.poll().getTechnicianId());
     }
 
-    private CandidateDTO candidate(Long id, double score, int ordersLast7Days) {
+    private CandidateDTO candidate(Long id, double score) {
         CandidateDTO candidate = new CandidateDTO();
         candidate.setTechnicianId(id);
         candidate.setScore(score);
-        candidate.setOrdersLast7Days(ordersLast7Days);
         return candidate;
     }
 }

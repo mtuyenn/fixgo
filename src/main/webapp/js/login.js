@@ -1,17 +1,14 @@
-var $ = function(id) {
-    return document.getElementById(id);
-};
-
 // bấm con mắt: hiện hoặc ẩn mật khẩu
-var showPassword = function() {
-    if ($("password").getAttribute("type") == "password") {
-        $("password").setAttribute("type", "text");
+function showPassword() {
+    const passwordField = document.getElementById("password");
+    if (passwordField.getAttribute("type") === "password") {
+        passwordField.setAttribute("type", "text");
     } else {
-        $("password").setAttribute("type", "password");
+        passwordField.setAttribute("type", "password");
     }
-};
+}
 
 window.onload = function() {
-    $("show_password").onclick = showPassword;
-    $("email").focus();
+    document.getElementById("show_password").onclick = showPassword;
+    document.getElementById("email").focus();
 };

@@ -21,10 +21,21 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class BookingService {
     private static final ZoneId BOOKING_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private final Consumer<ServiceOrder> queueCreator;
+
+    public BookingService() {
+        this(DispatchService::createQueue);
+    }
+
+    public BookingService(Consumer<ServiceOrder> queueCreator) {
+        this.queueCreator = Objects.requireNonNull(queueCreator);
+    }
 
     private record Line(long serviceId, int quantity, BigDecimal reviewedPrice) {}
 
@@ -67,6 +78,7 @@ public class BookingService {
         private final long accountId;
         private final long primaryServiceId;
         private Long orderId;
+        private boolean queued;
 
         private BookingForm(long accountId, long primaryServiceId) {
             this.accountId = accountId;
@@ -74,7 +86,7 @@ public class BookingService {
         }
     }
 
-    // Hai yêu cầu gửi lại từ cùng một form dùng chung kết quả.
+    // Hai yêu cầu gửi lại từ cùng một form dùng chung kết quả; tách riêng bước tạo hàng chờ để thử lại khi lỗi.
     public long submit(long accountId, BookingForms forms, String token, BookingRequest request) {
         BookingForm form = forms == null ? null : forms.find(token);
         if (form == null || form.accountId != accountId) {
@@ -86,7 +98,30 @@ public class BookingService {
                 form.orderId = create(accountId, form.primaryServiceId, readLines(request, form.primaryServiceId),
                         readAddress(request), type, readTime(request.date(), request.time(), type));
             }
+            if (!form.queued) {
+                startDispatch(form.orderId);
+                form.queued = true;
+            }
             return form.orderId;
+        }
+    }
+
+    // Nạp lại đơn đã lưu kèm chi tiết dịch vụ và nhóm để thử lại tạo hàng chờ điều phối.
+    private void startDispatch(long orderId) {
+        try (var em = JpaUtil.getEntityManager()) {
+            List<ServiceOrder> orders = em.createQuery(
+                            "SELECT DISTINCT o FROM ServiceOrder o "
+                                    + "LEFT JOIN FETCH o.serviceDetails d "
+                                    + "LEFT JOIN FETCH d.service s "
+                                    + "LEFT JOIN FETCH s.serviceCategory "
+                                    + "LEFT JOIN FETCH o.processing "
+                                    + "WHERE o.serviceOrderId = :id",
+                            ServiceOrder.class)
+                    .setParameter("id", orderId)
+                    .getResultList();
+            if (!orders.isEmpty()) {
+                queueCreator.accept(orders.get(0));
+            }
         }
     }
 
@@ -143,7 +178,6 @@ public class BookingService {
                 new ServiceOrderProcessing(order).setAcceptanceDeadline(DispatchService.acceptanceDeadline(order));
                 em.persist(order);
                 transaction.commit();
-                DispatchService.createQueue(order);
                 return order.getServiceOrderId();
             } finally {
                 if (transaction.isActive()) {

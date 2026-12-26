@@ -77,7 +77,7 @@
         <c:if test="${acc.role == 'TECHNICIAN'}">
             <div class="availability">
                 <c:choose>
-                    <c:when test="${technician.availabilityStatus == 'AVAILABLE'}">
+                    <c:when test="${technicianReady}">
                         <span class="badge ok">Đang sẵn sàng</span>
                     </c:when>
                     <c:otherwise>
@@ -88,8 +88,8 @@
                 <form action="<c:url value='/profile'/>" method="post">
                     <input type="hidden" name="action" value="availability">
                     <button type="submit" class="button dark"
-                            ${technician.availabilityStatus != 'AVAILABLE' && not canToggleReady ? 'disabled' : ''}>
-                        ${technician.availabilityStatus == 'AVAILABLE' ? 'Tắt sẵn sàng' : 'Bật sẵn sàng'}
+                            ${not technicianReady and not canToggleReady ? 'disabled' : ''}>
+                        ${technicianReady ? 'Tắt sẵn sàng' : 'Bật sẵn sàng'}
                     </button>
                 </form>
             </div>

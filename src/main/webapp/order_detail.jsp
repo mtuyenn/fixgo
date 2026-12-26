@@ -10,9 +10,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <c:if test="${order.processing.processingStatus eq 'PENDING_ACCEPTANCE'}">
-        <meta http-equiv="refresh" content="5">
-    </c:if>
     <title>Chi tiết đơn <c:out value="${orderCode}" /> - HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
@@ -75,7 +72,7 @@
                         <tr>
                             <td><c:out value="${detail.service.serviceName}" /></td>
                             <td class="col_mid">${detail.quantity}</td>
-                            <td class="col_num"><fmt:formatNumber value="${detail.unitPrice}" pattern="#,##0" /> đ</td>
+                            <td class="col_num"><fmt:formatNumber value="${detail.unitPriceAtBooking}" pattern="#,##0" /> đ</td>
                         </tr>
                     </c:forEach>
                 </tbody>
@@ -138,5 +135,25 @@
         </section>
     </c:if>
 </main>
+<c:if test="${order.processing.processingStatus eq 'PENDING_ACCEPTANCE'}">
+    <script>
+        (function connectOrderStatusWs() {
+            var protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+            var wsUrl = protocol + window.location.host
+                + "${pageContext.request.contextPath}/ws/orders/${order.serviceOrderId}";
+            var ws = new WebSocket(wsUrl);
+
+            ws.onmessage = function (event) {
+                if (event.data === "ORDER_UPDATED") {
+                    window.location.reload();
+                }
+            };
+
+            ws.onclose = function () {
+                setTimeout(connectOrderStatusWs, 3000);
+            };
+        })();
+    </script>
+</c:if>
 </body>
 </html>

@@ -46,8 +46,6 @@
 
                 <div class="password_label">
                     <label for="password">Mật khẩu</label>
-                    <%-- chưa có trang quên mật khẩu --%>
-                    <a href="#">Quên mật khẩu?</a>
                 </div>
                 <div class="password_box">
                     <input type="password" id="password" name="password" placeholder="Nhập mật khẩu" required>
