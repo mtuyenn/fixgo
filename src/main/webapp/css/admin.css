@@ -679,6 +679,10 @@ textarea {
     white-space: nowrap;
 }
 
+.service-actions form {
+    display: inline;
+}
+
 .service-actions .icon {
     display: inline-flex;
     align-items: center;
@@ -754,12 +758,50 @@ dialog {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     padding: 0 22px 18px;
 }
 
+.account-filters input[type="search"] {
+    flex: 1 1 300px;
+    min-width: 0;
+}
+
+.account-filters select {
+    flex: 0 1 220px;
+}
+
+.account-filters input,
+.account-filters select,
+.account-filters button,
 .clear-filter {
+    min-height: 48px;
+}
+
+.clear-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border: 1px solid #1557D6;
+    border-radius: 8px;
+    background-color: white;
     color: #1557D6;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.clear-filter:hover {
+    background-color: #EAF1FF;
+}
+
+.catalog-notice {
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border: 1px solid #E8BA59;
+    border-radius: 8px;
+    background-color: #FFF7E5;
+    color: #704800;
 }
 
 .tag.pending {
@@ -801,6 +843,17 @@ dialog {
     font-weight: 600;
 }
 
+.profile-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.profile-identity small {
+    color: #6B7280;
+    font-size: 13px;
+}
+
 [hidden] {
     display: none !important;
 }
@@ -831,10 +884,20 @@ dialog {
 
 .admin-sidebar-services .admin-brand {
     margin: 2px 10px 36px;
+    color: #1557D6;
+    font-size: 20px;
+    font-weight: 700;
 }
 
-.admin-sidebar-services .brand-accent {
-    color: #A1D6FF;
+.admin-brand-icon {
+    display: flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #1557D6;
 }
 
 .admin-sidebar-services > small {

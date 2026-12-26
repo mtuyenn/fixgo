@@ -22,9 +22,12 @@ import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceException;
 import com.fixgo.model.dao.AccountDAO;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 @WebServlet({"/admin/services", "/admin/users"})
 public class AdminServlet extends HttpServlet {
@@ -92,10 +95,18 @@ public class AdminServlet extends HttpServlet {
 
             request.setAttribute("accounts", accounts);
 
-            request.setAttribute(
-                    "pendingProfiles",
-                    profileDAO.findByApprovalStatus(ApprovalStatus.PENDING_APPROVAL)
-            );
+            var pendingProfiles = profileDAO.findByApprovalStatus(ApprovalStatus.PENDING_APPROVAL);
+            request.setAttribute("pendingProfiles", pendingProfiles);
+
+            Map<Long, String> technicianEmails = new HashMap<>();
+            if (!pendingProfiles.isEmpty()) {
+                for (Account technicianAccount : accountDAO.findByRole(Role.TECHNICIAN)) {
+                    if (technicianAccount.getUser() != null) {
+                        technicianEmails.put(technicianAccount.getUser().getUserId(), technicianAccount.getEmail());
+                    }
+                }
+            }
+            request.setAttribute("technicianEmails", technicianEmails);
 
             request.getRequestDispatcher("/admin_users.jsp")
                     .forward(request, response);
@@ -228,6 +239,12 @@ public class AdminServlet extends HttpServlet {
             return;
         }
 
+        if ("editCategory".equals(action) || "deleteCategory".equals(action)
+                || "deleteService".equals(action)) {
+            updateCatalog(request, response, action);
+            return;
+        }
+
         if ("editService".equals(action)) {
             try {
                 Long serviceId = Long.valueOf(request.getParameter("serviceId"));
@@ -330,7 +347,7 @@ public class AdminServlet extends HttpServlet {
 
         String categoryName = request.getParameter("categoryName");
 
-        if (categoryName == null || categoryName.isBlank()) {
+        if (categoryName == null || categoryName.isBlank() || categoryName.trim().length() > 255) {
             response.sendError(
                     HttpServletResponse.SC_BAD_REQUEST,
                     "Tên nhóm dịch vụ không được để trống."
@@ -344,6 +361,85 @@ public class AdminServlet extends HttpServlet {
         categoryDAO.save(category);
 
         response.sendRedirect(request.getContextPath() + "/admin/services");
+    }
+
+    private void updateCatalog(HttpServletRequest request, HttpServletResponse response, String action)
+            throws IOException {
+        Long id;
+        try {
+            id = Long.valueOf(request.getParameter("deleteService".equals(action) ? "serviceId" : "categoryId"));
+            if (id <= 0) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Mã không hợp lệ.");
+            return;
+        }
+
+        String categoryName = request.getParameter("categoryName");
+        if ("editCategory".equals(action)
+                && (categoryName == null || categoryName.isBlank() || categoryName.trim().length() > 255)) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Tên nhóm không hợp lệ.");
+            return;
+        }
+
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        Long selectedCategoryId = null;
+        try {
+            tx.begin();
+            if ("deleteService".equals(action)) {
+                Service service = em.find(Service.class, id, LockModeType.PESSIMISTIC_WRITE);
+                if (service == null) {
+                    tx.rollback();
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy dịch vụ.");
+                    return;
+                }
+                Long used = em.createQuery("SELECT COUNT(d) FROM ServiceOrderDetail d WHERE d.service.serviceId = :id", Long.class)
+                        .setParameter("id", id).getSingleResult();
+                if (used > 0) {
+                    Long categoryId = service.getServiceCategory().getCategoryId();
+                    tx.rollback();
+                    response.sendRedirect(request.getContextPath() + "/admin/services?categoryId="
+                            + categoryId + "&error=serviceInUse");
+                    return;
+                }
+                selectedCategoryId = service.getServiceCategory().getCategoryId();
+                em.remove(service);
+            } else {
+                ServiceCategory category = em.find(ServiceCategory.class, id, LockModeType.PESSIMISTIC_WRITE);
+                if (category == null) {
+                    tx.rollback();
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy nhóm dịch vụ.");
+                    return;
+                }
+                if ("editCategory".equals(action)) {
+                    category.setCategoryName(categoryName.trim());
+                    selectedCategoryId = id;
+                } else {
+                    Long services = em.createQuery("SELECT COUNT(s) FROM Service s WHERE s.serviceCategory.categoryId = :id", Long.class)
+                            .setParameter("id", id).getSingleResult();
+                    Long profiles = em.createQuery("SELECT COUNT(p) FROM QualificationProfile p WHERE p.serviceCategory.categoryId = :id", Long.class)
+                            .setParameter("id", id).getSingleResult();
+                    if (services > 0 || profiles > 0) {
+                        tx.rollback();
+                        response.sendRedirect(request.getContextPath() + "/admin/services?categoryId="
+                                + id + "&error=categoryInUse");
+                        return;
+                    }
+                    em.remove(category);
+                }
+            }
+            tx.commit();
+        } catch (PersistenceException e) {
+            if (tx.isActive()) tx.rollback();
+            getServletContext().log("Không thể cập nhật danh mục dịch vụ", e);
+            response.sendError(HttpServletResponse.SC_CONFLICT, "Không thể cập nhật dữ liệu; vui lòng tải lại và thử lại.");
+            return;
+        } finally {
+            if (tx.isActive()) tx.rollback();
+            em.close();
+        }
+        response.sendRedirect(request.getContextPath() + "/admin/services"
+                + (selectedCategoryId == null ? "" : "?categoryId=" + selectedCategoryId));
     }
 
     private boolean updateProfileStatus(

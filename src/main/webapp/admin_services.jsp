@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quản lý dịch vụ | HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="<c:url value='/css/admin.css'/>?v=20261224-2">
+    <link rel="stylesheet" href="<c:url value='/css/admin.css'/>?v=20261226-4">
     <script defer src="<c:url value='/js/admin.js'/>?v=20261224-2"></script>
 </head>
 <body class="admin-services-page">
@@ -26,6 +26,15 @@
             <p>Quản lý nhóm dịch vụ, giá công và thời lượng dự kiến.</p>
         </div>
     </div>
+
+    <c:choose>
+        <c:when test="${param.error eq 'categoryInUse'}">
+            <div class="catalog-notice" role="alert">Không thể xóa nhóm vì nhóm vẫn còn dịch vụ hoặc hồ sơ thợ liên quan.</div>
+        </c:when>
+        <c:when test="${param.error eq 'serviceInUse'}">
+            <div class="catalog-notice" role="alert">Không thể xóa dịch vụ vì dịch vụ đã có trong đơn hàng.</div>
+        </c:when>
+    </c:choose>
 
     <div class="layout">
         <section>
@@ -55,12 +64,16 @@
                 <h2><c:out value="${empty selectedCategory ? 'Chọn nhóm dịch vụ' : selectedCategory.categoryName}" /></h2>
                 <c:if test="${not empty selectedCategory}">
                     <div id="tools">
-                        <button type="button" class="icon" disabled title="Chức năng sửa nhóm đang hoàn thiện" aria-label="Chưa thể sửa nhóm">
+                        <button type="button" class="icon" data-open-dialog="edit-category" title="Sửa nhóm" aria-label="Sửa nhóm">
                             <img src="<c:url value='/images/icons/admin-edit.svg'/>" alt="" width="22" height="22">
                         </button>
-                        <button type="button" class="icon danger" disabled title="Chức năng xóa nhóm đang hoàn thiện" aria-label="Chưa thể xóa nhóm">
+                        <form action="<c:url value='/admin/services'/>" method="post" onsubmit="return confirm('Xóa nhóm dịch vụ này?');">
+                        <input type="hidden" name="action" value="deleteCategory">
+                        <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
+                        <button type="submit" class="icon danger" title="Xóa nhóm" aria-label="Xóa nhóm">
                             <img src="<c:url value='/images/icons/admin-delete.svg'/>" alt="" width="22" height="22">
                         </button>
+                        </form>
                     </div>
                 </c:if>
                 <div class="search-box">
@@ -83,10 +96,13 @@
                                 <button type="button" class="icon" data-open-dialog="edit-${service.serviceId}" aria-label="Sửa <c:out value='${service.serviceName}'/>">
                                     <img src="<c:url value='/images/icons/admin-edit.svg'/>" alt="" width="22" height="22">
                                 </button>
-                                <%-- Backend xóa chưa hoàn thành. --%>
-                                <button type="button" class="icon danger" disabled title="Chức năng xóa đang hoàn thiện" aria-label="Chưa thể xóa dịch vụ">
+                                <form action="<c:url value='/admin/services'/>" method="post" onsubmit="return confirm('Xóa dịch vụ này?');">
+                                <input type="hidden" name="action" value="deleteService">
+                                <input type="hidden" name="serviceId" value="${service.serviceId}">
+                                <button type="submit" class="icon danger" title="Xóa dịch vụ" aria-label="Xóa dịch vụ">
                                     <img src="<c:url value='/images/icons/admin-delete.svg'/>" alt="" width="22" height="22">
                                 </button>
+                                </form>
                                 <dialog id="edit-${service.serviceId}" aria-labelledby="edit-title-${service.serviceId}">
                                     <form action="<c:url value='/admin/services'/>" method="post">
                                         <input type="hidden" name="action" value="editService">
@@ -124,6 +140,15 @@
 </dialog>
 
 <c:if test="${not empty selectedCategory}">
+    <dialog id="edit-category" aria-labelledby="edit-category-title">
+        <form action="<c:url value='/admin/services'/>" method="post">
+            <input type="hidden" name="action" value="editCategory">
+            <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
+            <div class="dialog-heading"><h2 id="edit-category-title">Sửa nhóm dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
+            <div class="fields"><label>Tên nhóm dịch vụ<input name="categoryName" value="<c:out value='${selectedCategory.categoryName}'/>" maxlength="255" required></label></div>
+            <div class="actions"><button type="button" class="plain" data-close-dialog>Hủy</button><button type="submit" class="primary">Lưu thay đổi</button></div>
+        </form>
+    </dialog>
     <dialog id="add-service" aria-labelledby="add-service-title">
         <form action="<c:url value='/admin/services'/>" method="post">
             <input type="hidden" name="action" value="addService">

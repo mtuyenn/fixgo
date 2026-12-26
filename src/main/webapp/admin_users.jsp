@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quản lý người dùng | HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="<c:url value='/css/admin.css'/>?v=20261224-2">
+    <link rel="stylesheet" href="<c:url value='/css/admin.css'/>?v=20261226-3">
     <script defer src="<c:url value='/js/admin.js'/>?v=20261224-2"></script>
 </head>
 <body>
@@ -38,7 +38,12 @@
                             <td>
                                 <div class="profile-person">
                                     <span class="profile-avatar" aria-hidden="true"><c:out value="${fn:substring(profile.technician.fullName, 0, 1)}" /></span>
-                                    <b><c:out value="${profile.technician.fullName}" /></b>
+                                    <div class="profile-identity">
+                                        <b><c:out value="${profile.technician.fullName}" /></b>
+                                        <c:if test="${not empty technicianEmails[profile.technician.userId]}">
+                                            <small><c:out value="${technicianEmails[profile.technician.userId]}" /></small>
+                                        </c:if>
+                                    </div>
                                 </div>
                             </td>
                             <td><c:out value="${profile.serviceCategory.categoryName}" /></td>
