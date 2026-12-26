@@ -101,4 +101,21 @@ public class ServiceDAO {
             em.close();
         }
     }
+
+    public boolean isUsedInOrder(Long serviceId) {
+        EntityManager em = JpaUtil.getEntityManager();
+
+        try {
+            String jpql = "SELECT COUNT(d) FROM ServiceOrderDetail d "
+                    + "WHERE d.service.serviceId = :serviceId";
+
+            Long count = em.createQuery(jpql, Long.class)
+                    .setParameter("serviceId", serviceId)
+                    .getSingleResult();
+
+            return count > 0;
+        } finally {
+            em.close();
+        }
+    }
 }

@@ -1,0 +1,1022 @@
+/* admin.css: giao diện cho admin_services.jsp và admin_users.jsp
+   Gồm thanh bên, thanh đầu trang, bảng và cửa sổ thêm/sửa */
+
+/* Thiết lập chung */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0 0 0 244px;
+    background-color: #F5F8FD;
+    font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #0B1F44;
+}
+
+h1, h2, p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+h1 {
+    font-size: 29px;
+}
+
+h2 {
+    font-size: 18px;
+}
+
+p, small {
+    color: #58708D;
+}
+
+p {
+    margin-top: 6px;
+}
+
+b, h1, h2 {
+    color: #0B1F44;
+}
+
+
+/* Thanh bên: logo và menu quản trị */
+
+aside {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 244px;
+    padding: 20px 16px;
+    background-color: #0B1F44;
+    color: white;
+}
+
+aside strong {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 10px 50px;
+    font-size: 25px;
+}
+
+aside small {
+    margin: 12px;
+    color: #ACC2E7;
+}
+
+nav a {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 10px;
+    padding: 14px 16px;
+    border-radius: 9px;
+    color: white;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+nav a:hover {
+    background-color: #173666;
+}
+
+/* Mục menu của trang đang mở */
+nav a[aria-current] {
+    background-color: #1557D6;
+    color: white;
+}
+
+nav svg, button svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vertical-align: middle;
+}
+
+aside footer {
+    position: absolute;
+    bottom: 22px;
+    margin: 12px;
+    color: #ACC2E7;
+}
+
+aside footer small {
+    margin: 0;
+}
+
+
+/* Thanh đầu trang */
+
+header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 76px;
+    padding: 0 40px;
+    border-bottom: 1px solid #DFE7F2;
+    background-color: white;
+    color: #58708D;
+    font-size: 14px;
+}
+
+header span {
+    margin-right: auto;
+}
+
+/* Hình tròn chứa chữ viết tắt tên tài khoản */
+i {
+    display: inline-grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background-color: #EAF1FF;
+    color: #1557D6;
+    font-style: normal;
+    font-weight: 600;
+}
+
+
+/* Nội dung chính */
+
+main {
+    max-width: 1640px;
+    margin: 0 auto;
+    padding: 32px 40px;
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 34px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+}
+
+/* Mỗi khung trắng chứa nhóm, dịch vụ hoặc tài khoản */
+section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 620px;
+    overflow: hidden;
+    border: 1px solid #DFE7F2;
+    border-radius: 14px;
+    background-color: white;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 80px;
+    padding: 18px 22px;
+}
+
+section > p {
+    margin: auto 22px 0;
+    padding: 20px 0;
+    border-top: 1px solid #DFE7F2;
+    font-size: 14px;
+}
+
+
+/* Nút và các ô nhập */
+
+button, input, select, textarea {
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid #DFE7F2;
+    border-radius: 9px;
+    background-color: white;
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    padding: 10px 14px;
+    border: none;
+    background-color: #EAF1FF;
+    color: #1557D6;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(0.94);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.primary {
+    padding: 12px 20px;
+    background-color: #1557D6;
+    color: white;
+    font-size: 15px;
+}
+
+.danger {
+    background-color: #FFF0F2;
+    color: #BD3546;
+}
+
+.primary.danger {
+    background-color: #BD3546;
+    color: white;
+}
+
+.plain {
+    background-color: #F5F8FD;
+    color: #58708D;
+}
+
+.tab {
+    background-color: white;
+    color: #0B1F44;
+}
+
+.icon {
+    padding: 8px;
+}
+
+button + button.icon {
+    margin-left: 6px;
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: 3px solid #8DB4FF;
+}
+
+
+/* Nhóm dịch vụ */
+
+#groups {
+    padding: 4px 12px;
+}
+
+#groups button {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 7px;
+    padding: 15px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#groups button:not(.active) {
+    background-color: white;
+    color: #0B1F44;
+}
+
+/* Dùng cho link nhóm khi hiển thị dữ liệu bằng JSP */
+#groups .category-link {
+    display: block;
+    margin-bottom: 7px;
+    padding: 15px;
+    border-radius: 9px;
+    color: #0B1F44;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+#groups .category-link:hover {
+    background-color: #EAF1FF;
+    color: #1557D6;
+}
+
+#stats {
+    font-size: 14px;
+}
+
+
+/* Tìm kiếm và bộ lọc */
+
+#query, #filters, #newGroup {
+    margin-left: auto;
+}
+
+#query {
+    width: 290px;
+    max-width: 100%;
+}
+
+#tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#filters:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+
+/* Bảng dịch vụ và bảng tài khoản */
+
+.scroll {
+    overflow: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+th, td {
+    padding: 14px 20px;
+}
+
+th {
+    background-color: #F1F5FB;
+    color: #58708D;
+    font-size: 13px;
+}
+
+td {
+    height: 70px;
+    border-bottom: 1px solid #DFE7F2;
+}
+
+td:first-child {
+    min-width: 150px;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+td small {
+    display: block;
+    font-weight: 400;
+}
+
+td:last-child, th:last-child {
+    text-align: right;
+}
+
+.numeric td:not(:first-child),
+.numeric th:not(:first-child) {
+    text-align: right;
+}
+
+
+/* Nhãn trạng thái tài khoản */
+
+.tag {
+    display: inline-block;
+    padding: 6px 13px;
+    border-radius: 20px;
+    background-color: #E5F8F1;
+    color: #087B61;
+    font-size: 13px;
+}
+
+.tag.off {
+    background-color: #FFF0F2;
+    color: #BD3546;
+}
+
+/* Thông tin tài khoản trong bảng */
+.row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+
+/* Hộp thoại thêm, sửa, xóa */
+
+dialog {
+    width: 94%;
+    max-width: 680px;
+    max-height: 92vh;
+    padding: 0;
+    border: none;
+    border-radius: 18px;
+    color: inherit;
+}
+
+dialog::backdrop {
+    background-color: rgba(11, 31, 68, 0.46);
+}
+
+dialog .bar {
+    margin: 0;
+    padding: 21px 30px;
+    border-bottom: 1px solid #DFE7F2;
+}
+
+dialog h2 {
+    margin-right: auto;
+    font-size: 22px;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 21px 30px;
+    border-top: 1px solid #DFE7F2;
+}
+
+.actions .danger {
+    margin-right: auto;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 26px 30px;
+}
+
+/* Mặc định một ô chiếm cả hàng */
+.fields > * {
+    grid-column: 1 / -1;
+}
+
+/* Ô có class half chỉ chiếm một nửa hàng */
+.fields .half {
+    grid-column: auto;
+}
+
+label {
+    position: relative;
+    display: grid;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+label input, label textarea, label select {
+    width: 100%;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+label span {
+    position: absolute;
+    right: 16px;
+    bottom: 12px;
+    color: #58708D;
+}
+
+input[type="number"] {
+    padding-right: 62px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+textarea {
+    resize: vertical;
+}
+
+/* Khung chứng chỉ trong hộp xem hồ sơ */
+.cert {
+    padding: 24px;
+    border: 1px solid #DBC693;
+    border-radius: 10px;
+    background-color: #FFFBef;
+    text-align: center;
+}
+
+
+/* Thông báo nhỏ ở góc màn hình */
+
+#toast:not(:empty) {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    background-color: #0B1F44;
+    color: white;
+}
+
+
+/* Màn hình nhỏ hơn 1200px */
+
+@media only screen and (max-width: 1199px) {
+    body {
+        margin-left: 190px;
+    }
+
+    aside {
+        width: 190px;
+    }
+
+    aside strong {
+        font-size: 21px;
+    }
+
+    main {
+        padding: 24px;
+    }
+
+    .layout {
+        grid-template-columns: 235px minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .toolbar, td, th {
+        padding: 12px;
+    }
+}
+
+
+/* Máy tính bảng và điện thoại */
+
+@media only screen and (max-width: 900px) {
+    body {
+        margin: 0;
+    }
+
+    aside {
+        position: static;
+        width: auto;
+        padding: 10px;
+    }
+
+    aside strong {
+        margin: 0;
+    }
+
+    aside small, aside footer, header {
+        display: none;
+    }
+
+    nav {
+        display: flex;
+    }
+
+    main {
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    .bar {
+        flex-wrap: wrap;
+    }
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    section {
+        min-height: 0;
+    }
+
+    #filters:not([hidden]) {
+        flex-wrap: wrap;
+    }
+
+    #query, #filters {
+        margin-left: 0;
+    }
+
+    .fields {
+        grid-template-columns: 1fr;
+        padding: 18px;
+    }
+
+    .actions, dialog .bar {
+        padding: 15px;
+    }
+}
+
+/* Các thành phần quản trị theo thiết kế Figma */
+.admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 10px 50px;
+    color: white;
+    font-size: 25px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-brand img, nav a img {
+    flex-shrink: 0;
+}
+
+#groups .category-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#groups .category-link.selected {
+    background-color: #EAF1FF;
+    color: #1557D6;
+}
+
+#groups .category-link span:last-child {
+    color: #58708D;
+    font-size: 14px;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 312px;
+    max-width: 100%;
+    margin-left: auto;
+    padding-left: 12px;
+    border: 1px solid #DFE7F2;
+    border-radius: 9px;
+}
+
+.search-box input {
+    width: 100%;
+    border: 0;
+}
+
+.search-box:focus-within {
+    outline: 3px solid #8DB4FF;
+}
+
+.search-box input:focus {
+    outline: 0;
+}
+
+.service-actions {
+    white-space: nowrap;
+}
+
+.service-actions form {
+    display: inline;
+}
+
+.service-actions .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 6px;
+}
+
+dialog {
+    text-align: left;
+}
+
+.dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 21px 30px;
+    border-bottom: 1px solid #DFE7F2;
+}
+
+.users-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 22px;
+}
+
+.users-tabs button {
+    background-color: white;
+    color: #58708D;
+}
+
+.users-tabs button[aria-selected="true"] {
+    background-color: #EAF1FF;
+    color: #1557D6;
+}
+
+.users-table td {
+    min-width: 130px;
+}
+
+.users-table td:first-child {
+    min-width: 230px;
+}
+
+.row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.row-actions .primary {
+    min-width: 88px;
+    padding: 10px 14px;
+    font-size: 14px;
+}
+
+.text-button {
+    padding: 0;
+    background: none;
+}
+
+.profile-detail {
+    padding: 24px 30px;
+    overflow-wrap: anywhere;
+}
+
+.profile-detail p {
+    margin: 0 0 12px;
+}
+
+.account-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0 22px 18px;
+}
+
+.account-filters input[type="search"] {
+    flex: 1 1 300px;
+    min-width: 0;
+}
+
+.account-filters select {
+    flex: 0 1 220px;
+}
+
+.account-filters input,
+.account-filters select,
+.account-filters button,
+.clear-filter {
+    min-height: 48px;
+}
+
+.clear-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border: 1px solid #1557D6;
+    border-radius: 8px;
+    background-color: white;
+    color: #1557D6;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.clear-filter:hover {
+    background-color: #EAF1FF;
+}
+
+.catalog-notice {
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border: 1px solid #E8BA59;
+    border-radius: 8px;
+    background-color: #FFF7E5;
+    color: #704800;
+}
+
+.tag.pending {
+    background-color: #FFF5DB;
+    color: #956000;
+}
+
+.panel-count {
+    margin: 24px 22px;
+    color: #58708D;
+    font-size: 14px;
+}
+
+.users-section > [role="tabpanel"] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.users-section > [role="tabpanel"] .panel-count {
+    margin-top: auto;
+}
+
+.profile-person {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.profile-avatar {
+    display: grid;
+    flex: 0 0 42px;
+    place-items: center;
+    height: 42px;
+    border-radius: 50%;
+    background-color: #EAF1FF;
+    color: #0B1F44;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.profile-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.profile-identity small {
+    color: #6B7280;
+    font-size: 13px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media only screen and (max-width: 900px) {
+    .admin-brand {
+        margin: 0;
+    }
+
+    .search-box {
+        margin-left: 0;
+    }
+
+    .dialog-heading {
+        padding: 15px;
+    }
+}
+
+/* Trang dịch vụ: bản thiết kế Figma mới */
+.admin-sidebar-services {
+    background-image:
+            linear-gradient(180deg, rgba(11, 31, 68, 0.94) 0%, rgba(11, 31, 68, 0.87) 28%, rgba(11, 31, 68, 0.64) 42%, rgba(13, 42, 79, 0.29) 58%, rgba(13, 42, 79, 0.22) 80%, rgba(11, 31, 68, 0.92) 100%),
+            url("../images/admin-sidebar-figma.png");
+    background-repeat: no-repeat;
+    background-size: 100% 100%, auto 100%;
+    background-position: center, 16.5% center;
+}
+
+.admin-sidebar-services .admin-brand {
+    margin: 2px 10px 36px;
+    color: #1557D6;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.admin-brand-icon {
+    display: flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #1557D6;
+}
+
+.admin-sidebar-services > small {
+    display: block;
+    margin: 0 12px 12px;
+    color: #CCDDF5;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.admin-sidebar-services nav a {
+    min-height: 42px;
+    margin: 8px 2px 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+}
+
+.admin-sidebar-services nav a[aria-current] {
+    background-color: rgba(37, 99, 235, 0.96);
+}
+
+.admin-sidebar-services footer {
+    color: #E3EDFB;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.admin-services-page .bar {
+    margin-bottom: 34px;
+}
+
+.admin-services-page #groups .category-link {
+    min-height: 46px;
+    margin-bottom: 8px;
+    padding: 10px 14px;
+    border-radius: 6px;
+}
+
+.admin-services-page #newGroup {
+    min-height: 34px;
+    padding: 7px 14px;
+    border: 1px solid #C7DAFA;
+    border-radius: 8px;
+    background-color: #EBF3FF;
+    font-size: 13px;
+}
+
+.admin-services-page .service-toolbar {
+    gap: 8px;
+}
+
+.admin-services-page #tools {
+    gap: 6px;
+}
+
+.admin-services-page #tools .icon,
+.admin-services-page .service-actions .icon {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: 1px solid #DFE7F2;
+    border-radius: 6px;
+    background-color: white;
+}
+
+.admin-services-page .service-actions .icon + .icon {
+    margin-left: 6px;
+}
+
+.admin-services-page .search-box {
+    width: 212px;
+    height: 36px;
+    padding-left: 10px;
+    border-radius: 6px;
+}
+
+.admin-services-page .search-box input {
+    height: 34px;
+    padding: 6px 8px 6px 0;
+    font-size: 13px;
+}
+
+.admin-services-page .add-service-button {
+    min-height: 36px;
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.admin-services-page #add-category {
+    max-width: 540px;
+}
+
+.admin-services-page #add-category .dialog-heading,
+.admin-services-page #add-category .actions {
+    border: 0;
+}
+
+@media only screen and (max-width: 1199px) {
+    .admin-services-page .service-toolbar {
+        flex-wrap: wrap;
+    }
+}
+
+@media only screen and (max-width: 900px) {
+    .admin-sidebar-services {
+        background-size: 100% 100%, cover;
+        background-position: center, center 36%;
+    }
+
+    .admin-sidebar-services .admin-brand {
+        margin: 0 10px 4px;
+    }
+
+    .admin-sidebar-services > small {
+        display: none;
+    }
+
+    .admin-services-page .search-box {
+        margin-left: 0;
+    }
+}
