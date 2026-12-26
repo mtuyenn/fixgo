@@ -1,0 +1,118 @@
+.review-card {
+    box-sizing: border-box;
+    padding: 28px;
+    border: 1px solid #dce4f0;
+    border-radius: 28px;
+    background: white;
+    color: #0b1f44;
+}
+
+.review-card h2 {
+    margin: 0 0 16px;
+    font-size: 20px;
+    line-height: 28px;
+}
+
+.review-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.review-rating {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.review-rating legend,
+.review-stars-options label span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.review-stars {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    border-radius: 14px;
+    background: #eaf1fe;
+}
+
+.review-stars img {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.review-stars-options {
+    position: absolute;
+    display: flex;
+    width: 164px;
+    height: 32px;
+}
+
+.review-stars-options input {
+    position: absolute;
+    opacity: 0;
+}
+
+.review-stars-options label {
+    flex: 1;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.review-stars-options input:checked + label {
+    background: #b9cffb;
+}
+
+.review-stars-options input:focus-visible + label {
+    outline: 2px solid #1557d6;
+    outline-offset: 2px;
+}
+
+.review-label {
+    font-weight: 600;
+}
+
+.review-card textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce4f0;
+    border-radius: 10px;
+    font: inherit;
+    resize: vertical;
+}
+
+.review-submit {
+    min-height: 48px;
+    border: 0;
+    border-radius: 14px;
+    background: #1557d6;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.review-result,
+.review-comment {
+    margin: 12px 0 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .review-card {
+        padding: 18px;
+        border-radius: 18px;
+    }
+}
