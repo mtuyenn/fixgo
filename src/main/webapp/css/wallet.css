@@ -1,0 +1,275 @@
+/* wallet.css: giao diện riêng cho trang ví kỹ thuật viên (wallet.jsp)
+   dùng kèm với main.css giống cách tổ chức của profile.css và quotation.css */
+
+body {
+    background-color: #F3F7FD;
+}
+
+header {
+    background-color: white;
+    border-bottom: 1px solid #DCE4F0;
+}
+
+#menu a.active {
+    color: #1557D6;
+}
+
+.wallet_main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+}
+
+.wallet_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.wallet_card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid #DCE4F0;
+    border-radius: 20px;
+    background-color: white;
+}
+
+.wallet_card h1,
+.wallet_card h2 {
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: normal;
+}
+
+/* hộp thông báo kết quả rút tiền */
+.notice {
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid #ABEFC6;
+    border-radius: 14px;
+    background-color: #ECFDF3;
+    font-weight: 600;
+    color: #027A48;
+}
+
+.error_box {
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid #FECDCA;
+    border-radius: 14px;
+    background-color: #FEF3F2;
+    font-weight: 600;
+    color: #B42318;
+}
+
+/* khung hiển thị số dư ví thợ */
+.balance_banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 24px 28px;
+    border-radius: 20px;
+    background-color: #0B1F44;
+    color: white;
+}
+
+.balance_banner .sub_text {
+    color: #C9D6F0;
+}
+
+.price_big {
+    font-size: 34px;
+    line-height: 1.25;
+    font-weight: 700;
+}
+
+.card_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.sub_text {
+    font-size: 14px;
+    line-height: 20px;
+    color: #56657F;
+}
+
+.price {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1557D6;
+}
+
+.text_red {
+    color: #B42318;
+    font-weight: 700;
+}
+
+.text_blue {
+    font-size: 14px;
+    color: #1557D6;
+    font-weight: 600;
+}
+
+.divider {
+    height: 1px;
+    border: 0;
+    background-color: #DCE4F0;
+}
+
+/* danh sách dòng tóm tắt rút tiền */
+.summary_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    list-style: none;
+}
+
+.summary_list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.summary_list .label {
+    font-size: 14px;
+    color: #56657F;
+}
+
+.summary_list .total {
+    padding-top: 12px;
+    border-top: 1px solid #DCE4F0;
+    font-weight: 700;
+}
+
+/* nhãn trạng thái, mệnh giá rút nhanh và ô nhập liệu */
+.badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background-color: #EAF1FE;
+    color: #1557D6;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.chip_group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip_btn {
+    padding: 7px 14px;
+    border: 1px solid #DCE4F0;
+    border-radius: 999px;
+    background-color: white;
+    color: #56657F;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chip_btn:hover {
+    border-color: #1557D6;
+    color: #1557D6;
+}
+
+.chip_btn.active {
+    border-color: #1557D6;
+    background-color: #1557D6;
+    color: white;
+}
+
+.field_label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.field_input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 12px;
+    background-color: white;
+    font-family: inherit;
+    font-size: 14px;
+    color: #0B1F44;
+}
+
+.amount_box {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 16px;
+    border: 1.5px solid #1557D6;
+    border-radius: 12px;
+    background-color: #F3F7FD;
+}
+
+.amount_box input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    outline: none;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0B1F44;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn_full {
+    width: 100%;
+}
+
+.btn_blue {
+    background-color: #1557D6;
+    color: white;
+}
+
+.btn_blue:hover {
+    background-color: #0F48B8;
+}
+
+@media only screen and (max-width: 959px) {
+    .wallet_grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .wallet_card,
+    .balance_banner {
+        padding: 18px;
+    }
+
+    .price_big {
+        font-size: 28px;
+    }
+}
