@@ -8,6 +8,8 @@ import com.fixgo.util.MailUtil;
 import com.fixgo.util.PasswordUtil;
 import jakarta.mail.MessagingException;
 
+import java.util.Locale;
+
 public class AuthService {
 
     private final AccountDAO accountDAO = new AccountDAO();
@@ -35,7 +37,7 @@ public class AuthService {
             return "Mật khẩu phải từ 6 ký tự và khớp với ô nhập lại.";
         }
 
-        String cleanEmail = email.trim().toLowerCase();
+        String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
         if (accountDAO.existsByEmail(cleanEmail)) {
             return "Email này đã được đăng ký. Vui lòng đăng nhập để tiếp tục.";
         }
@@ -53,7 +55,7 @@ public class AuthService {
         String cleanNationalId = (nationalId == null || nationalId.isBlank()) ? null : nationalId.trim();
         String cleanName = fullName.trim();
         String cleanPhone = phone.trim();
-        String cleanEmail = email.trim().toLowerCase();
+        String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
 
         Role accountRole;
         User user;
