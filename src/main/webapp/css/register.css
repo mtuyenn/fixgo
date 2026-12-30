@@ -1,27 +1,45 @@
 /* register.css: style riêng cho trang đăng ký (register.jsp)
-   dùng chung màu, chữ, logo và .button từ main.css */
+   bố cục 2 cột Desktop đồng bộ với Figma PC. Đăng nhập (login.css) */
 
 #register {
     max-width: 1440px;
     margin: 0 auto;
-    padding: 40px 80px;
+    padding: 40px 96px 40px 80px;
     overflow: hidden;
 }
 
 main {
     clear: both;
-    max-width: 460px;
-    margin: 24px auto 40px;
+    overflow: hidden;
+    padding-top: 28px;
+}
+
+/* cột trái: form đăng ký hoặc xác minh OTP */
+.register_form {
+    float: left;
+    width: 440px;
+    margin-left: 70px;
+    padding-top: 12px;
+}
+
+/* cột phải: ảnh minh họa Desktop giống trang đăng nhập */
+.register_photo {
+    float: right;
+    width: 50%;
+    max-width: 670px;
+    height: auto;
 }
 
 h1 {
-    font-size: 44px;
-    line-height: 54px;
+    font-size: 48px;
+    line-height: 58px;
     letter-spacing: -1.5px;
 }
 
 .intro {
     margin-top: 8px;
+    font-size: 18px;
+    line-height: 30px;
     color: #56657F;
 }
 
@@ -89,6 +107,16 @@ label {
     color: #0B1F44;
 }
 
+.icon_mail {
+    padding-left: 48px;
+    background: white url("../images/icons/mail.svg") no-repeat 14px center;
+}
+
+.icon_lock {
+    padding-left: 44px;
+    background: white url("../images/icons/lock.svg") no-repeat 13px center;
+}
+
 .text_input:focus {
     border-color: #1557D6;
 }
@@ -132,7 +160,7 @@ label {
 form .button {
     display: block;
     width: 100%;
-    margin-top: 8px;
+    margin-top: 12px;
 }
 
 .login_link {
@@ -146,14 +174,52 @@ form .button {
     color: #1557D6;
 }
 
+/* màn hình nhỏ hơn 1200px */
+@media only screen and (max-width: 1199px) {
+    #register {
+        padding: 40px;
+    }
+
+    .register_form {
+        margin-left: 0;
+    }
+
+    .register_photo {
+        width: 45%;
+        margin-top: 40px;
+    }
+}
+
+/* máy tính bảng và điện thoại: ẩn ảnh, form chiếm toàn bộ chiều ngang */
 @media only screen and (max-width: 959px) {
     #register {
+        max-width: 560px;
         padding: 20px;
     }
 
+    main {
+        padding-top: 32px;
+    }
+
+    .register_form {
+        float: none;
+        width: auto;
+        padding-top: 0;
+    }
+
+    .register_photo {
+        display: none;
+    }
+
     h1 {
-        font-size: 36px;
-        line-height: 44px;
+        font-size: 40px;
+        line-height: 48px;
+        letter-spacing: -1px;
+    }
+
+    .intro {
+        font-size: 16px;
+        line-height: 26px;
     }
 
     .two_cols {

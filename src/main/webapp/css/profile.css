@@ -1,19 +1,153 @@
 /* profile.css: style riêng cho trang hồ sơ (profile.jsp)
-   header, footer, logo và .button đã có sẵn trong main.css */
+   đầu trang thợ, màu sắc và bo góc đồng bộ với thiết kế Figma Desktop */
 
 body {
     background-color: #F3F7FD;
 }
 
-header {
+.header_bar {
     background-color: white;
     border-bottom: 1px solid #DCE4F0;
 }
 
-main {
-    max-width: 860px;
+#menu a.active_link {
+    color: #1557D6;
+}
+
+/* đầu trang kỹ thuật viên cao 80px chuẩn Figma */
+header.tech_header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1440px;
+    min-height: 80px;
     margin: 0 auto;
-    padding: 32px 20px 64px;
+    padding: 12px 40px;
+    overflow: visible;
+}
+
+.header_left {
+    display: flex;
+    align-items: center;
+    gap: 56px;
+}
+
+.tech_header .logo {
+    float: none;
+    margin: 0;
+}
+
+.tech_nav {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+}
+
+.tech_nav a {
+    font-weight: 600;
+    color: #0B1F44;
+}
+
+.tech_nav a:hover,
+.tech_nav a.active {
+    color: #1557D6;
+}
+
+.nav_locked {
+    font-weight: 600;
+    color: #98A2B3;
+    cursor: not-allowed;
+}
+
+.header_right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.ready_form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+}
+
+.switch_btn {
+    position: relative;
+    width: 52px;
+    height: 32px;
+    padding: 4px;
+    border: none;
+    border-radius: 16px;
+    background-color: #DCE4F0;
+    cursor: pointer;
+}
+
+.switch_btn.on {
+    background-color: #1557D6;
+}
+
+.switch_btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.switch_btn .knob {
+    display: block;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: white;
+    transition: transform 0.15s ease;
+}
+
+.switch_btn.on .knob {
+    transform: translateX(20px);
+}
+
+.wallet_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 18px;
+    border-radius: 24px;
+    background-color: #EAF1FE;
+    font-weight: 600;
+    color: #0B1F44;
+}
+
+.wallet_pill:hover {
+    background-color: #D8E5FD;
+}
+
+.tech_avatar {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background-color: #0B1F44;
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+}
+
+.logout_link {
+    font-size: 14px;
+    font-weight: 600;
+    color: #56657F;
+}
+
+.logout_link:hover {
+    color: #1557D6;
+}
+
+main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 36px 20px 64px;
 }
 
 /* hộp thông báo */
@@ -57,18 +191,9 @@ main {
     color: #1557D6;
 }
 
-.nav_locked {
-    float: left;
-    margin-right: 36px;
-    line-height: 48px;
-    font-weight: 600;
-    color: #98A2B3;
-    cursor: not-allowed;
-}
-
 .button:disabled {
-    background-color: #D0D5DD;
-    color: #667085;
+    background-color: #DCE4F0;
+    color: #56657F;
     cursor: not-allowed;
 }
 
@@ -80,9 +205,8 @@ main {
     flex-wrap: wrap;
     gap: 16px;
     margin-bottom: 20px;
-    padding: 20px 24px;
-    border: 1px solid #DCE4F0;
-    border-radius: 16px;
+    padding: 24px 28px;
+    border-radius: 24px;
     background-color: white;
 }
 
@@ -145,9 +269,9 @@ main {
 }
 
 .tabs a {
-    padding: 10px 18px;
+    padding: 10px 20px;
     border: 1px solid #DCE4F0;
-    border-radius: 12px;
+    border-radius: 20px;
     background-color: white;
     font-weight: 600;
     color: #56657F;
@@ -161,14 +285,13 @@ main {
 
 /* khung nội dung của tab đang mở */
 section.card {
-    padding: 24px;
-    border: 1px solid #DCE4F0;
-    border-radius: 16px;
+    padding: 28px 32px;
+    border-radius: 24px;
     background-color: white;
 }
 
 .card h2 {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
     font-size: 22px;
     line-height: 30px;
     letter-spacing: normal;
@@ -196,9 +319,9 @@ select {
     display: block;
     width: 100%;
     margin-bottom: 16px;
-    padding: 12px 14px;
+    padding: 14px 16px;
     border: 1.5px solid #DCE4F0;
-    border-radius: 12px;
+    border-radius: 14px;
     font-family: "Be Vietnam Pro", Arial, sans-serif;
     font-size: 16px;
     color: #0B1F44;
@@ -234,10 +357,10 @@ input:disabled {
 
 #map {
     width: 100%;
-    height: 300px;
+    height: 320px;
     margin-bottom: 8px;
     border: 1.5px solid #DCE4F0;
-    border-radius: 14px;
+    border-radius: 16px;
 }
 
 .hint {
@@ -271,7 +394,27 @@ th {
     cursor: pointer;
 }
 
+@media only screen and (max-width: 1100px) {
+    header.tech_header {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px 20px;
+    }
+
+    .header_left {
+        gap: 24px;
+    }
+
+    .tech_nav {
+        gap: 18px;
+    }
+}
+
 @media only screen and (max-width: 959px) {
+    section.card {
+        padding: 22px;
+    }
+
     .two_cols {
         flex-direction: column;
         gap: 0;
