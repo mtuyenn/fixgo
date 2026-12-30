@@ -1,7 +1,7 @@
 package com.fixgo.model;
 
 import com.fixgo.model.entity.billing.Invoice;
-import com.fixgo.model.entity.billing.OnlinePayment;
+import com.fixgo.model.entity.billing.Payment;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
@@ -11,6 +11,7 @@ import com.fixgo.model.entity.order.*;
 import com.fixgo.model.enumeration.ApprovalStatus;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
+import com.fixgo.model.enumeration.PaymentMethod;
 import com.fixgo.model.enumeration.QuotationStatus;
 import com.fixgo.model.enumeration.Role;
 import org.hibernate.Session;
@@ -37,7 +38,7 @@ class EntityPersistenceTest {
                 QualificationProfile.class, ServiceCategory.class, Service.class,
                 ServiceOrder.class, ServiceOrderDetail.class, ServiceOrderProcessing.class,
                 Quotation.class, Material.class, Review.class,
-                Invoice.class, OnlinePayment.class, Wallet.class
+                Invoice.class, Payment.class, Wallet.class
         };
         for (Class<?> entity : entities) {
             configuration.addAnnotatedClass(entity);
@@ -69,7 +70,7 @@ class EntityPersistenceTest {
     }
 
     @Test
-    void testSaveOrderAndOnlinePayment() {
+    void testSaveOrderAndPayment() {
         ServiceOrder order = persistOrder();
         order.getProcessing().setProcessingStatus(OrderProcessingStatus.COMPLETED);
         Quotation quotation = order.getProcessing().getQuotation();
@@ -77,8 +78,9 @@ class EntityPersistenceTest {
 
         Invoice invoice = new Invoice(order, new BigDecimal("200000"),
                 quotation.calculateTotalMaterialCost());
-        OnlinePayment payment = new OnlinePayment("TX-1", invoice.getTotalAmount(), LocalDateTime.now());
-        invoice.setOnlinePayment(payment);
+        Payment payment = new Payment("TX-1", invoice.getTotalAmount(),
+                PaymentMethod.VNPAY, LocalDateTime.now());
+        invoice.setPayment(payment);
         session.persist(invoice);
 
         Review review = new Review(order, 5, "Rat tot");
@@ -98,7 +100,8 @@ class EntityPersistenceTest {
 
         Invoice savedInvoice = session.find(Invoice.class, invoiceId);
         assertEquals(0, new BigDecimal("300000").compareTo(savedInvoice.getTotalAmount()));
-        assertEquals("TX-1", savedInvoice.getOnlinePayment().getTransactionId());
+        assertEquals("TX-1", savedInvoice.getPayment().getTransactionId());
+        assertEquals(PaymentMethod.VNPAY, savedInvoice.getPayment().getPaymentMethod());
         assertEquals(orderId, session.find(Review.class, review.getReviewId()).getServiceOrder().getServiceOrderId());
         assertEquals("Quan 1", savedOrder.getServiceLocation().getAddress());
         assertEquals(10.77, savedOrder.getServiceLocation().getLatitude());

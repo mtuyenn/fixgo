@@ -2,7 +2,7 @@ package com.fixgo.model;
 
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.billing.Invoice;
-import com.fixgo.model.entity.billing.OnlinePayment;
+import com.fixgo.model.entity.billing.Payment;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
 import com.fixgo.model.entity.common.Location;
@@ -167,7 +167,7 @@ class ModelBusinessLogicTest {
     void testInvoiceTotalAndInvalidCosts() {
         Invoice invoice = new Invoice(createOrder(), new BigDecimal("200000"), new BigDecimal("85000"));
         assertEquals(0, new BigDecimal("285000").compareTo(invoice.getTotalAmount()));
-        assertNull(invoice.getOnlinePayment());
+        assertNull(invoice.getPayment());
 
         invoice.updateCosts(new BigDecimal("300000"), BigDecimal.ZERO);
         assertEquals(0, new BigDecimal("300000").compareTo(invoice.getTotalAmount()));
@@ -192,11 +192,17 @@ class ModelBusinessLogicTest {
     }
 
     @Test
-    void testOnlinePaymentAndRequiredArguments() {
+    void testPaymentAndRequiredArguments() {
+        Payment payment = new Payment("TX-1", new BigDecimal("100"),
+                PaymentMethod.VNPAY, LocalDateTime.now());
+        assertEquals(PaymentMethod.VNPAY, payment.getPaymentMethod());
+
         assertThrows(IllegalArgumentException.class,
-                () -> new OnlinePayment("TX-1", BigDecimal.ZERO, LocalDateTime.now()));
+                () -> new Payment("TX-1", BigDecimal.ZERO, PaymentMethod.VNPAY, LocalDateTime.now()));
         assertThrows(IllegalArgumentException.class,
-                () -> new OnlinePayment(" ", new BigDecimal("100"), LocalDateTime.now()));
+                () -> new Payment(" ", new BigDecimal("100"), PaymentMethod.COD, LocalDateTime.now()));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Payment("TX-1", new BigDecimal("100"), null, LocalDateTime.now()));
 
         Customer customer = new Customer("001", "Khach", "0901");
         Account account = new Account("khach@fixgo.vn", "hash", Role.CUSTOMER, customer);
