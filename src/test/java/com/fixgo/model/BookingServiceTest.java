@@ -3,62 +3,24 @@ package com.fixgo.model;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
 import com.fixgo.model.entity.common.Location;
-import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.identity.Customer;
-import com.fixgo.model.enumeration.AccountStatus;
-import com.fixgo.model.enumeration.Role;
+import com.fixgo.model.entity.order.ServiceOrder;
+import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.service.BookingService;
-import com.fixgo.service.BookingService.BookingForms;
+import com.fixgo.service.BookingService.BookingForm;
 import com.fixgo.service.BookingService.BookingRequest;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.Persistence;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Kiểm thử gửi lại form đặt đơn khi bước tạo hàng chờ điều phối lỗi.
-class BookingServiceTest {
-    private static EntityManagerFactory testEmf;
+class BookingServiceTest extends DatabaseTest {
 
-    @BeforeAll
-    static void initH2() throws Exception {
-        Map<String, Object> props = new HashMap<>();
-        props.put("jakarta.persistence.jdbc.driver", "org.h2.Driver");
-        props.put("jakarta.persistence.jdbc.url",
-                "jdbc:h2:mem:fixgo_booking_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000");
-        props.put("jakarta.persistence.jdbc.user", "sa");
-        props.put("jakarta.persistence.jdbc.password", "");
-        props.put("hibernate.hbm2ddl.auto", "create-drop");
-        props.put("hibernate.show_sql", "false");
-        testEmf = Persistence.createEntityManagerFactory("fixgoPU", props);
-
-        Field emfField = JpaUtil.class.getDeclaredField("emf");
-        emfField.setAccessible(true);
-        emfField.set(null, testEmf);
-    }
-
-    @AfterAll
-    static void closeH2() throws Exception {
-        Field emfField = JpaUtil.class.getDeclaredField("emf");
-        emfField.setAccessible(true);
-        emfField.set(null, null);
-        if (testEmf != null && testEmf.isOpen()) {
-            testEmf.close();
-        }
-    }
-
-    private record Seed(Long accountId, Long serviceId) {
+    private record Seed(Long customerId, Long serviceId) {
     }
 
     private Seed seedCustomerAndService() {
@@ -74,10 +36,6 @@ class BookingServiceTest {
             customer.getAddresses().add(new Location("123 Le Loi", 10.77, 106.70));
             em.persist(customer);
 
-            Account account = new Account("booking-retry@fixgo.test", "hashed-pw", Role.CUSTOMER, customer);
-            account.setStatus(AccountStatus.ACTIVE);
-            em.persist(account);
-
             ServiceCategory category = new ServiceCategory("Dien dan dung", "Sua chua dien");
             em.persist(category);
 
@@ -85,7 +43,7 @@ class BookingServiceTest {
             em.persist(service);
 
             tx.commit();
-            return new Seed(account.getAccountId(), service.getServiceId());
+            return new Seed(customer.getUserId(), service.getServiceId());
         } finally {
             if (tx.isActive()) {
                 tx.rollback();
@@ -95,21 +53,11 @@ class BookingServiceTest {
     }
 
     @Test
-    void resubmitAfterDispatchFailureReusesSavedOrderAndRetriesQueueOnly() {
+    void resubmitKeepsOnePendingOrderForListener() {
         Seed seed = seedCustomerAndService();
-        AtomicInteger queueAttempts = new AtomicInteger(0);
-
-        BookingService service = new BookingService(order -> {
-            assertNotNull(order.getServiceOrderId());
-            assertFalse(order.getServiceDetails().isEmpty());
-            assertNotNull(order.getServiceDetails().get(0).getService().getServiceCategory().getCategoryId());
-            if (queueAttempts.incrementAndGet() == 1) {
-                throw new IllegalStateException("Loi dieu phoi gia lap lan dau");
-            }
-        });
-
-        BookingForms forms = new BookingForms();
-        String token = forms.open(seed.accountId(), seed.serviceId());
+        BookingService service = new BookingService();
+        BookingForm form = new BookingForm(seed.customerId(), seed.serviceId());
+        String token = form.getToken();
         BookingRequest request = new BookingRequest(
                 new String[]{String.valueOf(seed.serviceId())},
                 new String[]{"1"},
@@ -123,25 +71,26 @@ class BookingServiceTest {
                 null
         );
 
-        // Lần 1: lưu đơn thành công, nhưng bước tạo hàng chờ điều phối báo lỗi.
-        assertThrows(IllegalStateException.class,
-                () -> service.submit(seed.accountId(), forms, token, request));
-        assertEquals(1, queueAttempts.get());
+        // Khách khác không được gửi lại form của chủ đơn.
+        assertThrows(BookingService.ExpiredForm.class,
+                () -> service.submit(seed.customerId() + 1, form, token, request));
 
-        // Lần 2: gửi lại cùng form -> dùng đúng mã đơn đã lưu và thử lại điều phối thành công.
-        long orderId = service.submit(seed.accountId(), forms, token, request);
-        assertEquals(2, queueAttempts.get());
-
-        // Lần 3: gửi lại thêm lần nữa -> trả về cùng mã đơn, không tạo hàng chờ lại.
-        long repeatedOrderId = service.submit(seed.accountId(), forms, token, request);
-        assertEquals(orderId, repeatedOrderId);
-        assertEquals(2, queueAttempts.get());
-
-        // Xác nhận chỉ có đúng 1 đơn trong CSDL.
+        long orderId = service.submit(seed.customerId(), form, token, request);
+        assertEquals(orderId, service.submit(seed.customerId(), form, token, request));
         try (EntityManager em = JpaUtil.getEntityManager()) {
+            ServiceOrder order = em.find(ServiceOrder.class, orderId);
+            assertEquals(OrderProcessingStatus.PENDING_ACCEPTANCE, order.getProcessing().getProcessingStatus());
+            assertEquals(order.getBookingTime().plusMinutes(10), order.getProcessing().getAcceptanceDeadline());
+            assertEquals(seed.serviceId(), order.getServiceDetails().getFirst().getService().getServiceId());
             Long orderCount = em.createQuery("SELECT COUNT(o) FROM ServiceOrder o", Long.class)
                     .getSingleResult();
             assertEquals(1L, orderCount);
         }
+
+        // Khi mở lại cùng dịch vụ, session thay form cũ bằng form mới.
+        BookingForm latest = new BookingForm(seed.customerId(), seed.serviceId());
+        assertThrows(BookingService.ExpiredForm.class,
+                () -> service.submit(seed.customerId(), latest, token, request));
+        assertNotEquals(orderId, service.submit(seed.customerId(), latest, latest.getToken(), request));
     }
 }

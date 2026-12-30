@@ -38,7 +38,7 @@
     </nav>
 
     <%-- hai nút này chỉ hiện trên điện thoại --%>
-    <button type="button" id="menu_button" aria-label="Mở menu">
+    <button type="button" id="menu_button" aria-label="Mở menu" aria-controls="menu" aria-expanded="false">
         <img class="icon_open" src="<c:url value='/images/icons/menu.svg'/>" alt="">
         <img class="icon_close" src="<c:url value='/images/icons/close.svg'/>" alt="">
     </button>

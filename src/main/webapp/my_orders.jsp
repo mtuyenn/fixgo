@@ -18,54 +18,14 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
     <link rel="stylesheet" href="<c:url value='/css/quotation.css'/>">
+    <link rel="stylesheet" href="<c:url value='/css/technician-header.css'/>">
     <link rel="stylesheet" href="<c:url value='/css/my_orders.css'/>">
 </head>
 <body>
 
 <%-- đầu trang thợ cao 80px chuẩn Figma Desktop --%>
 <div class="header_bar">
-    <header class="tech_header">
-        <div class="header_left">
-            <a class="logo" href="<c:url value='/'/>">
-                <img src="<c:url value='/images/icons/logo.svg'/>" alt="">
-                HomeFix
-            </a>
-            <nav class="tech_nav">
-                <a href="<c:url value='/technician/orders'/>">Nhận đơn</a>
-                <a class="active" href="<c:url value='/technician/my-orders'/>">Đơn của tôi</a>
-                <a href="<c:url value='/technician/wallet'/>">Ví</a>
-                <a href="<c:url value='/profile'/>">Hồ sơ</a>
-            </nav>
-        </div>
-
-        <div class="header_right">
-            <form class="ready_form" action="<c:url value='/profile'/>" method="post">
-                <input type="hidden" name="action" value="availability">
-                <input type="hidden" name="returnTo" value="my-orders">
-                <c:if test="${not empty order}">
-                    <input type="hidden" name="orderId" value="${order.serviceOrderId}">
-                </c:if>
-                <span>${technicianReady ? 'Đang sẵn sàng' : 'Đang nghỉ'}</span>
-                <button type="submit"
-                        class="switch_btn ${technicianReady ? 'on' : ''}"
-                        title="Bật hoặc tắt trạng thái sẵn sàng"
-                        ${not technicianReady and not canToggleReady ? 'disabled' : ''}>
-                    <span class="knob"></span>
-                </button>
-            </form>
-
-            <a class="wallet_pill" href="<c:url value='/technician/wallet'/>">
-                <img src="<c:url value='/images/icons/wallet.svg'/>" alt="">
-                <span><fmt:formatNumber value="${walletBalance}" maxFractionDigits="0"/> đ</span>
-            </a>
-
-            <a class="tech_avatar" href="<c:url value='/profile'/>" title="Hồ sơ cá nhân">
-                <c:out value="${techInitial}"/>
-            </a>
-
-            <a class="logout_link" href="<c:url value='/logout'/>">Đăng xuất</a>
-        </div>
-    </header>
+    <jsp:include page="/includes/technician-header.jsp"/>
 </div>
 
 <%-- thanh chọn nhanh khi thợ có từ 2 đơn trở lên --%>
@@ -98,12 +58,7 @@
     <%-- chưa nhận đơn nào --%>
     <c:when test="${empty orders || empty order}">
         <main class="workspace">
-            <c:if test="${not empty message}">
-                <p class="notice"><c:out value="${message}"/></p>
-            </c:if>
-            <c:if test="${not empty error}">
-                <p class="error"><c:out value="${error}"/></p>
-            </c:if>
+            <%@ include file="/WEB-INF/views/messages.jspf" %>
 
             <section class="empty_card">
                 <h2>Bạn chưa nhận đơn dịch vụ nào</h2>
@@ -131,34 +86,14 @@
 
                     <c:if test="${not empty message || not empty error}">
                         <div class="toast_wrap">
-                            <c:if test="${not empty message}">
-                                <p class="notice"><c:out value="${message}"/></p>
-                            </c:if>
-                            <c:if test="${not empty error}">
-                                <p class="error"><c:out value="${error}"/></p>
-                            </c:if>
+                            <%@ include file="/WEB-INF/views/messages.jspf" %>
                         </div>
                     </c:if>
 
                     <div class="floating_card">
-                        <%-- thanh tiến độ 4 vạch: Nhận | Đi | Báo giá | Sửa --%>
                         <div class="step_bars">
-                            <div class="step_col done ${status == 'ACCEPTED' ? 'current' : ''}">
-                                <span class="bar"></span>
-                                <small>Nhận</small>
-                            </div>
-                            <div class="step_col ${status == 'ON_THE_WAY' ? 'done current' : ''}">
-                                <span class="bar"></span>
-                                <small>Đi</small>
-                            </div>
-                            <div class="step_col">
-                                <span class="bar"></span>
-                                <small>Báo giá</small>
-                            </div>
-                            <div class="step_col">
-                                <span class="bar"></span>
-                                <small>Sửa</small>
-                            </div>
+                            <c:set var="currentStep" value="${status == 'ACCEPTED' ? 1 : 2}"/>
+                            <%@ include file="/WEB-INF/views/order-steps.jspf" %>
                         </div>
 
                         <c:choose>
@@ -166,30 +101,12 @@
                             <c:when test="${status == 'ACCEPTED'}">
                                 <div class="card_heading">
                                     <h2>Bạn đã nhận đơn</h2>
-                                    <p>
-                                        <c:choose>
-                                            <c:when test="${not empty startDeadlineText}">
-                                                Đi trước ${startDeadlineText}, quá giờ đơn tự hủy.
-                                            </c:when>
-                                            <c:otherwise>
-                                                Hãy xuất phát đúng giờ hẹn để tránh đơn tự hủy.
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </p>
+                                    <p>Đi trước ${startDeadlineText}, quá giờ đơn tự hủy.</p>
                                 </div>
 
                                 <hr class="divider">
 
-                                <div class="customer_row">
-                                    <div class="avatar_circle"><c:out value="${customerInitial}"/></div>
-                                    <div class="customer_info">
-                                        <b><c:out value="${order.customer.fullName}"/></b>
-                                        <small>Khách hàng</small>
-                                    </div>
-                                    <a class="call_btn" href="tel:${order.customer.phoneNumber}" title="Gọi khách hàng">
-                                        <img src="<c:url value='/images/icons/phone.svg'/>" alt="Gọi">
-                                    </a>
-                                </div>
+                                <%@ include file="/WEB-INF/views/order-customer.jspf" %>
 
                                 <div class="meta_row">
                                     <img src="<c:url value='/images/icons/pin.svg'/>" alt="">
@@ -198,7 +115,7 @@
                                         <small>
                                             <c:choose>
                                                 <c:when test="${not empty distanceText}">
-                                                    Cách ${usingLiveGps ? 'vị trí' : 'cơ sở'} của bạn ${distanceText}
+                                                    Cách ${usingReadyGps ? 'vị trí' : 'cơ sở'} của bạn ${distanceText}
                                                 </c:when>
                                                 <c:otherwise>Địa chỉ sửa chữa tại nhà</c:otherwise>
                                             </c:choose>
@@ -237,16 +154,7 @@
 
                                 <hr class="divider">
 
-                                <div class="customer_row">
-                                    <div class="avatar_circle"><c:out value="${customerInitial}"/></div>
-                                    <div class="customer_info">
-                                        <b><c:out value="${order.customer.fullName}"/></b>
-                                        <small>Khách hàng</small>
-                                    </div>
-                                    <a class="call_btn" href="tel:${order.customer.phoneNumber}" title="Gọi khách hàng">
-                                        <img src="<c:url value='/images/icons/phone.svg'/>" alt="Gọi">
-                                    </a>
-                                </div>
+                                <%@ include file="/WEB-INF/views/order-customer.jspf" %>
 
                                 <%-- bấm Đã tới nơi mở phần ghép parts/quotation_form.jsp của TV 1 ngay trong trang --%>
                                 <c:url var="arriveUrl" value="/technician/my-orders">
@@ -273,12 +181,7 @@
             <c:when test="${status == 'COMPLETED'}">
                 <c:if test="${not empty message || not empty error}">
                     <div class="flash_bar">
-                        <c:if test="${not empty message}">
-                            <p class="notice"><c:out value="${message}"/></p>
-                        </c:if>
-                        <c:if test="${not empty error}">
-                            <p class="error"><c:out value="${error}"/></p>
-                        </c:if>
+                        <%@ include file="/WEB-INF/views/messages.jspf" %>
                     </div>
                 </c:if>
 
@@ -290,11 +193,14 @@
                             </div>
                             <p class="hero_label">Bạn nhận được</p>
                             <h1 class="hero_amount">
-                                <fmt:formatNumber value="${netEarning}" maxFractionDigits="0"/> đ
+                                <fmt:formatNumber value="${totalAmount}" maxFractionDigits="0"/> đ
                             </h1>
                             <p class="hero_note">
                                 <c:choose>
-                                    <c:when test="${not empty invoice && not empty invoice.onlinePayment}">
+                                    <c:when test="${invoice.payment.paymentMethod == 'COD'}">
+                                        Bạn đã thu tiền mặt từ khách.
+                                    </c:when>
+                                    <c:when test="${not empty invoice.payment}">
                                         Khách đã thanh toán xong qua VNPay.
                                     </c:when>
                                     <c:otherwise>
@@ -314,8 +220,8 @@
                                 <b><fmt:formatNumber value="${materialCost}" maxFractionDigits="0"/> đ</b>
                             </div>
                             <div class="price_row">
-                                <span>Hoa hồng 15% tiền công</span>
-                                <b>-<fmt:formatNumber value="${commissionFee}" maxFractionDigits="0"/> đ</b>
+                                <span>Hoa hồng</span>
+                                <b>0 đ</b>
                             </div>
 
                             <hr class="divider">
@@ -323,7 +229,7 @@
                             <div class="total_row">
                                 <b>Bạn nhận</b>
                                 <span class="big_total">
-                                    <fmt:formatNumber value="${netEarning}" maxFractionDigits="0"/> đ
+                                    <fmt:formatNumber value="${totalAmount}" maxFractionDigits="0"/> đ
                                 </span>
                             </div>
 
@@ -338,12 +244,7 @@
             <%-- đơn bị hủy hoặc khách từ chối báo giá --%>
             <c:when test="${status == 'CANCELLED'}">
                 <main class="workspace">
-                    <c:if test="${not empty message}">
-                        <p class="notice"><c:out value="${message}"/></p>
-                    </c:if>
-                    <c:if test="${not empty error}">
-                        <p class="error"><c:out value="${error}"/></p>
-                    </c:if>
+                    <%@ include file="/WEB-INF/views/messages.jspf" %>
 
                     <section class="result_card">
                         <h2>
@@ -385,12 +286,7 @@
                  nhúng trực tiếp parts/quotation_form.jsp của TV 1 --%>
             <c:otherwise>
                 <main class="workspace">
-                    <c:if test="${not empty message}">
-                        <p class="notice"><c:out value="${message}"/></p>
-                    </c:if>
-                    <c:if test="${not empty error}">
-                        <p class="error"><c:out value="${error}"/></p>
-                    </c:if>
+                    <%@ include file="/WEB-INF/views/messages.jspf" %>
 
                     <c:choose>
                         <%-- bước khảo sát & lập báo giá (ON_THE_WAY): parts/quotation_form.jsp tự vẽ đủ 2 cột --%>
@@ -413,24 +309,9 @@
                                         <small><c:out value="${serviceSummary}"/></small>
                                     </div>
 
-                                    <%-- thanh tiến độ 4 vạch: Nhận | Đi | Báo giá | Sửa --%>
                                     <div class="step_bars wide_bars">
-                                        <div class="step_col done">
-                                            <span class="bar"></span>
-                                            <small>Nhận</small>
-                                        </div>
-                                        <div class="step_col done">
-                                            <span class="bar"></span>
-                                            <small>Đi</small>
-                                        </div>
-                                        <div class="step_col done ${not isApproved ? 'current' : ''}">
-                                            <span class="bar"></span>
-                                            <small>Báo giá</small>
-                                        </div>
-                                        <div class="step_col ${isApproved ? 'done current' : ''}">
-                                            <span class="bar"></span>
-                                            <small>Sửa</small>
-                                        </div>
+                                        <c:set var="currentStep" value="${isApproved ? 4 : 3}"/>
+                                        <%@ include file="/WEB-INF/views/order-steps.jspf" %>
                                     </div>
 
                                     <c:choose>
@@ -463,16 +344,7 @@
                                 </section>
 
                                 <aside class="summary_card">
-                                    <div class="customer_row">
-                                        <div class="avatar_circle"><c:out value="${customerInitial}"/></div>
-                                        <div class="customer_info">
-                                            <b><c:out value="${order.customer.fullName}"/></b>
-                                            <small>Khách hàng</small>
-                                        </div>
-                                        <a class="call_btn" href="tel:${order.customer.phoneNumber}" title="Gọi khách hàng">
-                                            <img src="<c:url value='/images/icons/phone.svg'/>" alt="Gọi">
-                                        </a>
-                                    </div>
+                                    <%@ include file="/WEB-INF/views/order-customer.jspf" %>
 
                                     <div class="meta_row">
                                         <img src="<c:url value='/images/icons/pin.svg'/>" alt="">
@@ -480,7 +352,7 @@
                                             <b><c:out value="${order.serviceLocation.address}"/></b>
                                             <small>
                                                 <c:if test="${not empty distanceText}">
-                                                    Cách ${usingLiveGps ? 'vị trí' : 'cơ sở'} của bạn ${distanceText} &bull;
+                                                    Cách ${usingReadyGps ? 'vị trí' : 'cơ sở'} của bạn ${distanceText} &bull;
                                                 </c:if>
                                                 <a class="map_link"
                                                    target="_blank"

@@ -259,6 +259,7 @@ footer {
 }
 
 .footer_inner {
+    display: flow-root;
     max-width: 1440px;
     margin: 0 auto;
     padding: 64px 40px 32px;
@@ -302,41 +303,6 @@ footer {
 
 .footer_links a:hover {
     color: #1557D6;
-}
-
-.social {
-    clear: both;
-    padding-top: 56px;
-    font-size: 14px;
-}
-
-.social div {
-    overflow: hidden;
-    padding-top: 24px;
-    border-top: 1px solid #DCE4F0;
-}
-
-.social b {
-    float: left;
-    margin-right: 20px;
-    line-height: 44px;
-}
-
-.social a {
-    float: left;
-    margin-right: 12px;
-    padding: 12px;
-    border-radius: 12px;
-    background-color: #0B1F44;
-}
-
-.social a:hover {
-    background-color: #1557D6;
-}
-
-.social img {
-    width: 20px;
-    height: 20px;
 }
 
 /* màn hình nhỏ hơn 1200px */
@@ -511,20 +477,5 @@ footer {
         width: 50%;
         margin: 0;
         padding-bottom: 12px;
-    }
-
-    .social {
-        padding-top: 12px;
-    }
-
-    .social div {
-        padding-top: 20px;
-    }
-
-    .social b {
-        float: none;
-        display: block;
-        margin-bottom: 12px;
-        line-height: 26px;
     }
 }

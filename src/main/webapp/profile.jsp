@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
+    <link rel="stylesheet" href="<c:url value='/css/technician-header.css'/>">
     <link rel="stylesheet" href="<c:url value='/css/profile.css'/>">
 </head>
 <body>
@@ -24,44 +25,7 @@
     <c:choose>
         <%-- đầu trang kỹ thuật viên theo Figma Desktop --%>
         <c:when test="${acc.role == 'TECHNICIAN'}">
-            <header class="tech_header">
-                <div class="header_left">
-                    <a class="logo" href="<c:url value='/'/>">
-                        <img src="<c:url value='/images/icons/logo.svg'/>" alt="">
-                        HomeFix
-                    </a>
-                    <nav class="tech_nav">
-                        <a href="<c:url value='/technician/orders'/>">Nhận đơn</a>
-                        <a href="<c:url value='/technician/my-orders'/>">Đơn của tôi</a>
-                        <a href="<c:url value='/technician/wallet'/>">Ví</a>
-                        <a class="active" href="<c:url value='/profile'/>">Hồ sơ</a>
-                    </nav>
-                </div>
-
-                <div class="header_right">
-                    <form class="ready_form" action="<c:url value='/profile'/>" method="post">
-                        <input type="hidden" name="action" value="availability">
-                        <span>${technicianReady ? 'Đang sẵn sàng' : 'Đang nghỉ'}</span>
-                        <button type="submit"
-                                class="switch_btn ${technicianReady ? 'on' : ''}"
-                                title="Bật hoặc tắt trạng thái sẵn sàng"
-                                ${not technicianReady and not canToggleReady ? 'disabled' : ''}>
-                            <span class="knob"></span>
-                        </button>
-                    </form>
-
-                    <a class="wallet_pill" href="<c:url value='/technician/wallet'/>">
-                        <img src="<c:url value='/images/icons/wallet.svg'/>" alt="">
-                        <span><fmt:formatNumber value="${walletBalance}" maxFractionDigits="0"/> đ</span>
-                    </a>
-
-                    <a class="tech_avatar" href="<c:url value='/profile'/>" title="Hồ sơ cá nhân">
-                        <c:out value="${techInitial}"/>
-                    </a>
-
-                    <a class="logout_link" href="<c:url value='/logout'/>">Đăng xuất</a>
-                </div>
-            </header>
+            <jsp:include page="/includes/technician-header.jsp"/>
         </c:when>
 
         <%-- đầu trang khách hàng --%>
@@ -95,12 +59,7 @@
         </div>
     </c:if>
 
-    <c:if test="${not empty message}">
-        <p class="notice"><c:out value="${message}"/></p>
-    </c:if>
-    <c:if test="${not empty error}">
-        <p class="error"><c:out value="${error}"/></p>
-    </c:if>
+    <%@ include file="/WEB-INF/views/messages.jspf" %>
 
     <%-- khung tên người dùng và nút bật/tắt sẵn sàng của thợ --%>
     <div class="summary">
@@ -123,10 +82,11 @@
                     </c:otherwise>
                 </c:choose>
 
-                <form action="<c:url value='/profile'/>" method="post">
+                <form action="<c:url value='/technician/orders'/>" method="post">
                     <input type="hidden" name="action" value="availability">
+                    <input type="hidden" name="returnTo" value="profile">
                     <button type="submit" class="button dark"
-                            ${not technicianReady and not canToggleReady ? 'disabled' : ''}>
+                            ${not technicianReady and not hasApprovedProfile ? 'disabled' : ''}>
                         ${technicianReady ? 'Tắt sẵn sàng' : 'Bật sẵn sàng'}
                     </button>
                 </form>

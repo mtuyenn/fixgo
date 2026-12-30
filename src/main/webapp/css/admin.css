@@ -41,7 +41,6 @@ b, h1, h2 {
     color: #0B1F44;
 }
 
-
 /* Thanh bên: logo và menu quản trị */
 
 aside {
@@ -55,14 +54,6 @@ aside {
     color: white;
 }
 
-aside strong {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 10px 50px;
-    font-size: 25px;
-}
-
 aside small {
     margin: 12px;
     color: #ACC2E7;
@@ -72,9 +63,10 @@ nav a {
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-top: 10px;
-    padding: 14px 16px;
-    border-radius: 9px;
+    min-height: 42px;
+    margin: 8px 2px 0;
+    padding: 10px 14px;
+    border-radius: 8px;
     color: white;
     font-weight: 600;
     text-decoration: none;
@@ -86,19 +78,8 @@ nav a:hover {
 
 /* Mục menu của trang đang mở */
 nav a[aria-current] {
-    background-color: #1557D6;
+    background-color: rgba(37, 99, 235, 0.96);
     color: white;
-}
-
-nav svg, button svg {
-    width: 21px;
-    height: 21px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-    vertical-align: middle;
 }
 
 aside footer {
@@ -107,11 +88,6 @@ aside footer {
     margin: 12px;
     color: #ACC2E7;
 }
-
-aside footer small {
-    margin: 0;
-}
-
 
 /* Thanh đầu trang */
 
@@ -143,7 +119,6 @@ i {
     font-style: normal;
     font-weight: 600;
 }
-
 
 /* Nội dung chính */
 
@@ -195,10 +170,9 @@ section > p {
     font-size: 14px;
 }
 
-
 /* Nút và các ô nhập */
 
-button, input, select, textarea {
+button, input, select {
     min-width: 0;
     padding: 10px 14px;
     border: 1px solid #DFE7F2;
@@ -209,7 +183,6 @@ button, input, select, textarea {
 }
 
 button {
-    padding: 10px 14px;
     border: none;
     background-color: #EAF1FF;
     color: #1557D6;
@@ -240,33 +213,18 @@ button:disabled {
     color: #BD3546;
 }
 
-.primary.danger {
-    background-color: #BD3546;
-    color: white;
-}
-
 .plain {
     background-color: #F5F8FD;
     color: #58708D;
-}
-
-.tab {
-    background-color: white;
-    color: #0B1F44;
 }
 
 .icon {
     padding: 8px;
 }
 
-button + button.icon {
-    margin-left: 6px;
-}
-
-input:focus, select:focus, textarea:focus {
+input:focus, select:focus {
     outline: 3px solid #8DB4FF;
 }
-
 
 /* Nhóm dịch vụ */
 
@@ -274,36 +232,23 @@ input:focus, select:focus, textarea:focus {
     padding: 4px 12px;
 }
 
-#groups button {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    margin-bottom: 7px;
-    padding: 15px;
-    text-align: left;
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-#groups button:not(.active) {
-    background-color: white;
-    color: #0B1F44;
-}
-
-/* Dùng cho link nhóm khi hiển thị dữ liệu bằng JSP */
 #groups .category-link {
-    display: block;
-    margin-bottom: 7px;
-    padding: 15px;
-    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 46px;
+    margin-bottom: 8px;
+    padding: 10px 14px;
+    border-radius: 6px;
     color: #0B1F44;
     font-weight: 600;
     text-decoration: none;
     overflow-wrap: anywhere;
 }
 
-#groups .category-link:hover {
+#groups .category-link:hover,
+#groups .category-link.selected {
     background-color: #EAF1FF;
     color: #1557D6;
 }
@@ -312,10 +257,9 @@ input:focus, select:focus, textarea:focus {
     font-size: 14px;
 }
 
-
 /* Tìm kiếm và bộ lọc */
 
-#query, #filters, #newGroup {
+#query, #newGroup {
     margin-left: auto;
 }
 
@@ -327,15 +271,8 @@ input:focus, select:focus, textarea:focus {
 #tools {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
 }
-
-#filters:not([hidden]) {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
 
 /* Bảng dịch vụ và bảng tài khoản */
 
@@ -387,7 +324,6 @@ td:last-child, th:last-child {
     text-align: right;
 }
 
-
 /* Nhãn trạng thái tài khoản */
 
 .tag {
@@ -404,17 +340,10 @@ td:last-child, th:last-child {
     color: #BD3546;
 }
 
-/* Thông tin tài khoản trong bảng */
-.row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-
 /* Hộp thoại thêm, sửa, xóa */
 
 dialog {
+    text-align: left;
     width: 94%;
     max-width: 680px;
     max-height: 92vh;
@@ -426,12 +355,6 @@ dialog {
 
 dialog::backdrop {
     background-color: rgba(11, 31, 68, 0.46);
-}
-
-dialog .bar {
-    margin: 0;
-    padding: 21px 30px;
-    border-bottom: 1px solid #DFE7F2;
 }
 
 dialog h2 {
@@ -460,12 +383,10 @@ dialog h2 {
     padding: 26px 30px;
 }
 
-/* Mặc định một ô chiếm cả hàng */
 .fields > * {
     grid-column: 1 / -1;
 }
 
-/* Ô có class half chỉ chiếm một nửa hàng */
 .fields .half {
     grid-column: auto;
 }
@@ -478,17 +399,10 @@ label {
     font-weight: 600;
 }
 
-label input, label textarea, label select {
+label input {
     width: 100%;
     font-size: 15px;
     font-weight: 400;
-}
-
-label span {
-    position: absolute;
-    right: 16px;
-    bottom: 12px;
-    color: #58708D;
 }
 
 input[type="number"] {
@@ -496,33 +410,6 @@ input[type="number"] {
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
-
-textarea {
-    resize: vertical;
-}
-
-/* Khung chứng chỉ trong hộp xem hồ sơ */
-.cert {
-    padding: 24px;
-    border: 1px solid #DBC693;
-    border-radius: 10px;
-    background-color: #FFFBef;
-    text-align: center;
-}
-
-
-/* Thông báo nhỏ ở góc màn hình */
-
-#toast:not(:empty) {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    padding: 14px 20px;
-    border-radius: 10px;
-    background-color: #0B1F44;
-    color: white;
-}
-
 
 /* Màn hình nhỏ hơn 1200px */
 
@@ -533,10 +420,6 @@ textarea {
 
     aside {
         width: 190px;
-    }
-
-    aside strong {
-        font-size: 21px;
     }
 
     main {
@@ -553,7 +436,6 @@ textarea {
     }
 }
 
-
 /* Máy tính bảng và điện thoại */
 
 @media only screen and (max-width: 900px) {
@@ -565,10 +447,6 @@ textarea {
         position: static;
         width: auto;
         padding: 10px;
-    }
-
-    aside strong {
-        margin: 0;
     }
 
     aside small, aside footer, header {
@@ -599,11 +477,7 @@ textarea {
         min-height: 0;
     }
 
-    #filters:not([hidden]) {
-        flex-wrap: wrap;
-    }
-
-    #query, #filters {
+    #query {
         margin-left: 0;
     }
 
@@ -612,37 +486,24 @@ textarea {
         padding: 18px;
     }
 
-    .actions, dialog .bar {
+    .actions {
         padding: 15px;
     }
 }
 
-/* Các thành phần quản trị theo thiết kế Figma */
 .admin-brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 0 10px 50px;
-    color: white;
-    font-size: 25px;
-    font-weight: 600;
+    margin: 2px 10px 36px;
+    color: #1557D6;
+    font-size: 20px;
+    font-weight: 700;
     text-decoration: none;
 }
 
 .admin-brand img, nav a img {
     flex-shrink: 0;
-}
-
-#groups .category-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-#groups .category-link.selected {
-    background-color: #EAF1FF;
-    color: #1557D6;
 }
 
 #groups .category-link span:last-child {
@@ -654,16 +515,19 @@ textarea {
     display: flex;
     align-items: center;
     gap: 8px;
-    width: 312px;
+    width: 212px;
+    height: 36px;
     max-width: 100%;
     margin-left: auto;
-    padding-left: 12px;
+    padding-left: 10px;
     border: 1px solid #DFE7F2;
-    border-radius: 9px;
+    border-radius: 6px;
 }
 
 .search-box input {
-    width: 100%;
+    height: 34px;
+    padding: 6px 8px 6px 0;
+    font-size: 13px;
     border: 0;
 }
 
@@ -688,10 +552,6 @@ textarea {
     align-items: center;
     justify-content: center;
     margin-left: 6px;
-}
-
-dialog {
-    text-align: left;
 }
 
 .dialog-heading {
@@ -859,9 +719,6 @@ dialog {
 }
 
 @media only screen and (max-width: 900px) {
-    .admin-brand {
-        margin: 0;
-    }
 
     .search-box {
         margin-left: 0;
@@ -872,7 +729,6 @@ dialog {
     }
 }
 
-/* Trang dịch vụ: bản thiết kế Figma mới */
 .admin-sidebar-services {
     background-image:
             linear-gradient(180deg, rgba(11, 31, 68, 0.94) 0%, rgba(11, 31, 68, 0.87) 28%, rgba(11, 31, 68, 0.64) 42%, rgba(13, 42, 79, 0.29) 58%, rgba(13, 42, 79, 0.22) 80%, rgba(11, 31, 68, 0.92) 100%),
@@ -880,13 +736,6 @@ dialog {
     background-repeat: no-repeat;
     background-size: 100% 100%, auto 100%;
     background-position: center, 16.5% center;
-}
-
-.admin-sidebar-services .admin-brand {
-    margin: 2px 10px 36px;
-    color: #1557D6;
-    font-size: 20px;
-    font-weight: 700;
 }
 
 .admin-brand-icon {
@@ -908,32 +757,10 @@ dialog {
     font-weight: 600;
 }
 
-.admin-sidebar-services nav a {
-    min-height: 42px;
-    margin: 8px 2px 0;
-    padding: 10px 14px;
-    border-radius: 8px;
-}
-
-.admin-sidebar-services nav a[aria-current] {
-    background-color: rgba(37, 99, 235, 0.96);
-}
-
 .admin-sidebar-services footer {
     color: #E3EDFB;
     font-size: 14px;
     font-weight: 600;
-}
-
-.admin-services-page .bar {
-    margin-bottom: 34px;
-}
-
-.admin-services-page #groups .category-link {
-    min-height: 46px;
-    margin-bottom: 8px;
-    padding: 10px 14px;
-    border-radius: 6px;
 }
 
 .admin-services-page #newGroup {
@@ -945,14 +772,6 @@ dialog {
     font-size: 13px;
 }
 
-.admin-services-page .service-toolbar {
-    gap: 8px;
-}
-
-.admin-services-page #tools {
-    gap: 6px;
-}
-
 .admin-services-page #tools .icon,
 .admin-services-page .service-actions .icon {
     width: 32px;
@@ -961,23 +780,6 @@ dialog {
     border: 1px solid #DFE7F2;
     border-radius: 6px;
     background-color: white;
-}
-
-.admin-services-page .service-actions .icon + .icon {
-    margin-left: 6px;
-}
-
-.admin-services-page .search-box {
-    width: 212px;
-    height: 36px;
-    padding-left: 10px;
-    border-radius: 6px;
-}
-
-.admin-services-page .search-box input {
-    height: 34px;
-    padding: 6px 8px 6px 0;
-    font-size: 13px;
 }
 
 .admin-services-page .add-service-button {
@@ -996,12 +798,6 @@ dialog {
     border: 0;
 }
 
-@media only screen and (max-width: 1199px) {
-    .admin-services-page .service-toolbar {
-        flex-wrap: wrap;
-    }
-}
-
 @media only screen and (max-width: 900px) {
     .admin-sidebar-services {
         background-size: 100% 100%, cover;
@@ -1016,7 +812,4 @@ dialog {
         display: none;
     }
 
-    .admin-services-page .search-box {
-        margin-left: 0;
-    }
 }

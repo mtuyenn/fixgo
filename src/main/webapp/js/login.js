@@ -1,14 +1,8 @@
 // bấm con mắt: hiện hoặc ẩn mật khẩu
-function showPassword() {
-    const passwordField = document.getElementById("password");
-    if (passwordField.getAttribute("type") === "password") {
-        passwordField.setAttribute("type", "text");
-    } else {
-        passwordField.setAttribute("type", "password");
-    }
-}
-
-window.onload = function() {
-    document.getElementById("show_password").onclick = showPassword;
-    document.getElementById("email").focus();
-};
+const passwordField = document.getElementById("password");
+const passwordButton = document.getElementById("show_password");
+passwordButton.addEventListener("click", function () {
+    const show = passwordField.type === "password";
+    passwordField.type = show ? "text" : "password";
+    passwordButton.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+});

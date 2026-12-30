@@ -13,46 +13,12 @@
 </c:if>
 
 <c:if test="${not empty invoice}">
-    <c:set var="isInvoicePaid" value="${paid or not empty invoice.payment}"/>
+    <c:set var="isInvoicePaid" value="${not empty invoice.payment}"/>
 
     <%-- trường hợp 1: hóa đơn đã thanh toán xong --%>
     <c:if test="${isInvoicePaid}">
         <div class="invoice_grid">
-            <section class="invoice_card">
-                <div class="card_head">
-                    <div>
-                        <h2>Hóa đơn #${invoice.invoiceId}</h2>
-                        <p class="sub_text">Đơn #${invoice.serviceOrder.serviceOrderId}</p>
-                    </div>
-                    <span class="badge badge_green">Đã thanh toán</span>
-                </div>
-
-                <ol class="steps">
-                    <li class="done">Đặt đơn</li>
-                    <li class="done">Báo giá</li>
-                    <li class="done">Sửa chữa</li>
-                    <li class="active">Hoàn tất</li>
-                </ol>
-
-                <div class="info_box">
-                    <ul class="summary_list">
-                        <li>
-                            <span class="label">Tiền công dịch vụ</span>
-                            <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li>
-                            <span class="label">Tiền vật tư</span>
-                            <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li class="total">
-                            <span>Tổng thanh toán</span>
-                            <b class="text_green">
-                                <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
-                            </b>
-                        </li>
-                    </ul>
-                </div>
-            </section>
+            <%@ include file="/WEB-INF/views/invoice-card.jspf" %>
 
             <aside class="invoice_card">
                 <h3>Thông tin giao dịch</h3>
@@ -60,21 +26,12 @@
                 <ul class="summary_list">
                     <li>
                         <span class="label">Phương thức</span>
-                        <c:choose>
-                            <c:when test="${not empty invoice.payment and invoice.payment.paymentMethod == 'COD'}">
-                                <b>Tiền mặt (COD)</b>
-                            </c:when>
-                            <c:otherwise>
-                                <b>VNPay</b>
-                            </c:otherwise>
-                        </c:choose>
+                        <b>${invoice.payment.paymentMethod == 'COD' ? 'Tiền mặt (COD)' : 'VNPay'}</b>
                     </li>
-                    <c:if test="${not empty invoice.payment}">
-                        <li>
-                            <span class="label">Mã giao dịch</span>
-                            <span><c:out value="${invoice.payment.transactionId}"/></span>
-                        </li>
-                    </c:if>
+                    <li>
+                        <span class="label">Mã giao dịch</span>
+                        <span><c:out value="${invoice.payment.transactionId}"/></span>
+                    </li>
                     <li>
                         <span class="label">Trạng thái</span>
                         <span class="text_green">Hoàn tất</span>
@@ -87,34 +44,7 @@
     <%-- trường hợp 2: khách đã chọn trả tiền mặt, chờ kỹ thuật viên bấm xác nhận đã thu --%>
     <c:if test="${not isInvoicePaid and codWaiting}">
         <div class="invoice_grid">
-            <section class="invoice_card">
-                <div class="card_head">
-                    <div>
-                        <h2>Hóa đơn #${invoice.invoiceId}</h2>
-                        <p class="sub_text">Đơn #${invoice.serviceOrder.serviceOrderId}</p>
-                    </div>
-                    <span class="badge badge_amber">Chờ xác nhận</span>
-                </div>
-
-                <div class="info_box">
-                    <ul class="summary_list">
-                        <li>
-                            <span class="label">Tiền công dịch vụ</span>
-                            <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li>
-                            <span class="label">Tiền vật tư</span>
-                            <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li class="total">
-                            <span>Tổng thanh toán</span>
-                            <b class="price">
-                                <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
-                            </b>
-                        </li>
-                    </ul>
-                </div>
-            </section>
+            <%@ include file="/WEB-INF/views/invoice-card.jspf" %>
 
             <aside class="invoice_card">
                 <h3>Thanh toán tiền mặt</h3>
@@ -149,38 +79,7 @@
         <form action="<c:url value='/payment'/>" method="post" class="invoice_grid">
             <input type="hidden" name="invoiceId" value="${invoice.invoiceId}">
 
-            <section class="invoice_card">
-                <div class="card_head">
-                    <div>
-                        <h2>Hóa đơn #${invoice.invoiceId}</h2>
-                        <p class="sub_text">Đơn #${invoice.serviceOrder.serviceOrderId}</p>
-                    </div>
-                    <span class="badge badge_amber">Chờ thanh toán</span>
-                </div>
-
-                <hr class="divider">
-
-                <div class="info_box">
-                    <b>Chi tiết chi phí</b>
-
-                    <ul class="summary_list">
-                        <li>
-                            <span class="label">Tiền công dịch vụ</span>
-                            <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li>
-                            <span class="label">Tiền vật tư</span>
-                            <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li class="total">
-                            <span>Tổng thanh toán</span>
-                            <b class="price">
-                                <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
-                            </b>
-                        </li>
-                    </ul>
-                </div>
-            </section>
+            <%@ include file="/WEB-INF/views/invoice-card.jspf" %>
 
             <aside class="invoice_card">
                 <h3>Phương thức thanh toán</h3>

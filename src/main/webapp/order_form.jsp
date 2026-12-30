@@ -12,10 +12,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chọn dịch vụ - HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
     <link rel="stylesheet" href="<c:url value='/css/order-form.css'/>">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
     <script src="<c:url value='/js/map.js'/>" defer></script>
-    <script src="<c:url value='/js/address-search.js?v=2'/>" defer></script>
     <script src="<c:url value='/js/order-form.js'/>" defer></script>
 </head>
 <body>
@@ -50,8 +51,11 @@
                 </div>
                 <%-- Chỉ hiện dòng dịch vụ khách chọn từ danh mục khi mở form. --%>
                 <c:forEach var="service" items="${groupServices}" varStatus="row">
-                    <div class="order-form__selection" data-service-id="${service.serviceId}"
-                         data-price="${service.unitPrice}" ${row.first ? '' : 'hidden'}>
+                    <div class="order-form__selection" data-service-id="${service.serviceId}" ${row.first ? '' : 'hidden'}>
+                        <input type="hidden" form="place-order-form" name="serviceId"
+                               value="${service.serviceId}" ${row.first ? '' : 'disabled'}>
+                        <input type="hidden" form="place-order-form" name="reviewedPrice"
+                               value="${service.unitPrice}" ${row.first ? '' : 'disabled'}>
                         <strong><c:out value="${service.serviceName}" /></strong>
                         <div class="order-form__price">
                             <span class="order-form__mobile-label">Đơn giá / thiết bị</span>
@@ -62,7 +66,7 @@
                             <div class="order-form__quantity">
                                 <div class="order-form__stepper">
                                     <button type="button" data-step="-1" aria-label="Giảm số lượng" disabled>−</button>
-                                    <input type="number" id="quantity-${service.serviceId}" name="quantity_${service.serviceId}"
+                                    <input type="number" id="quantity-${service.serviceId}" name="quantity" form="place-order-form"
                                            aria-label="Số lượng <c:out value='${service.serviceName}' />"
                                            min="1" max="2147483647" step="1" value="1" required ${row.first ? '' : 'disabled'}>
                                     <button type="button" data-step="1" aria-label="Tăng số lượng" disabled>+</button>
@@ -99,13 +103,6 @@
                     <span>Tiền công tạm tính</span>
                     <output id="labor-total"><fmt:formatNumber value="${selectedService.unitPrice}" maxFractionDigits="2" /> đ</output>
                 </div>
-                <dialog id="quantity-error" class="order-form__dialog" aria-labelledby="quantity-error-title">
-                    <h2 id="quantity-error-title">Số lượng chưa hợp lệ</h2>
-                    <p>Mỗi dịch vụ đã chọn cần ít nhất 1 thiết bị. Hãy nhập số nguyên dương.</p>
-                    <form method="dialog">
-                        <button type="submit" class="button blue">Đã hiểu</button>
-                    </form>
-                </dialog>
             </div>
             <div class="order-form__actions">
                 <button type="button" id="continue-location" class="button blue" disabled>
@@ -159,7 +156,6 @@
             <div id="pinned-location-panel" class="booking-location__fields" hidden>
                 <label for="pinned-address">Điểm ghim mới</label>
                 <input type="text" id="pinned-address" name="pinnedAddress" maxlength="255" enterkeyhint="search"
-                       data-geocoder-url="<c:out value="${initParam['fixgo.geocoder.url']}" />"
                        aria-describedby="pin-map-status" placeholder="Nhập địa chỉ cụ thể">
                 <input type="hidden" id="booking-latitude" name="latitude">
                 <input type="hidden" id="booking-longitude" name="longitude">
@@ -184,29 +180,21 @@
                 <output id="booking-chosen-address"></output>
             </div>
             <button type="button" id="back-to-service" class="button light booking-location__back">Quay lại</button>
-
-            <dialog id="location-error" class="order-form__dialog" aria-labelledby="location-error-title">
-                <h2 id="location-error-title">Địa điểm chưa hợp lệ</h2>
-                <p id="location-error-message"></p>
-                <form method="dialog">
-                    <button type="submit" class="button blue">Đã hiểu</button>
-                </form>
-            </dialog>
         </section>
 
         <section id="booking-time-panel" class="order-form" aria-labelledby="booking-time-title" hidden>
             <h1 id="booking-time-title" tabindex="-1">Chọn thời gian phục vụ</h1>
 
             <fieldset class="booking-time__choices" aria-label="Hình thức đặt đơn">
-                <label><input type="radio" name="bookingType" value="INSTANT_BOOKING" checked> Đặt ngay</label>
-                <label><input type="radio" name="bookingType" value="SCHEDULED_BOOKING"> Đặt lịch hẹn</label>
+                <label><input type="radio" form="place-order-form" name="bookingType" value="INSTANT_BOOKING" checked> Đặt ngay</label>
+                <label><input type="radio" form="place-order-form" name="bookingType" value="SCHEDULED_BOOKING"> Đặt lịch hẹn</label>
             </fieldset>
 
             <div id="scheduled-appointment" class="booking-time__fields" hidden>
                 <label for="appointment-date">Ngày hẹn</label>
-                <input type="date" id="appointment-date" name="appointmentDate" max="9999-12-31" required disabled>
+                <input type="date" id="appointment-date" form="place-order-form" name="appointmentDate" max="9999-12-31" required disabled>
                 <label for="appointment-time">Giờ hẹn</label>
-                <input type="time" id="appointment-time" name="appointmentTime"
+                <input type="time" id="appointment-time" form="place-order-form" name="appointmentTime"
                        min="08:00" max="18:00" step="60" required disabled aria-describedby="appointment-hours">
                 <p id="appointment-hours">Giờ hẹn từ 08:00 đến 18:00 theo giờ Việt Nam.</p>
             </div>
@@ -215,14 +203,6 @@
                 <button type="button" id="back-to-location" class="button light">Quay lại</button>
                 <button type="button" id="review-booking" class="button blue">Tiếp tục</button>
             </div>
-
-            <dialog id="appointment-error" class="order-form__dialog" aria-labelledby="appointment-error-title">
-                <h2 id="appointment-error-title">Lịch hẹn chưa hợp lệ</h2>
-                <p id="appointment-error-message"></p>
-                <form method="dialog">
-                    <button type="submit" class="button blue">Đã hiểu</button>
-                </form>
-            </dialog>
         </section>
 
         <section id="booking-review-panel" class="order-form" aria-labelledby="booking-review-title" hidden>
@@ -234,20 +214,19 @@
                 <span>Đơn giá / thiết bị</span>
                 <span>Số lượng</span>
             </div>
-            <div id="review-services"></div>
-            <template id="review-service-row">
-                <div class="order-form__selection">
-                    <strong data-review-service></strong>
+            <c:forEach var="service" items="${groupServices}">
+                <div id="review-${service.serviceId}" class="order-form__selection" hidden>
+                    <strong><c:out value="${service.serviceName}" /></strong>
                     <div class="order-form__price">
                         <span class="order-form__mobile-label">Đơn giá / thiết bị</span>
-                        <span data-review-price></span>
+                        <span><fmt:formatNumber value="${service.unitPrice}" maxFractionDigits="2" /> đ</span>
                     </div>
                     <div class="order-form__quantity-cell">
                         <span class="order-form__mobile-label">Số lượng</span>
                         <span data-review-quantity></span>
                     </div>
                 </div>
-            </template>
+            </c:forEach>
 
             <dl class="booking-review__details">
                 <div>
@@ -267,22 +246,26 @@
                 <span>Tiền công tạm tính</span>
                 <output id="review-total"></output>
             </div>
-            <form id="place-order-form" class="order-form__actions"
+            <form id="place-order-form" class="order-form__actions" novalidate
                   action="<c:url value='/customer/orders'/>" method="post">
                 <input type="hidden" name="action" value="create">
+                <input type="hidden" name="address">
+                <input type="hidden" name="locationSource">
+                <input type="hidden" name="latitude">
+                <input type="hidden" name="longitude">
                 <input type="hidden" name="bookingToken" value="<c:out value='${bookingToken}'/>">
                 <button type="submit" id="place-order" class="button blue" disabled>Đặt đơn</button>
                 <button type="button" id="back-to-time" class="button light">Quay lại</button>
             </form>
-
-            <dialog id="booking-submit-error" class="order-form__dialog" aria-labelledby="booking-submit-error-title">
-                <h2 id="booking-submit-error-title">Chưa thể đặt đơn</h2>
-                <p id="booking-submit-message"></p>
-                <form method="dialog">
-                    <button type="submit" class="button blue">Đã hiểu</button>
-                </form>
-            </dialog>
         </section>
+
+        <dialog id="booking-error" class="order-form__dialog" aria-labelledby="booking-error-title">
+            <h2 id="booking-error-title"></h2>
+            <p id="booking-error-message"></p>
+            <form method="dialog">
+                <button type="submit" class="button blue">Đã hiểu</button>
+            </form>
+        </dialog>
     </c:if>
 </main>
 

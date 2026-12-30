@@ -1,6 +1,11 @@
 package com.fixgo.service;
 
-import com.fixgo.model.dao.*;
+import com.fixgo.util.FormUtil;
+import com.fixgo.model.dao.AccountDAO;
+import com.fixgo.model.dao.CustomerDAO;
+import com.fixgo.model.dao.QualificationProfileDAO;
+import com.fixgo.model.dao.ServiceCategoryDAO;
+import com.fixgo.model.dao.TechnicianDAO;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.catalog.ServiceCategory;
 import com.fixgo.model.entity.common.Location;
@@ -32,39 +37,10 @@ public class ProfileService {
     private final TechnicianDAO technicianDAO = new TechnicianDAO();
     private final QualificationProfileDAO profileDAO = new QualificationProfileDAO();
     private final ServiceCategoryDAO categoryDAO = new ServiceCategoryDAO();
-    private final WalletDAO walletDAO = new WalletDAO();
 
-    // lấy tài khoản mới nhất từ DB và đảm bảo còn đang ACTIVE
-    public Account getActiveAccount(String email) {
-        if (email == null) {
-            return null;
-        }
-        Account account = accountDAO.findByEmail(email);
-        if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
-            return null;
-        }
-        return account;
-    }
-
-    public Customer getCustomerWithAddresses(Long userId) {
-        return customerDAO.findByIdWithAddresses(userId);
-    }
-
-    public Technician getTechnician(Long userId) {
-        return technicianDAO.findById(userId);
-    }
-
-    public List<QualificationProfile> getQualifications(Long userId) {
-        return profileDAO.findByTechnicianId(userId);
-    }
-
-    public List<ServiceCategory> getAllCategories() {
-        return categoryDAO.findAll();
-    }
-
-    // lấy số dư ví hiện tại của thợ để hiển thị trên thanh đầu trang
-    public BigDecimal getWalletBalance(Long technicianId) {
-        Wallet wallet = walletDAO.findByTechnicianId(technicianId);
+    // AuthFilter đã nạp thợ và ví trong cùng truy vấn.
+    public BigDecimal getWalletBalance(Technician technician) {
+        Wallet wallet = technician.getWallet();
         if (wallet == null || wallet.getBalance() == null) {
             return BigDecimal.ZERO;
         }
@@ -77,11 +53,8 @@ public class ProfileService {
             return "U";
         }
         String clean = fullName.trim();
-        int lastSpace = clean.lastIndexOf(' ');
-        String firstChar = (lastSpace >= 0 && lastSpace + 1 < clean.length())
-                ? clean.substring(lastSpace + 1, lastSpace + 2)
-                : clean.substring(0, 1);
-        return firstChar.toUpperCase();
+        int start = clean.lastIndexOf(' ') + 1;
+        return clean.substring(start, start + 1).toUpperCase();
     }
 
     // kiểm tra thợ đã có ít nhất một hồ sơ chuyên môn được duyệt (APPROVED) chưa
@@ -103,16 +76,13 @@ public class ProfileService {
             return "Bạn cần tải lên chứng chỉ ở tab Hồ sơ chuyên môn để quản trị viên duyệt trước khi nhận đơn.";
         }
 
-        if (!hasApprovedProfile(profiles)) {
-            for (QualificationProfile p : profiles) {
-                if (p.getApprovalStatus() == ApprovalStatus.PENDING_APPROVAL) {
-                    return "Hồ sơ chuyên môn của bạn đang chờ quản trị viên duyệt. Sau khi được duyệt, các chức năng nhận đơn sẽ tự động mở khóa.";
-                }
+        if (hasApprovedProfile(profiles)) return null;
+        for (QualificationProfile p : profiles) {
+            if (p.getApprovalStatus() == ApprovalStatus.PENDING_APPROVAL) {
+                return "Hồ sơ chuyên môn của bạn đang chờ quản trị viên duyệt. Sau khi được duyệt, các chức năng nhận đơn sẽ tự động mở khóa.";
             }
-            return "Hồ sơ chuyên môn của bạn đã bị từ chối. Vui lòng tải lên lại file chứng chỉ mới ở tab Hồ sơ chuyên môn.";
         }
-
-        return null;
+        return "Hồ sơ chuyên môn của bạn đã bị từ chối. Vui lòng tải lên lại file chứng chỉ mới ở tab Hồ sơ chuyên môn.";
     }
 
     // 1. Cập nhật họ tên, số điện thoại (đúng 10 số), CCCD (đúng 12 số)
@@ -121,32 +91,16 @@ public class ProfileService {
             return "Họ tên và số điện thoại không được để trống.";
         }
 
-        String cleanName = fullName.trim();
-        String cleanPhone = phone.trim();
-        if (!cleanPhone.matches("[0-9]{10}")) {
-            return "Số điện thoại phải gồm đúng 10 chữ số.";
-        }
-
-        String cleanNationalId = (nationalId == null || nationalId.isBlank()) ? null : nationalId.trim();
-        if (cleanNationalId != null && !cleanNationalId.matches("[0-9]{12}")) {
-            return "Số CCCD phải gồm đúng 12 chữ số.";
-        }
-
+        String error = FormUtil.contactError(phone, nationalId);
+        if (error != null) return error;
+        String cleanNationalId = nationalId == null || nationalId.isBlank() ? null : nationalId.trim();
         Long userId = account.getUser().getUserId();
         if (accountDAO.existsByNationalId(cleanNationalId, userId)) {
             return "Số CCCD này đã được đăng ký ở tài khoản khác.";
         }
 
-        if (account.getRole() == Role.CUSTOMER) {
-            Customer customer = customerDAO.findByIdWithAddresses(userId);
-            customer.updateInfo(cleanName, cleanPhone);
-            customer.setNationalId(cleanNationalId);
-            customerDAO.update(customer);
-        } else if (account.getRole() == Role.TECHNICIAN) {
-            Technician tech = technicianDAO.findById(userId);
-            tech.updateInfo(cleanName, cleanPhone);
-            tech.setNationalId(cleanNationalId);
-            technicianDAO.update(tech);
+        if (account.getUser() instanceof Customer || account.getUser() instanceof Technician) {
+            accountDAO.updateProfile(userId, fullName.trim(), phone.trim(), cleanNationalId);
         }
         return null;
     }
@@ -165,49 +119,30 @@ public class ProfileService {
         return null;
     }
 
-    // 3a. Khách thêm địa chỉ đã lưu
-    public String addCustomerAddress(Long userId, String address, String latStr, String lngStr) {
-        if (address == null || address.isBlank()) {
-            return "Vui lòng nhập địa chỉ cụ thể.";
+    public String changeAddress(Long userId, String address, String lat, String lng, boolean delete) {
+        if (!delete && (address == null || address.isBlank())) return "Vui lòng nhập địa chỉ cụ thể.";
+        Location input = FormUtil.location(address, lat, lng);
+        if (input == null) {
+            return delete ? "Địa chỉ không còn trong danh sách." : "Vị trí không hợp lệ. Vui lòng ghim lại trên bản đồ.";
         }
-
-        Double lat = parseDouble(latStr);
-        Double lng = parseDouble(lngStr);
-        if (!isValidCoordinate(lat, lng)) {
-            return "Vị trí không hợp lệ. Vui lòng ghim lại trên bản đồ.";
-        }
-
         Customer customer = customerDAO.findByIdWithAddresses(userId);
-        String cleanAddress = address.trim();
-        if (findMatchingAddress(customer.getAddresses(), cleanAddress, lat, lng) != null) {
-            return "Địa chỉ này đã có trong danh sách đã lưu.";
+        List<Location> addresses = customer.getAddresses();
+        Location saved = customer.findAddress(input);
+        if (delete) {
+            if (saved == null) return "Địa chỉ không còn trong danh sách.";
+            addresses.remove(saved);
+        } else {
+            if (saved != null) return "Địa chỉ này đã có trong danh sách đã lưu.";
+            addresses.add(input);
         }
-
-        customer.getAddresses().add(new Location(cleanAddress, lat, lng));
-        customerDAO.update(customer);
-        return null;
-    }
-
-    // 3b. Khách xóa địa chỉ đã lưu
-    public String deleteCustomerAddress(Long userId, String address, String latStr, String lngStr) {
-        Double lat = parseDouble(latStr);
-        Double lng = parseDouble(lngStr);
-
-        Customer customer = customerDAO.findByIdWithAddresses(userId);
-        Location toRemove = findMatchingAddress(customer.getAddresses(), address, lat, lng);
-        if (toRemove == null) {
-            return "Địa chỉ không còn trong danh sách.";
-        }
-
-        customer.getAddresses().remove(toRemove);
         customerDAO.update(customer);
         return null;
     }
 
     // 4. Thợ nộp hoặc cập nhật hồ sơ chuyên môn kèm file chứng chỉ (BR02)
     public String submitQualification(Long userId, String categoryIdStr, String yearsStr, Part filePart) {
-        Long categoryId = parseLong(categoryIdStr);
-        if (categoryId == null || categoryId <= 0) {
+        Long categoryId = FormUtil.positiveId(categoryIdStr);
+        if (categoryId == null) {
             return "Vui lòng chọn nhóm dịch vụ hợp lệ.";
         }
 
@@ -216,8 +151,11 @@ public class ProfileService {
             return "Nhóm dịch vụ đã chọn không còn tồn tại.";
         }
 
-        Integer years = parseInt(yearsStr);
-        if (years == null || years < 0 || years > 50) {
+        int years;
+        try {
+            years = Integer.parseInt(yearsStr == null ? "" : yearsStr.trim());
+            if (years < 0 || years > 50) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
             return "Số năm kinh nghiệm phải từ 0 đến 50 năm.";
         }
 
@@ -279,14 +217,15 @@ public class ProfileService {
     }
 
     // kiểm tra quyền xem file chứng chỉ: chỉ cho phép Admin hoặc chính kỹ thuật viên sở hữu hồ sơ
+    private boolean validCertificatePath(String pathInfo) {
+        if (pathInfo == null || !pathInfo.startsWith("/") || pathInfo.length() < 2) return false;
+        String name = pathInfo.substring(1);
+        return !name.contains("..") && !name.contains("/") && !name.contains("\\") && !name.contains(":");
+    }
+
     public boolean canViewCertificate(Account viewer, String pathInfo) {
-        if (viewer == null || pathInfo == null || pathInfo.length() <= 1) {
-            return false;
-        }
+        if (viewer == null || !validCertificatePath(pathInfo)) return false;
         String fileName = pathInfo.substring(1);
-        if (fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
-            return false;
-        }
         if (viewer.getRole() == Role.ADMIN) {
             return true;
         }
@@ -301,13 +240,8 @@ public class ProfileService {
 
     // lấy đường dẫn file chứng chỉ trên ổ đĩa để hiển thị ra trình duyệt
     public Path getCertificateFilePath(String pathInfo) {
-        if (pathInfo == null || pathInfo.length() <= 1) {
-            return null;
-        }
+        if (!validCertificatePath(pathInfo)) return null;
         String fileName = pathInfo.substring(1);
-        if (fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
-            return null;
-        }
         Path target = UPLOAD_DIR.resolve(fileName).normalize();
         if (!target.startsWith(UPLOAD_DIR) || !Files.isRegularFile(target)) {
             return null;
@@ -321,14 +255,10 @@ public class ProfileService {
             return "Vui lòng nhập địa chỉ cơ sở.";
         }
 
-        Double lat = parseDouble(latStr);
-        Double lng = parseDouble(lngStr);
-        if (!isValidCoordinate(lat, lng)) {
-            return "Vị trí không hợp lệ. Vui lòng ghim lại trên bản đồ.";
-        }
-
+        Location location = FormUtil.location(address, latStr, lngStr);
+        if (location == null) return "Vị trí không hợp lệ. Vui lòng ghim lại trên bản đồ.";
         Technician tech = technicianDAO.findById(userId);
-        tech.setBaseLocation(new Location(address.trim(), lat, lng));
+        tech.setBaseLocation(location);
         technicianDAO.update(tech);
         return null;
     }
@@ -385,61 +315,6 @@ public class ProfileService {
                 Files.deleteIfExists(target);
             } catch (IOException ignored) {
             }
-        }
-    }
-
-    private Location findMatchingAddress(List<Location> addresses, String address, Double lat, Double lng) {
-        if (address == null || !isValidCoordinate(lat, lng)) {
-            return null;
-        }
-        for (Location loc : addresses) {
-            if (loc.getAddress().equals(address)
-                    && Double.compare(loc.getLatitude(), lat) == 0
-                    && Double.compare(loc.getLongitude(), lng) == 0) {
-                return loc;
-            }
-        }
-        return null;
-    }
-
-    private boolean isValidCoordinate(Double lat, Double lng) {
-        return lat != null && lng != null
-                && Double.isFinite(lat) && Double.isFinite(lng)
-                && lat >= -90 && lat <= 90
-                && lng >= -180 && lng <= 180;
-    }
-
-    private Double parseDouble(String val) {
-        if (val == null || val.isBlank()) {
-            return null;
-        }
-        try {
-            double d = Double.parseDouble(val.trim());
-            return Double.isFinite(d) ? d : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private Long parseLong(String val) {
-        if (val == null || val.isBlank()) {
-            return null;
-        }
-        try {
-            return Long.valueOf(val.trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private Integer parseInt(String val) {
-        if (val == null || val.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.valueOf(val.trim());
-        } catch (NumberFormatException e) {
-            return null;
         }
     }
 }

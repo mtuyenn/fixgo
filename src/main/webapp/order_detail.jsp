@@ -103,35 +103,7 @@
 
     <c:if test="${not empty invoice}">
         <section class="order-detail__section">
-            <c:choose>
-                <c:when test="${hasInvoiceTemplate}">
-                    <jsp:include page="/parts/invoice.jsp" />
-                </c:when>
-                <c:otherwise>
-                    <div class="quotation_card">
-                        <div class="card_head">
-                            <h2>Hóa đơn thanh toán</h2>
-                            <span class="badge ${not empty invoice.onlinePayment ? 'badge_green' : 'badge_amber'}">
-                                ${not empty invoice.onlinePayment ? 'Đã thanh toán' : 'Chưa thanh toán'}
-                            </span>
-                        </div>
-                        <ul class="summary_list">
-                            <li>
-                                <span class="label">Tiền công dịch vụ</span>
-                                <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0" /> đ</span>
-                            </li>
-                            <li>
-                                <span class="label">Tiền vật tư</span>
-                                <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0" /> đ</span>
-                            </li>
-                            <li class="total">
-                                <span>Tổng thanh toán</span>
-                                <b class="price"><fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0" /> đ</b>
-                            </li>
-                        </ul>
-                    </div>
-                </c:otherwise>
-            </c:choose>
+            <jsp:include page="/parts/invoice.jsp" />
         </section>
     </c:if>
 </main>
@@ -149,8 +121,11 @@
                 }
             };
 
-            ws.onclose = function () {
-                setTimeout(connectOrderStatusWs, 3000);
+            ws.onclose = function (event) {
+                // Chỉ thử lại khi mất kết nối, không thử lại nếu mã đơn hoặc quyền xem bị từ chối.
+                if (event.code !== 1000 && event.code !== 1003 && event.code !== 1008) {
+                    setTimeout(connectOrderStatusWs, 3000);
+                }
             };
         })();
     </script>

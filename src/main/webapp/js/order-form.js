@@ -1,610 +1,295 @@
-const bookingServices = document.querySelector("#booking-services");
+const byId = id => document.getElementById(id);
+const orderForm = byId("place-order-form");
 
-if (bookingServices) {
-    const rows = Array.from(bookingServices.querySelectorAll("[data-service-id]"));
-    const laborTotal = document.querySelector("#labor-total");
-    const quantityError = document.querySelector("#quantity-error");
-    const numberFormat = new Intl.NumberFormat("vi-VN");
+if (orderForm) {
+    const fields = orderForm.elements;
+    const rows = document.querySelectorAll("#booking-services [data-service-id]");
+    const total = byId("labor-total");
+    const steps = ["service", "location", "time", "review"];
 
-    // Nhân đơn giá với số lượng rồi cộng tiền công của các dịch vụ đã chọn.
-    function updateLaborTotal() {
-        let totalCents = 0n;
-        let invalidQuantity = false;
-
-        for (const row of rows) {
-            if (row.hidden) {
-                continue;
-            }
-
-            const quantity = row.querySelector("input");
-            const decrease = row.querySelector('[data-step="-1"]');
-            const increase = row.querySelector('[data-step="1"]');
-            decrease.disabled = !quantity.validity.valid || quantity.valueAsNumber <= Number(quantity.min);
-            increase.disabled = quantity.validity.valid && quantity.valueAsNumber >= Number(quantity.max);
-            if (!quantity.validity.valid) {
-                quantity.setAttribute("aria-invalid", "true");
-                invalidQuantity = true;
-                continue;
-            }
-
-            quantity.removeAttribute("aria-invalid");
-            // Đổi đơn giá sang số nguyên theo phần trăm đồng để cộng chính xác.
-            const [whole, fraction = ""] = row.dataset.price.split(".");
-            const priceCents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
-            totalCents += priceCents * BigInt(quantity.valueAsNumber);
-        }
-
-        const fractionCents = totalCents % 100n;
-        const fractionText = fractionCents === 0n ? "" : "," + String(fractionCents).padStart(2, "0");
-        laborTotal.value = invalidQuantity ? "—" : numberFormat.format(totalCents / 100n) + fractionText + " đ";
-    }
-
-    // Tính lại tiền ngay khi khách gõ số lượng.
-    bookingServices.addEventListener("input", (event) => {
-        if (event.target.matches('input[type="number"]')) {
-            updateLaborTotal();
-        }
-    });
-
-    // Báo lỗi khi khách nhập xong và đưa con trỏ về ô cần sửa.
-    let invalidInput;
-    bookingServices.addEventListener("change", (event) => {
-        if (event.target.matches('input[type="number"]') && !event.target.validity.valid && !quantityError.open) {
-            invalidInput = event.target;
-            quantityError.showModal();
-        }
-    });
-
-    quantityError.addEventListener("close", () => {
-        invalidInput?.focus();
-    });
-
-    // Xử lý nút tăng và giảm số lượng.
-    bookingServices.addEventListener("click", (event) => {
-        const step = event.target.closest("[data-step]");
-        if (!step) {
-            return;
-        }
-        const quantity = step.closest(".order-form__stepper").querySelector("input");
-        if (!quantity.validity.valid) {
-            quantity.value = quantity.min;
-        } else if (step.dataset.step === "1") {
-            quantity.stepUp();
-        } else {
-            quantity.stepDown();
-        }
-        updateLaborTotal();
-    });
-
-    const toggle = document.querySelector("#toggle-extra-service");
-    if (toggle) {
-        const pickerPanel = document.querySelector("#extra-service-panel");
-        const picker = document.querySelector("#extra-service");
-        const addButton = document.querySelector("#add-service");
-        const options = Array.from(picker.options).filter((option) => option.value);
-
-        // Mở hoặc đóng danh sách dịch vụ cùng nhóm.
-        function setPickerOpen(open) {
-            pickerPanel.hidden = !open;
-            toggle.setAttribute("aria-expanded", String(open));
-        }
-
-        toggle.hidden = false;
-        toggle.addEventListener("click", () => {
-            const open = pickerPanel.hidden;
-            setPickerOpen(open);
-            if (open) {
-                picker.focus();
-            }
-        });
-
-        picker.addEventListener("change", () => {
-            addButton.disabled = !picker.value;
-        });
-
-        // Hiện dòng vừa thêm với số lượng 1 và ẩn lựa chọn đã dùng.
-        addButton.addEventListener("click", () => {
-            const row = rows.find((item) => item.dataset.serviceId === picker.value);
-            if (!row || !row.hidden) {
-                return;
-            }
-
-            const option = picker.selectedOptions[0];
-            const quantity = row.querySelector("input");
-            row.hidden = false;
-            quantity.disabled = false;
-            quantity.value = "1";
-            option.disabled = true;
-            option.hidden = true;
-            picker.value = "";
-            addButton.disabled = true;
-            setPickerOpen(false);
-            toggle.hidden = options.every((item) => item.disabled);
-            updateLaborTotal();
-            quantity.focus();
-        });
-
-        // Xóa dòng khỏi đơn và cho phép chọn lại dịch vụ đó.
-        bookingServices.addEventListener("click", (event) => {
-            const removeButton = event.target.closest("[data-remove-service]");
-            if (!removeButton) {
-                return;
-            }
-
-            const row = removeButton.closest("[data-service-id]");
-            const option = options.find((item) => item.value === row.dataset.serviceId);
-            row.hidden = true;
-            row.querySelector("input").disabled = true;
-            option.disabled = false;
-            option.hidden = false;
-            toggle.hidden = false;
-            updateLaborTotal();
-            toggle.focus();
-        });
-    }
-
-    const bookingSteps = ["service", "location", "time", "review"];
-
-    // Hiện một bước và cập nhật thanh tiến trình.
-    function showBookingStep(activeStep) {
-        const activeIndex = bookingSteps.indexOf(activeStep);
-        bookingSteps.forEach((name, index) => {
-            const panel = document.querySelector("#booking-" + name + "-panel");
-            const step = document.querySelector("#booking-" + name + "-step");
-            panel.hidden = name !== activeStep;
-            step.classList.toggle("is-complete", index < activeIndex);
-            if (name === activeStep) {
-                step.setAttribute("aria-current", "step");
+    function showStep(name) {
+        const current = steps.indexOf(name);
+        steps.forEach((step, index) => {
+            const panel = byId("booking-" + step + "-panel");
+            const label = byId("booking-" + step + "-step");
+            panel.hidden = index !== current;
+            label.classList.toggle("is-complete", index < current);
+            if (index === current) {
+                label.setAttribute("aria-current", "step");
                 panel.querySelector("h1").focus();
             } else {
-                step.removeAttribute("aria-current");
+                label.removeAttribute("aria-current");
             }
         });
-        document.querySelector(".booking-steps ol").style.setProperty(
-            "--booking-progress", 100 * activeIndex / (bookingSteps.length - 1) + "%"
-        );
+        document.querySelector(".booking-steps ol").style.setProperty("--booking-progress", current * 100 / 3 + "%");
     }
 
-    function setupLocationStep() {
-        const locationPanel = document.querySelector("#booking-location-panel");
-        const continueButton = document.querySelector("#continue-location");
-        const locationTitle = document.querySelector("#booking-location-title");
-        const locationHelp = document.querySelector("#booking-location-help");
-        const savedPanel = document.querySelector("#saved-location-panel");
-        const savedAddress = document.querySelector("#saved-address");
-        const pinPanel = document.querySelector("#pinned-location-panel");
-        const pinnedAddress = document.querySelector("#pinned-address");
-        const latitude = document.querySelector("#booking-latitude");
-        const longitude = document.querySelector("#booking-longitude");
-        const pinStatus = document.querySelector("#pin-map-status");
-        const savedMapStatus = document.querySelector("#saved-map-status");
-        const locationError = document.querySelector("#location-error");
-        const chosenAddress = document.querySelector("#booking-chosen-address");
-        const desktop = window.matchMedia("(min-width: 701px)");
-        const isLocalPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-        const geocoderUrl = pinnedAddress.dataset.geocoderUrl
-            || (isLocalPreview ? "https://photon.komoot.io/api/" : "");
-        const pinHint = geocoderUrl ? "Nhấn Enter để tìm địa chỉ hoặc bấm lên bản đồ để đặt ghim."
-            : "Bấm lên bản đồ để đặt ghim.";
-        let pickingLocation = !savedPanel;
-        let addressLookup;
-        let leafletLoading;
-        let pinMap;
-        let savedMap;
-        let savedMapPosition;
+    // 1. Chọn dịch vụ. Dòng ẩn bị vô hiệu hóa nên không được gửi lên Servlet.
+    function quantity(row) {
+        return row.querySelector("input[type=number]");
+    }
 
-        // Chỉ tải Leaflet khi khách mở bước địa điểm.
-        function loadLeaflet() {
-            if (window.L) {
-                return Promise.resolve();
+    function updateTotal() {
+        let cents = 0n;
+        let valid = true;
+        for (const row of rows) {
+            const review = byId("review-" + row.dataset.serviceId);
+            review.hidden = row.hidden;
+            if (row.hidden) continue;
+            const input = quantity(row);
+            const amount = input.valueAsNumber;
+            row.querySelector('[data-step="-1"]').disabled = !input.validity.valid || amount <= 1;
+            row.querySelector('[data-step="1"]').disabled = input.validity.valid && amount >= Number(input.max);
+            if (!input.validity.valid) {
+                input.setAttribute("aria-invalid", "true");
+                valid = false;
+                continue;
             }
-            if (!leafletLoading) {
-                if (!document.querySelector("#booking-leaflet-style")) {
-                    const stylesheet = document.createElement("link");
-                    stylesheet.id = "booking-leaflet-style";
-                    stylesheet.rel = "stylesheet";
-                    stylesheet.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-                    document.head.append(stylesheet);
-                }
-                const script = document.createElement("script");
-                script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-                leafletLoading = new Promise((resolve, reject) => {
-                    script.addEventListener("load", resolve, {once: true});
-                    script.addEventListener("error", reject, {once: true});
-                    document.head.append(script);
-                }).catch((error) => {
-                    script.remove();
-                    leafletLoading = undefined;
-                    throw error;
-                });
-            }
-            return leafletLoading;
+            input.removeAttribute("aria-invalid");
+            review.querySelector("[data-review-quantity]").textContent = amount;
+            // Tính theo 1/100 đồng để không làm tròn sai đơn giá có phần lẻ.
+            const [whole, fraction = ""] = row.querySelector("[name=reviewedPrice]").value.split(".");
+            cents += BigInt(whole + fraction.padEnd(2, "0")) * BigInt(amount);
         }
+        const fraction = cents % 100n;
+        const suffix = fraction ? "," + String(fraction).padStart(2, "0") : "";
+        total.value = valid ? (cents / 100n).toLocaleString("vi-VN") + suffix + " đ" : "—";
+    }
 
-        function readCoordinates(lat, lng) {
-            if (!lat?.trim() || !lng?.trim()) {
-                return null;
-            }
-            const position = [Number(lat), Number(lng)];
-            return position.every(Number.isFinite)
-                && Math.abs(position[0]) <= 90 && Math.abs(position[1]) <= 180 ? position : null;
+    // Bốn bước dùng chung một hộp báo lỗi.
+    function showError(title, message, field) {
+        const dialog = byId("booking-error");
+        if (dialog.open) return;
+        document.querySelector(".order-form:not([hidden])").append(dialog);
+        byId("booking-error-title").textContent = title;
+        byId("booking-error-message").textContent = message;
+        dialog.onclose = () => field?.focus();
+        dialog.showModal();
+    }
+
+    function showQuantityError(input) {
+        showError("Số lượng chưa hợp lệ", "Mỗi dịch vụ đã chọn cần ít nhất 1 thiết bị. Hãy nhập số nguyên dương.", input);
+    }
+
+    const toggle = byId("toggle-extra-service");
+    const picker = byId("extra-service");
+    const add = byId("add-service");
+
+    function setService(row, selected) {
+        row.hidden = !selected;
+        for (const field of row.querySelectorAll("input")) field.disabled = !selected;
+        const option = picker.querySelector('[value="' + row.dataset.serviceId + '"]');
+        option.disabled = option.hidden = selected;
+        toggle.hidden = !picker.querySelector('option:enabled:not([value=""])');
+        quantity(row).value = 1;
+        updateTotal();
+    }
+
+    for (const row of rows) {
+        const input = quantity(row);
+        input.oninput = updateTotal;
+        input.onchange = () => {
+            if (input.validity.valid) input.value = input.valueAsNumber;
+            else showQuantityError(input);
+        };
+        for (const button of row.querySelectorAll("[data-step]")) {
+            button.onclick = () => {
+                if (!input.validity.valid) input.value = 1;
+                else input.stepUp(Number(button.dataset.step));
+                updateTotal();
+            };
         }
+        const remove = row.querySelector("[data-remove-service]");
+        if (remove) remove.onclick = () => {
+            setService(row, false);
+            toggle.focus();
+        };
+    }
+    if (toggle) {
+        const panel = byId("extra-service-panel");
+        toggle.hidden = false;
+        toggle.onclick = () => {
+            panel.hidden = !panel.hidden;
+            toggle.setAttribute("aria-expanded", String(!panel.hidden));
+            if (!panel.hidden) picker.focus();
+        };
+        picker.onchange = () => add.disabled = !picker.value;
+        add.onclick = () => {
+            const row = document.querySelector('[data-service-id="' + picker.value + '"]');
+            setService(row, true);
+            picker.value = "";
+            add.disabled = true;
+            panel.hidden = true;
+            toggle.setAttribute("aria-expanded", "false");
+            quantity(row).focus();
+        };
+    }
+    updateTotal();
 
-        function readSavedLocation() {
-            const option = savedAddress?.selectedOptions[0];
-            return option ? {
-                address: option.textContent.trim(),
-                position: readCoordinates(option.dataset.latitude, option.dataset.longitude)
-            } : null;
+    // 2. Chọn địa điểm đã lưu hoặc đặt ghim.
+    const saved = byId("saved-address");
+    const address = byId("pinned-address");
+    const lat = byId("booking-latitude");
+    const lng = byId("booking-longitude");
+    const desktop = window.matchMedia("(min-width: 701px)");
+    let picking = !saved;
+    let pinMap, savedMap;
+
+    function readLocation(source) {
+        const pin = source === "pin";
+        const option = saved?.selectedOptions[0];
+        const text = pin ? address.value : option.textContent;
+        const latitude = pin ? lat.value : option.dataset.latitude;
+        const longitude = pin ? lng.value : option.dataset.longitude;
+        if (!text.trim() || !latitude || !longitude) return null;
+        if (!validCoordinates(Number(latitude), Number(longitude))) return null;
+        return {address: text.trim(), latitude: Number(latitude), longitude: Number(longitude)};
+    }
+
+    function showMap() {
+        if (byId("booking-location-panel").hidden || (!picking && !desktop.matches)) return;
+        const status = byId(picking ? "pin-map-status" : "saved-map-status");
+        if (!window.L) {
+            status.hidden = false;
+            status.textContent = picking ? "Không tải được bản đồ. Thử tải lại trang."
+                : "Không tải được bản đồ. Bạn vẫn có thể dùng địa chỉ đã lưu.";
+            return;
         }
-
-        // Chỉ khởi tạo bản đồ sau khi khung chứa đã hiện.
-        async function refreshLocationMap() {
-            const picking = !pinPanel.hidden;
-            if (locationPanel.hidden || (!picking && !desktop.matches)) {
-                return;
-            }
-
-            const status = picking ? pinStatus : savedMapStatus;
-            const savedLocation = picking ? null : readSavedLocation();
-            if (!picking && !savedLocation?.position) {
-                savedMap?.remove();
-                savedMap = undefined;
-                savedMapPosition = undefined;
-                status.textContent = "Địa chỉ đã lưu chưa có tọa độ.";
-                status.hidden = false;
-                return;
-            }
-
-            try {
-                await loadLeaflet();
-                if (locationPanel.hidden || picking !== !pinPanel.hidden) {
-                    return;
-                }
-
-                if (picking) {
-                    if (!pinMap) {
-                        pinMap = initPickerMap("booking-map", latitude.id, longitude.id);
-                        pinMap.on("click", () => {
-                            cancelAddressLookup();
-                            pinStatus.textContent = "Đã đặt ghim. Bạn có thể bấm vị trí khác để đổi ghim.";
-                        });
-                    }
-                    pinMap.invalidateSize();
-                    if (!addressLookup) {
-                        status.textContent = latitude.value ? "Đã đặt ghim." : pinHint;
-                    }
-                } else if (desktop.matches) {
-                    const currentLocation = readSavedLocation();
-                    if (!currentLocation?.position) {
-                        return;
-                    }
-                    const position = currentLocation.position.join(",");
-                    if (savedMapPosition !== position) {
-                        savedMap?.remove();
-                        savedMap = initViewMap("saved-location-map", ...currentLocation.position);
-                        savedMapPosition = position;
-                    }
-                    savedMap.invalidateSize();
-                    status.hidden = true;
-                }
-            } catch {
-                status.textContent = picking
-                    ? "Không tải được bản đồ. Thử mở lại bước địa điểm để tải lại."
-                    : "Không tải được bản đồ. Bạn vẫn có thể dùng địa chỉ đã lưu.";
-                status.hidden = false;
-            }
+        if (picking) {
+            if (!pinMap) pinMap = initPickerMap("booking-map", lat.id, lng.id, address.id);
+            pinMap.invalidateSize();
+        } else {
+            const point = readLocation("saved");
+            if (savedMap) savedMap.remove();
+            status.hidden = !!point;
+            status.textContent = point ? "" : "Địa chỉ đã lưu chưa có tọa độ.";
+            savedMap = point ? initViewMap("saved-location-map", point.latitude, point.longitude) : null;
         }
+    }
 
-        function cancelAddressLookup() {
-            addressLookup?.abort();
-            addressLookup = undefined;
+    function openLocation() {
+        showStep("location");
+        if (saved) {
+            byId("saved-location-panel").hidden = picking;
+            byId("saved-address-note").textContent = "Địa chỉ đã lưu · " + saved.selectedOptions[0].textContent.trim();
         }
+        byId("pinned-location-panel").hidden = !picking;
+        byId("booking-location-title").textContent = picking ? "Chọn điểm ghim mới" : "Địa điểm sửa chữa";
+        byId("booking-location-help").textContent = picking ? "Chọn địa chỉ sẽ dùng cho đơn này."
+            : "Dùng địa chỉ đã lưu hoặc chọn một điểm khác trên bản đồ.";
+        showMap();
+    }
 
-        // Khi địa chỉ thay đổi, yêu cầu đặt lại ghim để tránh gửi tọa độ cũ.
-        pinnedAddress.addEventListener("input", () => {
-            cancelAddressLookup();
-            pinMap?.clearPickerPosition();
-            pinStatus.textContent = pinHint;
-        });
+    const go = byId("continue-location");
+    go.disabled = false;
+    go.onclick = () => {
+        const invalid = document.querySelector("#booking-services input:invalid");
+        if (invalid) showQuantityError(invalid);
+        else openLocation();
+    };
+    byId("back-to-service").onclick = () => {
+        showStep("service");
+        go.focus();
+    };
+    byId("back-to-location").onclick = openLocation;
+    if (saved) {
+        saved.onchange = showMap;
+        byId("choose-new-pin").onclick = () => {
+            picking = true;
+            openLocation();
+        };
+        desktop.onchange = showMap;
+    }
 
-        pinnedAddress.addEventListener("keydown", async (event) => {
-            if (event.key !== "Enter" || event.isComposing || event.repeat) {
-                return;
-            }
-            event.preventDefault();
-            const address = pinnedAddress.value.trim();
-            if (!address || !geocoderUrl || addressLookup) {
-                pinStatus.textContent = !address ? "Nhập địa chỉ cần tìm." : geocoderUrl
-                    ? "Đang tìm địa chỉ…" : pinHint;
-                return;
-            }
-
-            const lookup = new AbortController();
-            addressLookup = lookup;
-            pinStatus.textContent = "Đang tìm địa chỉ…";
-            const timeout = window.setTimeout(() => lookup.abort(), 8000);
-            try {
-                const result = await findBookingAddress(address, geocoderUrl, lookup.signal);
-                window.clearTimeout(timeout);
-                if (addressLookup !== lookup) {
-                    return;
-                }
-                if (!result) {
-                    pinStatus.textContent = "Không tìm thấy địa chỉ. Bạn có thể nhập rõ hơn hoặc đặt ghim trên bản đồ.";
-                    return;
-                }
-
-                if (!pinMap) {
-                    await refreshLocationMap();
-                }
-                if (addressLookup !== lookup || lookup.signal.aborted) {
-                    return;
-                }
-                if (!pinMap) {
-                    return;
-                }
-                pinMap.setPickerPosition(result.latitude, result.longitude);
-                pinMap.setView([result.latitude, result.longitude], result.approximate ? 17 : 18);
-                pinStatus.textContent = result.approximate
-                    ? "Đã ghim gần " + result.label + ". Hãy kiểm tra và chỉnh ghim nếu cần."
-                    : "Đã đặt ghim tại " + result.label + ". Hãy kiểm tra trước khi xác nhận.";
-            } catch {
-                if (addressLookup === lookup) {
-                    pinStatus.textContent = "Chưa tìm được địa chỉ. Bạn có thể thử lại hoặc đặt ghim trên bản đồ.";
-                }
-            } finally {
-                window.clearTimeout(timeout);
-                if (addressLookup === lookup) {
-                    addressLookup = undefined;
-                }
-            }
-        });
-
-        function showLocationMode(picking) {
-            if (!picking) {
-                cancelAddressLookup();
-            }
-            pickingLocation = picking;
-            if (savedPanel) {
-                savedPanel.hidden = picking;
-                document.querySelector("#saved-address-note").textContent =
-                    "Địa chỉ đã lưu · " + (readSavedLocation()?.address ?? "");
-            }
-            pinPanel.hidden = !picking;
-            locationTitle.textContent = picking ? "Chọn điểm ghim mới" : "Địa điểm sửa chữa";
-            locationHelp.textContent = picking ? "Chọn địa chỉ sẽ dùng cho đơn này."
-                : "Dùng địa chỉ đã lưu hoặc chọn một điểm khác trên bản đồ.";
-            locationTitle.focus();
-            refreshLocationMap();
-        }
-
-        function openLocationStep() {
-            showBookingStep("location");
-            showLocationMode(pickingLocation);
-        }
-
-        continueButton.disabled = false;
-        continueButton.addEventListener("click", () => {
-            const invalidQuantity = rows.filter((row) => !row.hidden)
-                    .map((row) => row.querySelector("input"))
-                    .find((input) => !input.validity.valid);
-            if (invalidQuantity) {
-                invalidInput = invalidQuantity;
-                if (!quantityError.open) {
-                    quantityError.showModal();
-                }
-                return;
-            }
-
-            openLocationStep();
-        });
-
-        document.querySelector("#back-to-service").addEventListener("click", () => {
-            cancelAddressLookup();
-            showBookingStep("service");
-            continueButton.focus();
-        });
-        document.querySelector("#back-to-location").addEventListener("click", openLocationStep);
-
-        document.querySelector("#choose-new-pin")?.addEventListener("click", () => showLocationMode(true));
-        savedAddress?.addEventListener("change", refreshLocationMap);
-        desktop.addEventListener("change", refreshLocationMap);
-
-        // Chốt địa chỉ và tọa độ từ cùng một lựa chọn.
-        locationPanel.addEventListener("click", (event) => {
-            const button = event.target.closest("[data-use-location]");
-            if (!button) {
-                return;
-            }
+    for (const button of document.querySelectorAll("[data-use-location]")) {
+        button.onclick = () => {
             const source = button.dataset.useLocation;
-            const location = source === "saved" ? readSavedLocation() : {
-                address: pinnedAddress.value.trim(),
-                position: readCoordinates(latitude.value, longitude.value)
-            };
-            if (!location?.address || !location.position) {
-                document.querySelector("#location-error-message").textContent = source === "saved"
+            const point = readLocation(source);
+            if (!point) {
+                showError("Địa điểm chưa hợp lệ", source === "saved"
                     ? "Địa chỉ đã lưu này thiếu vị trí. Hãy chọn điểm ghim mới."
-                    : "Nhập địa chỉ và đặt ghim trên bản đồ trước khi dùng địa chỉ này.";
-                locationError.showModal();
+                    : "Nhập địa chỉ và đặt ghim trên bản đồ trước khi dùng địa chỉ này.");
                 return;
             }
-
-            chosenAddress.value = location.address;
-            chosenAddress.dataset.source = source;
-            [chosenAddress.dataset.latitude, chosenAddress.dataset.longitude] = location.position;
-            document.querySelector("#booking-location-choice").hidden = false;
-            cancelAddressLookup();
-            pickingLocation = source === "pin";
-            showBookingStep("time");
-        });
+            fields.address.value = point.address;
+            fields.locationSource.value = source;
+            fields.latitude.value = point.latitude;
+            fields.longitude.value = point.longitude;
+            byId("booking-chosen-address").value = point.address;
+            byId("booking-location-choice").hidden = false;
+            picking = source === "pin";
+            showStep("time");
+        };
     }
 
-    function setupTimeStep() {
-        const timePanel = document.querySelector("#booking-time-panel");
-        const scheduledFields = document.querySelector("#scheduled-appointment");
-        const dateInput = document.querySelector("#appointment-date");
-        const timeInput = document.querySelector("#appointment-time");
-        const errorDialog = document.querySelector("#appointment-error");
-        const errorMessage = document.querySelector("#appointment-error-message");
-        const reviewRows = document.querySelector("#review-services");
-        const rowTemplate = document.querySelector("#review-service-row");
-        const vietnamClock = new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Asia/Ho_Chi_Minh",
-            year: "numeric", month: "2-digit", day: "2-digit",
-            hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-        });
-        let invalidAppointmentField;
+    // 3. Giờ Việt Nam là UTC+7, cùng múi giờ với Servlet.
+    const date = byId("appointment-date");
+    const time = byId("appointment-time");
+    const type = fields.bookingType;
+    function nowInVietnam() {
+        return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16);
+    }
+    function updateTimeChoice() {
+        const instant = type.value === "INSTANT_BOOKING";
+        byId("scheduled-appointment").hidden = instant;
+        date.disabled = time.disabled = instant;
+        date.min = nowInVietnam().slice(0, 10);
+    }
+    for (const radio of type) radio.onchange = updateTimeChoice;
+    updateTimeChoice();
 
-        // Định dạng theo giờ Việt Nam dù thiết bị ở múi giờ khác.
-        function currentBookingTime() {
-            const parts = Object.fromEntries(vietnamClock.formatToParts().map(({type, value}) => [type, value]));
-            return {
-                date: parts.year + "-" + parts.month + "-" + parts.day,
-                time: parts.hour + ":" + parts.minute
-            };
-        }
-
-        function isScheduled() {
-            return timePanel.querySelector('input[name="bookingType"]:checked').value === "SCHEDULED_BOOKING";
-        }
-
-        function updateTimeChoice() {
-            const scheduled = isScheduled();
-            scheduledFields.hidden = !scheduled;
-            dateInput.disabled = !scheduled;
-            timeInput.disabled = !scheduled;
-            dateInput.min = currentBookingTime().date;
-        }
-
-        function showAppointmentError(field, message) {
-            invalidAppointmentField = field;
-            errorMessage.textContent = message;
-            errorDialog.showModal();
-        }
-
-        errorDialog.addEventListener("close", () => invalidAppointmentField?.focus());
-        timePanel.querySelectorAll('input[name="bookingType"]').forEach((radio) => {
-            radio.addEventListener("change", updateTimeChoice);
-        });
-        updateTimeChoice();
-        document.querySelector("#back-to-time").addEventListener("click", () => showBookingStep("time"));
-
-        // Lấy số lượng hiện tại và địa chỉ đã được khách xác nhận.
-        function showReview(appointment, scheduled) {
-            const serviceRows = document.createDocumentFragment();
-            for (const row of rows) {
-                if (row.hidden) {
-                    continue;
-                }
-                const reviewRow = rowTemplate.content.cloneNode(true);
-                reviewRow.querySelector("[data-review-service]").textContent = row.querySelector("strong").textContent;
-                reviewRow.querySelector("[data-review-price]").textContent = row.querySelector(".order-form__price > :last-child").textContent.trim();
-                reviewRow.querySelector("[data-review-quantity]").textContent = row.querySelector("input").value;
-                serviceRows.append(reviewRow);
-            }
-            reviewRows.replaceChildren(serviceRows);
-            document.querySelector("#review-address").textContent = document.querySelector("#booking-chosen-address").value;
-            document.querySelector("#review-date").textContent = appointment.date.split("-").reverse().join("/");
-            document.querySelector("#review-time").textContent = scheduled ? appointment.time : "Đặt ngay · " + appointment.time + " (dự kiến)";
-            document.querySelector("#review-total").value = laborTotal.value;
-            showBookingStep("review");
-        }
-
-        document.querySelector("#review-booking").addEventListener("click", () => {
-            const now = currentBookingTime();
-            const scheduled = isScheduled();
-            if (!scheduled) {
-                showReview(now, false);
-                return;
-            }
-
-            const date = dateInput.value;
-            const time = timeInput.value;
-            dateInput.min = now.date;
-            if (!date || dateInput.validity.badInput || dateInput.validity.rangeOverflow) {
-                showAppointmentError(dateInput, "Chọn ngày hẹn hợp lệ.");
-                return;
-            }
-            if (!time || !timeInput.validity.valid) {
-                showAppointmentError(timeInput, "Chọn giờ hẹn từ 08:00 đến 18:00.");
-                return;
-            }
-            if (date + "T" + time <= now.date + "T" + now.time) {
-                showAppointmentError(date < now.date ? dateInput : timeInput, "Ngày và giờ hẹn phải sau thời điểm hiện tại.");
-                return;
-            }
-            showReview({date, time}, true);
-        });
+    function appointmentError(field, message) {
+        showError("Lịch hẹn chưa hợp lệ", message, field);
     }
 
-    function setupOrderSubmission() {
-        const form = document.querySelector("#place-order-form");
-        const submitButton = document.querySelector("#place-order");
-        const backButton = document.querySelector("#back-to-time");
-        const chosenAddress = document.querySelector("#booking-chosen-address");
-        const errorDialog = document.querySelector("#booking-submit-error");
-        const errorMessage = document.querySelector("#booking-submit-message");
+    byId("review-booking").onclick = () => {
+        const now = nowInVietnam();
+        const scheduled = type.value === "SCHEDULED_BOOKING";
+        date.min = now.slice(0, 10);
+        if (scheduled) {
+            if (!date.value || date.validity.rangeOverflow) {
+                return appointmentError(date, "Chọn ngày hẹn hợp lệ.");
+            }
+            if (!time.validity.valid) return appointmentError(time, "Chọn giờ hẹn từ 08:00 đến 18:00.");
+            if (date.value + "T" + time.value <= now) {
+                return appointmentError(date.value < date.min ? date : time, "Ngày và giờ hẹn phải sau thời điểm hiện tại.");
+            }
+        }
 
-        submitButton.disabled = false;
-        form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            if (submitButton.disabled) {
+        byId("review-address").textContent = fields.address.value;
+        const day = scheduled ? date.value : date.min;
+        byId("review-date").textContent = day.split("-").reverse().join("/");
+        byId("review-time").textContent = scheduled ? time.value : "Đặt ngay · " + now.slice(11) + " (dự kiến)";
+        byId("review-total").value = total.value;
+        showStep("review");
+    };
+
+    // 4. Gửi các ô có thuộc tính form="place-order-form" và giữ dữ liệu nếu gửi lỗi.
+    const submit = byId("place-order");
+    const back = byId("back-to-time");
+    back.onclick = () => showStep("time");
+    submit.disabled = false;
+    orderForm.onsubmit = async event => {
+        event.preventDefault();
+        if (submit.disabled || byId("booking-review-panel").hidden) return;
+        submit.disabled = back.disabled = true;
+        submit.textContent = "Đang đặt đơn…";
+        let message;
+        try {
+            const body = new URLSearchParams(new FormData(orderForm));
+            const response = await fetch(orderForm.getAttribute("action"), {method: "POST", body});
+            const url = response.headers.get("Location");
+            if (response.status === 201 && url) {
+                window.location.assign(url);
                 return;
             }
-
-            const body = new URLSearchParams(new FormData(form));
-            const type = document.querySelector('input[name="bookingType"]:checked').value;
-            body.set("bookingType", type);
-            if (type === "SCHEDULED_BOOKING") {
-                body.set("appointmentDate", document.querySelector("#appointment-date").value);
-                body.set("appointmentTime", document.querySelector("#appointment-time").value);
-            }
-            body.set("address", chosenAddress.value);
-            body.set("locationSource", chosenAddress.dataset.source);
-            body.set("latitude", chosenAddress.dataset.latitude);
-            body.set("longitude", chosenAddress.dataset.longitude);
-            for (const row of rows) {
-                if (!row.hidden) {
-                    body.append("serviceId", row.dataset.serviceId);
-                    body.append("quantity", String(row.querySelector("input").valueAsNumber));
-                    body.append("reviewedPrice", row.dataset.price);
-                }
-            }
-
-            // Giữ form tại chỗ để khách có thể sửa hoặc gửi lại khi có lỗi.
-            submitButton.disabled = true;
-            backButton.disabled = true;
-            submitButton.textContent = "Đang đặt đơn…";
-            let navigating = false;
-            try {
-                const response = await fetch(form.action, {method: "POST", body});
-                const destination = response.headers.get("Location");
-                if (response.status === 201 && destination) {
-                    window.location.assign(destination);
-                    navigating = true;
-                    return;
-                }
-                if (response.headers.get("Content-Type")?.startsWith("text/plain")) {
-                    errorMessage.textContent = await response.text();
-                } else {
-                    errorMessage.textContent = "Chưa thể đặt đơn. Vui lòng thử lại.";
-                }
-            } catch {
-                errorMessage.textContent = "Không kết nối được máy chủ. Vui lòng thử lại.";
-            } finally {
-                if (!navigating) {
-                    submitButton.disabled = false;
-                    backButton.disabled = false;
-                    submitButton.textContent = "Đặt đơn";
-                }
-            }
-            errorDialog.showModal();
-        });
-    }
-
-    setupLocationStep();
-    setupTimeStep();
-    setupOrderSubmission();
-    updateLaborTotal();
+            message = response.headers.get("Content-Type")?.startsWith("text/plain")
+                ? await response.text() : "Chưa thể đặt đơn. Vui lòng thử lại.";
+        } catch {
+            message = "Không kết nối được máy chủ. Vui lòng thử lại.";
+        }
+        submit.disabled = back.disabled = false;
+        submit.textContent = "Đặt đơn";
+        showError("Chưa thể đặt đơn", message);
+    };
 }

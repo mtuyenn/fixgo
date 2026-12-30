@@ -1,0 +1,7 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:forEach items="Nhận,Đi,Báo giá,Sửa" var="label" varStatus="step">
+    <div class="step_col ${step.count <= currentStep ? 'done' : ''} ${step.count == currentStep ? 'current' : ''}">
+        <span class="bar"></span>
+        <small>${label}</small>
+    </div>
+</c:forEach>

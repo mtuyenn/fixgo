@@ -40,7 +40,7 @@ Cả nhóm dùng chung tên và mật khẩu này trên máy cá nhân nên khô
 4. Chạy web bằng Tomcat. Lần chạy đầu, Hibernate tự tạo 18 bảng trong database `fixgo`.
 Nếu web không chạy, kiểm tra PostgreSQL đã bật và đã làm bước 2 chưa.
 
-Khi thử trên `localhost`, nhấn Enter ở ô địa chỉ đặt đơn để tìm vị trí bằng [máy chủ demo Photon](https://github.com/komoot/photon#demo-server). Khi triển khai, đặt tham số context Tomcat `fixgo.geocoder.url` thành URL `/api/` của máy chủ Photon riêng và cho phép origin của ứng dụng qua CORS. Khi chưa cấu hình, khách vẫn có thể đặt ghim trực tiếp trên bản đồ.
+Hồ sơ và đặt đơn dùng chung ArcGIS để tìm địa chỉ trong khu vực TP.HCM. Khi đặt đơn, nhấn Enter để tìm, kiểm tra vị trí rồi bấm trên bản đồ nếu cần chỉnh ghim.
 
 ## Làm việc với Git
 

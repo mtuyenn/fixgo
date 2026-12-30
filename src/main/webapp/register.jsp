@@ -10,7 +10,7 @@
     <title>Đăng ký - HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
-    <link rel="stylesheet" href="<c:url value='/css/register.css'/>">
+    <link rel="stylesheet" href="<c:url value='/css/auth.css'/>">
     <script src="<c:url value='/js/register.js'/>"></script>
 </head>
 <body>
@@ -87,38 +87,38 @@
                         <div class="roles">
                             <label>
                                 <input type="radio" name="role" value="CUSTOMER"
-                                       ${empty role || role == 'CUSTOMER' ? 'checked' : ''}>
+                                       ${empty param.role || param.role == 'CUSTOMER' ? 'checked' : ''}>
                                 Khách hàng
                             </label>
                             <label>
                                 <input type="radio" name="role" value="TECHNICIAN"
-                                       ${role == 'TECHNICIAN' ? 'checked' : ''}>
+                                       ${param.role == 'TECHNICIAN' ? 'checked' : ''}>
                                 Kỹ thuật viên
                             </label>
                         </div>
 
                         <label for="fullName">Họ và tên</label>
                         <input type="text" id="fullName" name="fullName" class="text_input"
-                               placeholder="Nhập họ và tên" value="<c:out value='${fullName}'/>" required>
+                               placeholder="Nhập họ và tên" value="<c:out value='${param.fullName}'/>" required>
 
                         <div class="two_cols">
                             <div>
                                 <label for="phoneNumber">Số điện thoại</label>
                                 <input type="tel" id="phoneNumber" name="phoneNumber" class="text_input"
                                        placeholder="10 chữ số" pattern="[0-9]{10}" maxlength="10"
-                                       value="<c:out value='${phoneNumber}'/>" required>
+                                       value="<c:out value='${param.phoneNumber}'/>" required>
                             </div>
                             <div>
                                 <label for="nationalId">Số CCCD</label>
                                 <input type="text" id="nationalId" name="nationalId" class="text_input"
                                        placeholder="12 chữ số" pattern="[0-9]{12}" maxlength="12"
-                                       value="<c:out value='${nationalId}'/>">
+                                       value="<c:out value='${param.nationalId}'/>">
                             </div>
                         </div>
 
                         <label for="email">Email</label>
                         <input type="email" id="email" name="email" class="text_input icon_mail"
-                               placeholder="Nhập email của bạn" value="<c:out value='${email}'/>" required>
+                               placeholder="Nhập email của bạn" value="<c:out value='${param.email}'/>" required>
 
                         <div class="two_cols">
                             <div>

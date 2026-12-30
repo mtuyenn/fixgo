@@ -1,15 +1,13 @@
 package com.fixgo.controller;
 
+import com.fixgo.util.FormUtil;
+import com.fixgo.model.dao.InvoiceDAO;
 import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.entity.billing.Invoice;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.order.ServiceOrder;
-import com.fixgo.model.entity.order.ServiceOrderProcessing;
-import com.fixgo.model.enumeration.OrderProcessingStatus;
-import com.fixgo.model.enumeration.Role;
 import com.fixgo.service.PaymentService;
 import com.fixgo.util.VnPayUtil;
-import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -25,31 +23,23 @@ import java.util.Map;
 @WebServlet(urlPatterns = {"/payment", "/payment/return", "/technician/payment"})
 public class PaymentServlet extends HttpServlet {
 
+    private final InvoiceDAO invoiceDAO = new InvoiceDAO();
     private final PaymentService paymentService = new PaymentService();
     private final ServiceOrderDAO serviceOrderDAO = new ServiceOrderDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession(false);
-        Account account = (session != null) ? (Account) session.getAttribute("account") : null;
-        if (account == null || account.getUser() == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
+        HttpSession session = request.getSession();
+        Account account = (Account) request.getAttribute("account");
 
-        String includedPath = (String) request.getAttribute(RequestDispatcher.INCLUDE_SERVLET_PATH);
-        String path = (includedPath != null) ? includedPath : request.getServletPath();
-
+        String path = request.getServletPath();
         if ("/payment/return".equals(path)) {
             handleVnPayReturn(request, response, session, account);
             return;
         }
 
-        Long orderId = parseLong(request.getParameter("orderId"));
-        if (orderId == null && request.getAttribute("order") instanceof ServiceOrder existingOrder) {
-            orderId = existingOrder.getServiceOrderId();
-        }
+        Long orderId = FormUtil.positiveId(request.getParameter("orderId"));
         if (orderId == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
@@ -63,200 +53,97 @@ public class PaymentServlet extends HttpServlet {
 
         Long userId = account.getUser().getUserId();
         boolean technicianView = "/technician/payment".equals(path);
-        if (technicianView) {
-            ServiceOrderProcessing processing = order.getProcessing();
-            if (account.getRole() != Role.TECHNICIAN
-                    || processing == null
-                    || processing.getTechnician() == null
-                    || !processing.getTechnician().getUserId().equals(userId)) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
-        } else {
-            if (account.getRole() != Role.CUSTOMER
-                    || !order.getCustomer().getUserId().equals(userId)) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
+        boolean allowed = technicianView ? order.assignedTo(userId) : order.belongsToCustomer(userId);
+        if (!allowed) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
         }
 
-        Invoice invoice = paymentService.findByOrderId(orderId);
-        boolean paid = PaymentService.isPaid(invoice);
-        boolean codWaiting = !paid && invoice != null
-                && paymentService.isCodWaiting(invoice.getInvoiceId());
+        Invoice invoice = invoiceDAO.findByOrderId(orderId);
 
         request.setAttribute("order", order);
         request.setAttribute("invoice", invoice);
-        request.setAttribute("paid", paid);
-        request.setAttribute("codWaiting", codWaiting);
+        if (invoice != null) {
+            request.setAttribute("codWaiting", paymentService.isCodWaiting(invoice.getInvoiceId()));
+        }
 
         String viewPath = technicianView ? "/parts/cod_confirm.jsp" : "/parts/invoice.jsp";
-        if (includedPath != null) {
-            request.getRequestDispatcher(viewPath).include(request, response);
-        } else {
-            request.getRequestDispatcher(viewPath).forward(request, response);
-        }
+        request.getRequestDispatcher(viewPath).forward(request, response);
     }
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");
-        HttpSession session = request.getSession(false);
-        Account account = (session != null) ? (Account) session.getAttribute("account") : null;
-        if (account == null || account.getUser() == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-
-        String path = request.getServletPath();
-        if ("/payment".equals(path)) {
-            handleCustomerPayment(request, response, session, account);
-        } else if ("/technician/payment".equals(path)) {
-            handleTechnicianConfirmCod(request, response, session, account);
-        } else {
+        if ("/payment/return".equals(request.getServletPath())) {
             response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
-        }
-    }
-
-    // khách hàng chọn thanh toán hóa đơn qua VNPay hoặc tiền mặt (COD)
-    private void handleCustomerPayment(HttpServletRequest request, HttpServletResponse response,
-                                       HttpSession session, Account account) throws IOException {
-        if (account.getRole() != Role.CUSTOMER) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-
-        Long invoiceId = parseLong(request.getParameter("invoiceId"));
-        if (invoiceId == null) {
+        Long id = FormUtil.positiveId(request.getParameter("invoiceId"));
+        if (id == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-
-        Invoice invoice = paymentService.findById(invoiceId);
+        Invoice invoice = invoiceDAO.findByIdWithDetails(id);
         if (invoice == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
-        Long customerId = account.getUser().getUserId();
-        if (!invoice.getServiceOrder().getCustomer().getUserId().equals(customerId)) {
+        ServiceOrder order = invoice.getServiceOrder();
+        Account account = (Account) request.getAttribute("account");
+        Long userId = account.getUser().getUserId();
+        boolean technician = "/technician/payment".equals(request.getServletPath());
+        boolean allowed = technician ? order.assignedTo(userId) : order.belongsToCustomer(userId);
+        if (!allowed) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
 
-        Long orderId = invoice.getServiceOrder().getServiceOrderId();
-        String detailUrl = request.getContextPath()
-                + "/customer/orders?action=detail&id=" + orderId;
-
-        if (PaymentService.isPaid(invoice)) {
-            session.setAttribute("message", "Hóa đơn này đã được thanh toán.");
-            response.sendRedirect(detailUrl);
-            return;
-        }
-
+        HttpSession session = request.getSession();
         String method = request.getParameter("method");
-        if ("vnpay".equals(method)) {
-            ServiceOrderProcessing processing = invoice.getServiceOrder().getProcessing();
-            if (processing == null
-                    || processing.getProcessingStatus() != OrderProcessingStatus.COMPLETED) {
-                session.setAttribute("error", "Đơn dịch vụ chưa ở trạng thái hoàn thành để thanh toán.");
-                response.sendRedirect(detailUrl);
+        String destination = technician ? "/technician/my-orders?orderId=" : "/customer/orders?action=detail&id=";
+        try {
+            if (technician) {
+                boolean paid = paymentService.confirmCodByTechnician(invoice, userId);
+                session.setAttribute("message", paid ? "Đã xác nhận thu tiền mặt." : "Hóa đơn này đã được thanh toán.");
+            } else if (PaymentService.isPaid(invoice)) {
+                session.setAttribute("detailMessage", "Hóa đơn này đã được thanh toán.");
+            } else if ("cod".equals(method)) {
+                paymentService.requestCodByCustomer(invoice, userId);
+                session.setAttribute("detailMessage", "Đã chọn thanh toán tiền mặt.");
+            } else if ("cancel_cod".equals(method)) {
+                paymentService.cancelCodRequest(invoice, userId);
+            } else if ("vnpay".equals(method)) {
+                PaymentService.checkCompleted(invoice);
+                String reference = VnPayUtil.buildTxnRef("INV", id);
+                String returnUrl = VnPayUtil.buildReturnUrl(request, "/payment/return");
+                response.sendRedirect(VnPayUtil.buildPaymentUrl(reference, invoice.getTotalAmount(),
+                        "Thanh toan hoa don #" + id, returnUrl, request.getRemoteAddr()));
+                return;
+            } else {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                 return;
             }
-            String txnRef = VnPayUtil.buildTxnRef("INV", invoiceId);
-            String returnUrl = VnPayUtil.buildReturnUrl(request, "/payment/return");
-            String payUrl = VnPayUtil.buildPaymentUrl(
-                    txnRef, invoice.getTotalAmount(), "Thanh toan hoa don #" + invoiceId,
-                    returnUrl, request.getRemoteAddr());
-            response.sendRedirect(payUrl);
-            return;
-        }
-
-        if ("cod".equals(method)) {
-            try {
-                paymentService.requestCodByCustomer(invoiceId, customerId);
-                session.setAttribute("message", "Đã chọn thanh toán tiền mặt.");
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                session.setAttribute("error", e.getMessage());
-            }
-            response.sendRedirect(detailUrl);
-            return;
-        }
-
-        if ("cancel_cod".equals(method)) {
-            try {
-                paymentService.cancelCodRequest(invoiceId, customerId);
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                session.setAttribute("error", e.getMessage());
-            }
-            response.sendRedirect(detailUrl);
-            return;
-        }
-
-        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-    }
-
-    // kỹ thuật viên xác nhận đã nhận đủ tiền mặt từ khách cho hóa đơn COD
-    private void handleTechnicianConfirmCod(HttpServletRequest request, HttpServletResponse response,
-                                            HttpSession session, Account account) throws IOException {
-        if (account.getRole() != Role.TECHNICIAN) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
-
-        Long invoiceId = parseLong(request.getParameter("invoiceId"));
-        if (invoiceId == null) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-            return;
-        }
-
-        Invoice invoice = paymentService.findById(invoiceId);
-        if (invoice == null) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return;
-        }
-
-        ServiceOrderProcessing processing = invoice.getServiceOrder().getProcessing();
-        Long technicianId = account.getUser().getUserId();
-        if (processing == null
-                || processing.getTechnician() == null
-                || !processing.getTechnician().getUserId().equals(technicianId)) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
-
-        Long orderId = invoice.getServiceOrder().getServiceOrderId();
-        try {
-            boolean completed = paymentService.confirmCodByTechnician(invoiceId, technicianId);
-            session.setAttribute("message", completed
-                    ? "Đã xác nhận thu tiền mặt."
-                    : "Hóa đơn này đã được thanh toán.");
         } catch (IllegalArgumentException | IllegalStateException e) {
-            session.setAttribute("error", e.getMessage());
+            session.setAttribute(technician ? "error" : "detailMessage", e.getMessage());
         }
-        response.sendRedirect(request.getContextPath() + "/technician/my-orders?orderId=" + orderId);
+        response.sendRedirect(request.getContextPath() + destination + order.getServiceOrderId());
     }
 
     // đón callback từ VNPay, kiểm tra chữ ký và quay về trang chi tiết đơn hàng (mẫu PRG)
     private void handleVnPayReturn(HttpServletRequest request, HttpServletResponse response,
                                    HttpSession session, Account account) throws IOException {
-        if (account.getRole() != Role.CUSTOMER) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
 
         Map<String, String> params = VnPayUtil.extractParams(request);
         Long invoiceId = VnPayUtil.parseIdFromTxnRef(params.get("vnp_TxnRef"), "INV");
-        Invoice invoice = (invoiceId != null) ? paymentService.findById(invoiceId) : null;
+        Invoice invoice = (invoiceId != null) ? invoiceDAO.findByIdWithDetails(invoiceId) : null;
 
         if (invoice == null) {
-            session.setAttribute("error", "Không tìm thấy hóa đơn thanh toán hợp lệ.");
-            response.sendRedirect(request.getContextPath() + "/customer/orders");
+            session.setAttribute("listMessage", "Không tìm thấy hóa đơn thanh toán hợp lệ.");
+            response.sendRedirect(request.getContextPath() + "/customer/orders?action=list");
             return;
         }
-        if (!invoice.getServiceOrder().getCustomer().getUserId()
-                .equals(account.getUser().getUserId())) {
+        if (!invoice.getServiceOrder().belongsToCustomer(account.getUser().getUserId())) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
@@ -266,7 +153,7 @@ public class PaymentServlet extends HttpServlet {
                 + "/customer/orders?action=detail&id=" + orderId;
 
         if (!VnPayUtil.isSuccessResponse(params)) {
-            session.setAttribute("error", "Thanh toán không thành công hoặc giao dịch đã bị hủy.");
+            session.setAttribute("detailMessage", "Thanh toán không thành công hoặc giao dịch đã bị hủy.");
             response.sendRedirect(detailUrl);
             return;
         }
@@ -279,22 +166,10 @@ public class PaymentServlet extends HttpServlet {
 
         try {
             paymentService.completeVnPayPayment(invoiceId, transactionId, paidAmount);
-            session.setAttribute("message", "Thanh toán hóa đơn qua VNPay thành công.");
+            session.setAttribute("detailMessage", "Thanh toán hóa đơn qua VNPay thành công.");
         } catch (IllegalArgumentException | IllegalStateException e) {
-            session.setAttribute("error", e.getMessage());
+            session.setAttribute("detailMessage", e.getMessage());
         }
         response.sendRedirect(detailUrl);
-    }
-
-    private static Long parseLong(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            long value = Long.parseLong(raw.trim());
-            return value > 0 ? value : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 }

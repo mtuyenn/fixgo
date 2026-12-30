@@ -1,63 +1,51 @@
-var $ = function(id) {
-    return document.getElementById(id);
-};
-
-// mở, đóng menu trên điện thoại: body có class menu_open là menu đang mở
-var toggleMenu = function() {
-    var body = document.getElementsByTagName("body")[0];
-    if (body.hasAttribute("class")) {
-        body.removeAttribute("class");
-    } else {
-        body.setAttribute("class", "menu_open");
-    }
-};
-
 // Mỗi lần bấm mũi tên thì cuộn qua một nhóm dịch vụ.
-var setupGroups = function() {
-    var groups = $("groups");
-    var previous = $("previous_group");
-    var next = $("next_group");
+function setupGroups(groups) {
+    const previous = document.getElementById("previous_group");
+    const next = document.getElementById("next_group");
 
-    var updateButtons = function() {
-        var end = groups.scrollWidth - groups.clientWidth;
+    function updateButtons() {
+        const end = groups.scrollWidth - groups.clientWidth;
         previous.hidden = end <= 1;
         next.hidden = end <= 1;
         previous.disabled = groups.scrollLeft <= 1;
         next.disabled = groups.scrollLeft >= end - 1;
-    };
+    }
 
-    var moveGroup = function(direction) {
-        var distance = groups.children[1].offsetLeft - groups.children[0].offsetLeft;
+    function moveGroup(direction) {
+        const distance = groups.children[1].offsetLeft - groups.children[0].offsetLeft;
         groups.scrollBy({ left: direction * distance, behavior: "smooth" });
-    };
+    }
 
     previous.onclick = function() { moveGroup(-1); };
     next.onclick = function() { moveGroup(1); };
     groups.onscroll = updateButtons;
     window.addEventListener("resize", updateButtons);
     updateButtons();
-};
+}
 
-window.onload = function() {
-    if ($("groups") && $("groups").children.length > 1) {
-        setupGroups();
-    }
+document.addEventListener("DOMContentLoaded", function () {
+    const menuButton = document.getElementById("menu_button");
+    const menu = document.getElementById("menu");
+    if (menuButton && menu) {
+        function setMenuOpen(open) {
+            document.body.classList.toggle("menu_open", open);
+            menuButton.setAttribute("aria-expanded", open);
+            menuButton.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
+        }
 
-    const menuButton = $("menu_button");
-    const menu = $("menu");
-    if (!menuButton || !menu) {
-        return;
-    }
-    menuButton.onclick = toggleMenu;
+        menuButton.addEventListener("click", function () {
+            setMenuOpen(!document.body.classList.contains("menu_open"));
+        });
 
-    // bấm một mục trong menu thì đóng menu lại
-    var menuLinks = menu.getElementsByTagName("a");
-    for (var i = 0; i < menuLinks.length; i++) {
-        menuLinks[i].onclick = function() {
-            var body = document.getElementsByTagName("body")[0];
-            if (body.hasAttribute("class")) {
-                toggleMenu();
+        menu.addEventListener("click", function (event) {
+            if (event.target.closest("a")) {
+                setMenuOpen(false);
             }
-        };
+        });
     }
-};
+
+    const groups = document.getElementById("groups");
+    if (groups && groups.children.length > 1) {
+        setupGroups(groups);
+    }
+});

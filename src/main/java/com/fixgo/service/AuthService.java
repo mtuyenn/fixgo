@@ -4,9 +4,8 @@ import com.fixgo.model.dao.AccountDAO;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.identity.*;
 import com.fixgo.model.enumeration.*;
-import com.fixgo.util.MailUtil;
+import com.fixgo.util.FormUtil;
 import com.fixgo.util.PasswordUtil;
-import jakarta.mail.MessagingException;
 
 import java.util.Locale;
 
@@ -24,15 +23,8 @@ public class AuthService {
             return "Vui lòng nhập đầy đủ họ tên, số điện thoại, email và mật khẩu.";
         }
 
-        if (!phone.trim().matches("[0-9]{10}")) {
-            return "Số điện thoại phải gồm đúng 10 chữ số.";
-        }
-
-        String cleanNationalId = (nationalId == null || nationalId.isBlank()) ? null : nationalId.trim();
-        if (cleanNationalId != null && !cleanNationalId.matches("[0-9]{12}")) {
-            return "Số CCCD phải gồm đúng 12 chữ số.";
-        }
-
+        String error = FormUtil.contactError(phone, nationalId);
+        if (error != null) return error;
         if (password.length() < 6 || !password.equals(confirmPassword)) {
             return "Mật khẩu phải từ 6 ký tự và khớp với ô nhập lại.";
         }
@@ -42,7 +34,7 @@ public class AuthService {
             return "Email này đã được đăng ký. Vui lòng đăng nhập để tiếp tục.";
         }
 
-        if (accountDAO.existsByNationalId(cleanNationalId, null)) {
+        if (accountDAO.existsByNationalId(nationalId == null ? null : nationalId.trim(), null)) {
             return "Số CCCD này đã được đăng ký ở tài khoản khác.";
         }
 
@@ -73,30 +65,5 @@ public class AuthService {
         Account account = new Account(cleanEmail, passwordHash, accountRole, user);
         accountDAO.save(account);
         return account;
-    }
-
-    // lấy tài khoản đang chờ xác minh theo ID; trả về null nếu không tồn tại hoặc đã đổi trạng thái
-    public Account getPendingAccount(Long accountId) {
-        if (accountId == null) {
-            return null;
-        }
-        Account account = accountDAO.findById(accountId);
-        if (account == null || account.getStatus() != AccountStatus.PENDING_VERIFICATION) {
-            return null;
-        }
-        return account;
-    }
-
-    // sinh mã OTP 6 số và gửi email
-    public String sendNewOtp(String toEmail) throws MessagingException {
-        String code = MailUtil.generateCode();
-        MailUtil.sendVerificationEmail(toEmail, code);
-        return code;
-    }
-
-    // kích hoạt tài khoản sang ACTIVE và xóa bộ đếm giới hạn gửi thư
-    public void activateAccount(Long accountId) {
-        accountDAO.activatePendingAccount(accountId);
-        MailUtil.clearTracking(accountId);
     }
 }

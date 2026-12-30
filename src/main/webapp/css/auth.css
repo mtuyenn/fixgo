@@ -1,7 +1,4 @@
-/* register.css: style riêng cho trang đăng ký (register.jsp)
-   bố cục 2 cột Desktop đồng bộ với Figma PC. Đăng nhập (login.css) */
-
-#register {
+#login, #register {
     max-width: 1440px;
     margin: 0 auto;
     padding: 40px 96px 40px 80px;
@@ -14,16 +11,27 @@ main {
     padding-top: 28px;
 }
 
-/* cột trái: form đăng ký hoặc xác minh OTP */
-.register_form {
+#login main {
+    padding-top: 36px;
+}
+
+.login_form, .register_form {
     float: left;
-    width: 440px;
     margin-left: 70px;
+}
+
+.login_form {
+    width: 420px;
+    padding-top: 104px;
+}
+
+.register_form {
+    width: 440px;
     padding-top: 12px;
 }
 
 /* cột phải: ảnh minh họa Desktop giống trang đăng nhập */
-.register_photo {
+.login_photo, .register_photo {
     float: right;
     width: 50%;
     max-width: 670px;
@@ -43,29 +51,36 @@ h1 {
     color: #56657F;
 }
 
-/* hộp thông báo lỗi và thông báo gửi lại mã */
-.error {
+/* Thông báo và biểu mẫu */
+.error, .notice, form {
     margin-top: 24px;
-    padding: 14px 16px 14px 52px;
-    border: 1px solid #FECDCA;
+}
+
+#login .error, #login form {
+    margin-top: 40px;
+}
+
+#login .error + form {
+    margin-top: 24px;
+}
+
+.error, .notice {
+    padding: 14px 16px;
     border-radius: 14px;
-    background: #FEF3F2 url("../images/icons/alert.svg") no-repeat 16px 15px;
     font-weight: 600;
+}
+
+.error {
+    padding-left: 52px;
+    border: 1px solid #FECDCA;
+    background: #FEF3F2 url("../images/icons/alert.svg") no-repeat 16px 15px;
     color: #B42318;
 }
 
 .notice {
-    margin-top: 24px;
-    padding: 14px 16px;
     border: 1px solid #DCE4F0;
-    border-radius: 14px;
     background-color: #EAF1FE;
-    font-weight: 600;
     color: #1557D6;
-}
-
-form {
-    margin-top: 24px;
 }
 
 /* chọn vai trò khách hàng hoặc kỹ thuật viên */
@@ -95,6 +110,10 @@ label {
     font-weight: 600;
 }
 
+#login label {
+    margin-bottom: 8px;
+}
+
 .text_input {
     display: block;
     width: 100%;
@@ -119,6 +138,36 @@ label {
 
 .text_input:focus {
     border-color: #1557D6;
+}
+
+#login .text_input {
+    padding: 16px 16px 16px 52px;
+    margin-bottom: 0;
+    line-height: 26px;
+    background-position: 16px center;
+}
+
+#login #email {
+    margin-bottom: 20px;
+}
+
+#login #password {
+    padding-right: 52px;
+}
+
+/* nút con mắt nằm bên phải ô mật khẩu */
+.password_box {
+    position: relative;
+}
+
+#show_password {
+    position: absolute;
+    top: 13px;
+    right: 10px;
+    padding: 6px;
+    border: none;
+    background: none;
+    cursor: pointer;
 }
 
 .input_error {
@@ -163,28 +212,32 @@ form .button {
     margin-top: 12px;
 }
 
-.login_link {
+#login form .button {
+    margin-top: 28px;
+}
+
+.register, .login_link {
     margin-top: 24px;
     text-align: center;
     color: #56657F;
 }
 
-.login_link a {
+.register a, .login_link a {
     font-weight: 600;
     color: #1557D6;
 }
 
 /* màn hình nhỏ hơn 1200px */
 @media only screen and (max-width: 1199px) {
-    #register {
+    #login, #register {
         padding: 40px;
     }
 
-    .register_form {
+    .login_form, .register_form {
         margin-left: 0;
     }
 
-    .register_photo {
+    .login_photo, .register_photo {
         width: 45%;
         margin-top: 40px;
     }
@@ -192,22 +245,30 @@ form .button {
 
 /* máy tính bảng và điện thoại: ẩn ảnh, form chiếm toàn bộ chiều ngang */
 @media only screen and (max-width: 959px) {
-    #register {
+    #login, #register {
         max-width: 560px;
         padding: 20px;
+    }
+
+    #login main {
+        padding-top: 48px;
+    }
+
+    #login .error, #login form {
+        margin-top: 28px;
     }
 
     main {
         padding-top: 32px;
     }
 
-    .register_form {
+    .login_form, .register_form {
         float: none;
         width: auto;
         padding-top: 0;
     }
 
-    .register_photo {
+    .login_photo, .register_photo {
         display: none;
     }
 

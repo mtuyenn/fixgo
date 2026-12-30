@@ -15,25 +15,21 @@ import com.fixgo.model.entity.order.ServiceOrderProcessing;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.model.enumeration.PaymentMethod;
+import com.fixgo.service.MyOrderService;
 import com.fixgo.service.PaymentService;
 import com.fixgo.service.QuotationService;
 import com.fixgo.service.QuotationService.MaterialInput;
 import com.fixgo.util.JpaUtil;
 import com.fixgo.util.VnPayUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.Persistence;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -45,41 +41,16 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 // kiểm thử chức năng lập hóa đơn, thanh toán VNPay (cộng 100% vào ví) và xác nhận thu tiền mặt COD
-class PaymentServiceTest {
-
-    private static EntityManagerFactory testEmf;
+class PaymentServiceTest extends DatabaseTest {
 
     private final QuotationService quotationService = new QuotationService();
     private final PaymentService paymentService = new PaymentService();
     private final InvoiceDAO invoiceDAO = new InvoiceDAO();
     private final WalletDAO walletDAO = new WalletDAO();
 
-    @BeforeAll
-    static void initH2() throws Exception {
-        Map<String, Object> props = new HashMap<>();
-        props.put("jakarta.persistence.jdbc.driver", "org.h2.Driver");
-        props.put("jakarta.persistence.jdbc.url",
-                "jdbc:h2:mem:fixgo_payment_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000");
-        props.put("jakarta.persistence.jdbc.user", "sa");
-        props.put("jakarta.persistence.jdbc.password", "");
-        props.put("hibernate.hbm2ddl.auto", "create-drop");
-        props.put("hibernate.show_sql", "false");
-        testEmf = Persistence.createEntityManagerFactory("fixgoPU", props);
-
-        Field emfField = JpaUtil.class.getDeclaredField("emf");
-        emfField.setAccessible(true);
-        emfField.set(null, testEmf);
-    }
-
     @AfterAll
-    static void closeH2() throws Exception {
+    static void clearCod() {
         PaymentService.clearWaitingCod();
-        Field emfField = JpaUtil.class.getDeclaredField("emf");
-        emfField.setAccessible(true);
-        emfField.set(null, null);
-        if (testEmf != null && testEmf.isOpen()) {
-            testEmf.close();
-        }
     }
 
     @BeforeEach
@@ -156,37 +127,54 @@ class PaymentServiceTest {
                 "Thay tụ quạt",
                 List.of(new MaterialInput("Tụ quạt", "cái", new BigDecimal("150000"), 1))
         );
-        updateOrderStatus(s.orderId(), OrderProcessingStatus.COMPLETED);
-        return paymentService.createInvoiceForOrder(s.orderId());
+        assertNull(new MyOrderService().completeOrder(s.orderId(), s.techId()));
+        return invoiceDAO.findByOrderId(s.orderId());
     }
 
-    // chỉ lập hóa đơn khi đơn đã COMPLETED và có báo giá APPROVED (300.000 công + 150.000 vật tư = 450.000)
+    // Đi qua đúng luồng hoàn thành của thợ: 300.000 công + 150.000 vật tư = 450.000.
     @Test
     void testCreateInvoiceRequiresCompletedOrderAndApprovedQuotation() {
         Seed s = seedOrderOnTheWay(BigDecimal.ZERO);
+        MyOrderService orders = new MyOrderService();
+        assertNotNull(orders.completeOrder(s.orderId(), s.techId()));
+        assertNull(invoiceDAO.findByOrderId(s.orderId()));
 
-        assertThrows(IllegalStateException.class,
-                () -> paymentService.createInvoiceForOrder(s.orderId()));
-
-        quotationService.approveQuotation(
-                s.orderId(),
-                s.techId(),
-                "Thay tụ quạt",
-                List.of(new MaterialInput("Tụ quạt", "cái", new BigDecimal("150000"), 1))
-        );
-        assertThrows(IllegalStateException.class,
-                () -> paymentService.createInvoiceForOrder(s.orderId()));
-
-        updateOrderStatus(s.orderId(), OrderProcessingStatus.COMPLETED);
-        Invoice created = paymentService.createInvoiceForOrder(s.orderId());
+        Invoice created = seedCompletedOrderWithInvoice(s);
         assertNotNull(created.getInvoiceId());
         assertEquals(0, new BigDecimal("300000").compareTo(created.getLaborCost()));
         assertEquals(0, new BigDecimal("150000").compareTo(created.getMaterialCost()));
         assertEquals(0, new BigDecimal("450000").compareTo(created.getTotalAmount()));
         assertNull(created.getPayment());
 
-        Invoice duplicateCall = paymentService.createInvoiceForOrder(s.orderId());
-        assertEquals(created.getInvoiceId(), duplicateCall.getInvoiceId());
+        assertNotNull(orders.completeOrder(s.orderId(), s.techId()));
+        assertEquals(created.getInvoiceId(), invoiceDAO.findByOrderId(s.orderId()).getInvoiceId());
+    }
+
+    @Test
+    void completeOrderChecksOwnerAndSavesInvoiceOnce() {
+        Seed s = seedOrderOnTheWay(BigDecimal.ZERO);
+        quotationService.approveQuotation(s.orderId(), s.techId(), "Không thay vật tư", List.of());
+        MyOrderService orders = new MyOrderService();
+        assertNotNull(orders.completeOrder(s.orderId(), s.customerId()));
+        assertNull(invoiceDAO.findByOrderId(s.orderId()));
+        assertNull(orders.completeOrder(s.orderId(), s.techId()));
+        Invoice invoice = invoiceDAO.findByOrderId(s.orderId());
+        assertEquals(0, new BigDecimal("300000").compareTo(invoice.getTotalAmount()));
+        assertNotNull(orders.completeOrder(s.orderId(), s.techId()));
+        assertEquals(invoice.getInvoiceId(), invoiceDAO.findByOrderId(s.orderId()).getInvoiceId());
+    }
+
+    @Test
+    void failedInvoiceLeavesOrderInProgress() {
+        Seed s = seedOrderOnTheWay(BigDecimal.ZERO);
+        // Giả lập đơn đang sửa nhưng thiếu báo giá. Không được lưu riêng trạng thái hoàn thành.
+        updateOrderStatus(s.orderId(), OrderProcessingStatus.IN_PROGRESS);
+        assertNotNull(new MyOrderService().completeOrder(s.orderId(), s.techId()));
+        assertNull(invoiceDAO.findByOrderId(s.orderId()));
+        try (EntityManager em = JpaUtil.getEntityManager()) {
+            ServiceOrderProcessing processing = em.find(ServiceOrderProcessing.class, s.orderId());
+            assertEquals(OrderProcessingStatus.IN_PROGRESS, processing.getProcessingStatus());
+        }
     }
 
     // thanh toán VNPay cộng trọn 100% tiền hóa đơn vào ví thợ đúng một lần (TC15 chống cộng trùng)
@@ -210,7 +198,7 @@ class PaymentServiceTest {
         assertFalse(duplicateSameTxn);
         assertFalse(duplicateOtherTxn);
 
-        Invoice paidInvoice = paymentService.findById(invoice.getInvoiceId());
+        Invoice paidInvoice = invoiceDAO.findByIdWithDetails(invoice.getInvoiceId());
         assertTrue(PaymentService.isPaid(paidInvoice));
         assertEquals(PaymentMethod.VNPAY, paidInvoice.getPayment().getPaymentMethod());
         assertEquals("VNP-9901", paidInvoice.getPayment().getTransactionId());
@@ -227,33 +215,31 @@ class PaymentServiceTest {
         Long invoiceId = invoice.getInvoiceId();
 
         assertThrows(IllegalStateException.class,
-                () -> paymentService.confirmCodByTechnician(invoiceId, s.techId()));
+                () -> paymentService.confirmCodByTechnician(invoiceDAO.findByIdWithDetails(invoiceId), s.techId()));
         assertThrows(IllegalStateException.class,
-                () -> paymentService.requestCodByCustomer(invoiceId, s.customerId() + 999));
+                () -> paymentService.requestCodByCustomer(invoiceDAO.findByIdWithDetails(invoiceId), s.customerId() + 999));
 
-        paymentService.requestCodByCustomer(invoiceId, s.customerId());
+        paymentService.requestCodByCustomer(invoiceDAO.findByIdWithDetails(invoiceId), s.customerId());
         assertTrue(paymentService.isCodWaiting(invoiceId));
-        assertTrue(invoiceDAO.findUnpaidInvoices().stream()
-                .anyMatch(i -> i.getInvoiceId().equals(invoiceId)));
+        assertNull(invoiceDAO.findByIdWithDetails(invoiceId).getPayment());
 
-        paymentService.cancelCodRequest(invoiceId, s.customerId());
+        paymentService.cancelCodRequest(invoiceDAO.findByIdWithDetails(invoiceId), s.customerId());
         assertFalse(paymentService.isCodWaiting(invoiceId));
 
-        paymentService.requestCodByCustomer(invoiceId, s.customerId());
+        paymentService.requestCodByCustomer(invoiceDAO.findByIdWithDetails(invoiceId), s.customerId());
         assertThrows(IllegalStateException.class,
-                () -> paymentService.confirmCodByTechnician(invoiceId, s.techId() + 999));
+                () -> paymentService.confirmCodByTechnician(invoiceDAO.findByIdWithDetails(invoiceId), s.techId() + 999));
 
-        boolean confirmed = paymentService.confirmCodByTechnician(invoiceId, s.techId());
+        boolean confirmed = paymentService.confirmCodByTechnician(invoiceDAO.findByIdWithDetails(invoiceId), s.techId());
         assertTrue(confirmed);
         assertFalse(paymentService.isCodWaiting(invoiceId));
-        assertFalse(paymentService.confirmCodByTechnician(invoiceId, s.techId()));
+        assertFalse(paymentService.confirmCodByTechnician(invoiceDAO.findByIdWithDetails(invoiceId), s.techId()));
 
-        Invoice paidInvoice = paymentService.findById(invoiceId);
+        Invoice paidInvoice = invoiceDAO.findByIdWithDetails(invoiceId);
         assertTrue(PaymentService.isPaid(paidInvoice));
         assertEquals(PaymentMethod.COD, paidInvoice.getPayment().getPaymentMethod());
         assertEquals("COD-" + invoiceId, paidInvoice.getPayment().getTransactionId());
-        assertFalse(invoiceDAO.findUnpaidInvoices().stream()
-                .anyMatch(i -> i.getInvoiceId().equals(invoiceId)));
+        assertNotNull(invoiceDAO.findByIdWithDetails(invoiceId).getPayment());
 
         Wallet wallet = walletDAO.findByTechnicianId(s.techId());
         assertEquals(0, new BigDecimal("200000").compareTo(wallet.getBalance()));

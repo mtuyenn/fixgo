@@ -36,9 +36,9 @@
             <img class="lines only-pc" src="<c:url value='/images/hero-lines.svg'/>" alt="">
             <img class="lines only-mobile" src="<c:url value='/images/hero-lines-mobile.svg'/>" alt="">
 
-            <p class="price_tag tag_air">Vệ sinh máy lạnh <b>150.000 đ</b></p>
-            <p class="price_tag tag_lamp">Lắp đèn <b>100.000 đ</b></p>
-            <p class="price_tag tag_socket only-pc">Thay ổ cắm, công tắc <b>80.000 đ</b></p>
+            <p class="price_tag tag_air">Vệ sinh máy lạnh</p>
+            <p class="price_tag tag_lamp">Lắp đèn</p>
+            <p class="price_tag tag_socket only-pc">Thay ổ cắm, công tắc</p>
         </div>
 
         <c:url var="bookingUrl" value="/services"/>
@@ -188,14 +188,9 @@
             <div>
                 <h2>Bạn muốn nhận thêm việc gần nhà?</h2>
                 <p>Tham gia đội thợ HomeFix để chọn việc theo lịch của mình.</p>
-                <c:choose>
-                    <c:when test="${sessionScope.account.role eq 'TECHNICIAN'}">
-                        <a class="button white" href="<c:url value='/technician/orders'/>">Xem đơn đang mời</a>
-                    </c:when>
-                    <c:otherwise>
-                        <a class="button white" href="<c:url value='/register'/>">Đăng ký làm thợ <span aria-hidden="true">→</span></a>
-                    </c:otherwise>
-                </c:choose>
+                <a class="button white" href="<c:url value='/register'/>">
+                    Đăng ký làm thợ <span aria-hidden="true">→</span>
+                </a>
             </div>
         </div>
     </section>
