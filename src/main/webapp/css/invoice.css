@@ -8,10 +8,14 @@
     align-items: start;
 }
 
-.invoice_card {
+.invoice_card,
+.pay_form {
     display: flex;
     flex-direction: column;
     gap: 18px;
+}
+
+.invoice_card {
     padding: 24px;
     border: 1px solid #DCE4F0;
     border-radius: 20px;
@@ -63,12 +67,6 @@
 .text_green {
     color: #027A48;
     font-weight: 700;
-}
-
-.divider {
-    height: 1px;
-    border: 0;
-    background-color: #DCE4F0;
 }
 
 /* danh sách dòng chi phí (tiền công, tiền vật tư, tổng thanh toán) */

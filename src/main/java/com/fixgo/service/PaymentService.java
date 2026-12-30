@@ -19,17 +19,12 @@ import java.util.concurrent.ConcurrentHashMap;
 // nghiệp vụ lập hóa đơn và thanh toán (VNPay cộng 100% vào ví thợ, COD thợ xác nhận thu tiền mặt)
 public class PaymentService {
 
-    // lưu tạm trong bộ nhớ các hóa đơn khách đã chọn COD và đang chờ thợ bấm xác nhận đã thu
+    // lưu tạm trong bộ nhớ các hóa đơn khách đã chọn COD và đang chờ thợ xác nhận đã thu
     private static final Map<Long, LocalDateTime> waitingCodInvoices = new ConcurrentHashMap<>();
 
     private final InvoiceDAO invoiceDAO = new InvoiceDAO();
     private final ServiceOrderDAO serviceOrderDAO = new ServiceOrderDAO();
     private final QuotationDAO quotationDAO = new QuotationDAO();
-
-    // hóa đơn đã gắn bản ghi Payment nghĩa là đã thanh toán xong
-    public static boolean isPaid(Invoice invoice) {
-        return invoice != null && invoice.getPayment() != null;
-    }
 
     public boolean isCodWaiting(Long invoiceId) {
         return invoiceId != null && waitingCodInvoices.containsKey(invoiceId);
@@ -41,7 +36,7 @@ public class PaymentService {
 
     // lập hóa đơn sau khi thợ hoàn thành sửa chữa và đơn đã có báo giá được duyệt
     public Invoice createInvoiceForOrder(Long orderId) {
-        Invoice existing = invoiceDAO.findByOrderIdWithDetails(orderId);
+        Invoice existing = invoiceDAO.findByOrderId(orderId);
         if (existing != null) {
             return existing;
         }
@@ -77,14 +72,8 @@ public class PaymentService {
 
     // bước 1 COD: khách bấm chọn thanh toán tiền mặt, chờ thợ xác nhận đã thu
     public void requestCodByCustomer(Long invoiceId, Long customerId) {
-        Invoice invoice = invoiceDAO.findByIdWithDetails(invoiceId);
-        if (invoice == null) {
-            throw new IllegalArgumentException("Không tìm thấy hóa đơn #" + invoiceId);
-        }
-        if (!invoice.getServiceOrder().getCustomer().getUserId().equals(customerId)) {
-            throw new IllegalStateException("Bạn không có quyền thanh toán hóa đơn này");
-        }
-        if (isPaid(invoice)) {
+        Invoice invoice = loadCustomerInvoice(invoiceId, customerId);
+        if (invoice.getPayment() != null) {
             throw new IllegalStateException("Hóa đơn này đã được thanh toán");
         }
         ServiceOrderProcessing processing = invoice.getServiceOrder().getProcessing();
@@ -96,19 +85,13 @@ public class PaymentService {
 
     // khách hủy trạng thái chờ COD để đổi sang phương thức thanh toán khác
     public void cancelCodRequest(Long invoiceId, Long customerId) {
-        Invoice invoice = invoiceDAO.findByIdWithDetails(invoiceId);
-        if (invoice == null) {
-            throw new IllegalArgumentException("Không tìm thấy hóa đơn #" + invoiceId);
-        }
-        if (!invoice.getServiceOrder().getCustomer().getUserId().equals(customerId)) {
-            throw new IllegalStateException("Bạn không có quyền thao tác trên hóa đơn này");
-        }
-        if (!isPaid(invoice)) {
+        Invoice invoice = loadCustomerInvoice(invoiceId, customerId);
+        if (invoice.getPayment() == null) {
             waitingCodInvoices.remove(invoiceId);
         }
     }
 
-    // bước 2 COD: thợ xác nhận đã nhận đủ tiền mặt từ khách (không cộng hay trừ ví điện tử)
+    // bước 2 COD: thợ xác nhận đã nhận đủ tiền mặt từ khách (không thay đổi số dư ví)
     public boolean confirmCodByTechnician(Long invoiceId, Long technicianId) {
         Invoice invoice = invoiceDAO.findByIdWithDetails(invoiceId);
         if (invoice == null) {
@@ -121,10 +104,7 @@ public class PaymentService {
                 || !processing.getTechnician().getUserId().equals(technicianId)) {
             throw new IllegalStateException("Thợ không phụ trách đơn dịch vụ của hóa đơn này");
         }
-        if (processing.getProcessingStatus() != OrderProcessingStatus.COMPLETED) {
-            throw new IllegalStateException("Đơn dịch vụ chưa hoàn thành hoặc đã bị hủy");
-        }
-        if (isPaid(invoice)) {
+        if (invoice.getPayment() != null) {
             waitingCodInvoices.remove(invoiceId);
             return false;
         }
@@ -138,23 +118,22 @@ public class PaymentService {
         return completed;
     }
 
-    // xác nhận giao dịch VNPay thành công và cộng 100% tiền hóa đơn vào ví thợ trong một transaction
+    // xác nhận giao dịch VNPay thành công và cộng 100% tiền hóa đơn vào ví thợ
     public boolean completeVnPayPayment(Long invoiceId, String transactionId, BigDecimal paidAmount) {
-        Invoice invoice = invoiceDAO.findByIdWithDetails(invoiceId);
-        if (invoice == null) {
-            throw new IllegalArgumentException("Không tìm thấy hóa đơn #" + invoiceId);
-        }
         boolean completed = invoiceDAO.completePayment(
                 invoiceId, transactionId, paidAmount, PaymentMethod.VNPAY);
         waitingCodInvoices.remove(invoiceId);
         return completed;
     }
 
-    public Invoice findById(Long invoiceId) {
-        return invoiceDAO.findByIdWithDetails(invoiceId);
-    }
-
-    public Invoice findByOrderId(Long orderId) {
-        return invoiceDAO.findByOrderIdWithDetails(orderId);
+    private Invoice loadCustomerInvoice(Long invoiceId, Long customerId) {
+        Invoice invoice = invoiceDAO.findByIdWithDetails(invoiceId);
+        if (invoice == null) {
+            throw new IllegalArgumentException("Không tìm thấy hóa đơn #" + invoiceId);
+        }
+        if (!invoice.getServiceOrder().getCustomer().getUserId().equals(customerId)) {
+            throw new IllegalStateException("Bạn không có quyền thao tác trên hóa đơn này");
+        }
+        return invoice;
     }
 }

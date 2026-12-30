@@ -72,9 +72,12 @@ public class InvoiceDAO {
         EntityManager em = JpaUtil.getEntityManager();
         try {
             String jpql = "SELECT i FROM Invoice i "
-                    + "LEFT JOIN FETCH i.serviceOrder "
+                    + "JOIN FETCH i.serviceOrder o "
+                    + "JOIN FETCH o.customer "
+                    + "LEFT JOIN FETCH o.processing p "
+                    + "LEFT JOIN FETCH p.technician "
                     + "LEFT JOIN FETCH i.payment "
-                    + "WHERE i.serviceOrder.serviceOrderId = :orderId";
+                    + "WHERE o.serviceOrderId = :orderId";
             List<Invoice> list = em.createQuery(jpql, Invoice.class)
                     .setParameter("orderId", serviceOrderId)
                     .getResultList();
@@ -129,7 +132,6 @@ public class InvoiceDAO {
         }
     }
 
-    // lấy hóa đơn kèm khách hàng, trạng thái xử lý và giao dịch thanh toán để kiểm tra quyền và hiển thị
     public Invoice findByIdWithDetails(Long invoiceId) {
         EntityManager em = JpaUtil.getEntityManager();
         try {
@@ -149,26 +151,7 @@ public class InvoiceDAO {
         }
     }
 
-    public Invoice findByOrderIdWithDetails(Long serviceOrderId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            String jpql = "SELECT i FROM Invoice i "
-                    + "JOIN FETCH i.serviceOrder o "
-                    + "JOIN FETCH o.customer "
-                    + "LEFT JOIN FETCH o.processing p "
-                    + "LEFT JOIN FETCH p.technician "
-                    + "LEFT JOIN FETCH i.payment "
-                    + "WHERE o.serviceOrderId = :orderId";
-            List<Invoice> list = em.createQuery(jpql, Invoice.class)
-                    .setParameter("orderId", serviceOrderId)
-                    .getResultList();
-            return list.isEmpty() ? null : list.get(0);
-        } finally {
-            em.close();
-        }
-    }
-
-    // khóa hóa đơn để ghi nhận thanh toán đúng một lần; nếu là VNPay thì cộng 100% tiền hóa đơn vào ví thợ
+    // khóa hóa đơn để ghi nhận thanh toán đúng một lần; nếu là VNPay thì cộng 100% vào ví thợ
     public boolean completePayment(Long invoiceId, String transactionId,
                                    BigDecimal paidAmount, PaymentMethod method) {
         if (transactionId == null || transactionId.isBlank() || method == null) {
