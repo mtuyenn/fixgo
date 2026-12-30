@@ -39,10 +39,19 @@ var setupGroups = function() {
 };
 
 window.onload = function() {
-    $("menu_button").onclick = toggleMenu;
+    if ($("groups") && $("groups").children.length > 1) {
+        setupGroups();
+    }
+
+    const menuButton = $("menu_button");
+    const menu = $("menu");
+    if (!menuButton || !menu) {
+        return;
+    }
+    menuButton.onclick = toggleMenu;
 
     // bấm một mục trong menu thì đóng menu lại
-    var menuLinks = $("menu").getElementsByTagName("a");
+    var menuLinks = menu.getElementsByTagName("a");
     for (var i = 0; i < menuLinks.length; i++) {
         menuLinks[i].onclick = function() {
             var body = document.getElementsByTagName("body")[0];
@@ -50,10 +59,5 @@ window.onload = function() {
                 toggleMenu();
             }
         };
-    }
-
-    // chỉ trang chủ mới có danh sách nhóm dịch vụ
-    if ($("groups") && $("groups").children.length > 1) {
-        setupGroups();
     }
 };

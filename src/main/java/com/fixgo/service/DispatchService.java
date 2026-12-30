@@ -14,6 +14,7 @@ import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.JpaUtil;
 import com.fixgo.util.OfferEvents;
+import com.fixgo.websocket.OrderStatusWebSocket;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 
@@ -303,6 +304,7 @@ public class DispatchService {
     private static void cancelPendingOrder(Long orderId) {
         new ServiceOrderProcessingDAO().cancelIfPending(orderId);
         removeQueue(orderId);
+        OrderStatusWebSocket.notifyOrder(orderId, "ORDER_UPDATED");
     }
 
     // Sau khi lưu đơn thành công, ráp bước lọc thợ và bước xếp hàng.
@@ -602,6 +604,7 @@ public class DispatchService {
             }
         }
         removeQueue(orderId);
+        OrderStatusWebSocket.notifyOrder(orderId, "ORDER_UPDATED");
         return true;
     }
 }

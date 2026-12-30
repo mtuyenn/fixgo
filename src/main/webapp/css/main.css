@@ -190,17 +190,19 @@ header {
 .customer-header__brand {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     white-space: nowrap;
-    color: #112750;
-    font-size: clamp(20px, 1.95vw, 34px);
+    color: #1557D6;
+    font-size: clamp(20px, 1.5vw, 24px);
     font-weight: 700;
 }
 
-.customer-header__brand svg {
-    width: 0.85em;
-    height: 0.85em;
-    color: #1555E9;
+.customer-header__brand img {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    border-radius: 12px;
+    background-color: #1557D6;
 }
 
 .customer-header__nav {

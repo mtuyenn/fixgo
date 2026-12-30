@@ -72,7 +72,7 @@
             <ul class="order-list__rows">
                 <c:forEach var="row" items="${orderRows}">
                     <li class="order-list__row">
-                        <div class="order-list__link">
+                        <a class="order-list__link" href="<c:url value='/customer/orders?action=detail&id=${row.orderId()}'/>">
                             <div>
                                 <p class="order-list__name">
                                     <c:out value="${row.code()}" /><c:if test="${not empty row.services()}"> · <c:out value="${row.services()}" /></c:if>
@@ -80,7 +80,7 @@
                                 <time datetime="${row.dateIso()}"><c:out value="${row.date()}" /></time>
                             </div>
                             <p class="order-list__status"><c:out value="${row.status()}" /></p>
-                        </div>
+                        </a>
                     </li>
                 </c:forEach>
             </ul>

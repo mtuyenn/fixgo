@@ -1,14 +1,14 @@
 package com.fixgo.service;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.entity.order.ServiceOrderProcessing;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 // các hàm tính thời gian đi đường và kiểm tra trùng lịch của thợ
 public class ScheduleService {
