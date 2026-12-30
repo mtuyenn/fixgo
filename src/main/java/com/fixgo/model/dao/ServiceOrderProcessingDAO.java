@@ -225,4 +225,33 @@ public class ServiceOrderProcessingDAO {
             }
         }
     }
+
+    // cập nhật trạng thái đơn có điều kiện (đúng mã đơn, đúng thợ phụ trách và đúng trạng thái hiện tại)
+    public boolean updateStatusIfMatch(Long serviceOrderId, Long technicianId,
+                                       OrderProcessingStatus currentStatus,
+                                       OrderProcessingStatus nextStatus) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            String jpql = "UPDATE ServiceOrderProcessing p "
+                    + "SET p.processingStatus = :nextStatus "
+                    + "WHERE p.serviceOrderId = :orderId "
+                    + "AND p.technician.userId = :techId "
+                    + "AND p.processingStatus = :currentStatus";
+            int rows = em.createQuery(jpql)
+                    .setParameter("nextStatus", nextStatus)
+                    .setParameter("orderId", serviceOrderId)
+                    .setParameter("techId", technicianId)
+                    .setParameter("currentStatus", currentStatus)
+                    .executeUpdate();
+            tx.commit();
+            return rows == 1;
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
 }

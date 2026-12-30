@@ -127,16 +127,51 @@ function geocodeInHcmc(addressText, hcmcBounds, map, setPin) {
         });
 }
 
-// bản đồ 2: chỉ xem vị trí nhà khách (dùng cho my_orders.jsp)
-function initViewMap(mapId, lat, lng, address) {
+// bản đồ 2: hiển thị vị trí nhà khách và đường nối từ cơ sở của thợ (dùng cho my_orders.jsp)
+function initViewMap(mapId, lat, lng, address, baseLat, baseLng, distanceText) {
     if (!document.getElementById(mapId)) {
         return null;
     }
 
-    var {map} = createLocationMap(mapId, [lat, lng], 16);
-    var marker = L.marker([lat, lng]).addTo(map);
+    var {map} = createLocationMap(mapId, [lat, lng], 15, { zoomControl: false });
+
+    // đặt nút phóng to/thu nhỏ ở góc dưới bên phải để không vướng thẻ nổi bên trái
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+
+    var customerMarker = L.marker([lat, lng]).addTo(map);
     if (address) {
-        marker.bindPopup(address).openPopup();
+        customerMarker.bindPopup(address);
+    }
+
+    // nếu thợ đã ghim vị trí cơ sở thì vẽ thêm chấm tròn xanh và đường nối như thiết kế Figma
+    if (!isNaN(baseLat) && !isNaN(baseLng)) {
+        L.circleMarker([baseLat, baseLng], {
+            radius: 11,
+            color: "#FFFFFF",
+            weight: 4,
+            fillColor: "#1557D6",
+            fillOpacity: 1
+        }).addTo(map).bindPopup("Cơ sở của bạn");
+
+        var routeLine = L.polyline([[baseLat, baseLng], [lat, lng]], {
+            color: "#1557D6",
+            weight: 4
+        }).addTo(map);
+
+        if (distanceText) {
+            routeLine.bindTooltip(distanceText, {
+                permanent: true,
+                direction: "right",
+                className: "distance_tag"
+            });
+        }
+
+        var leftPad = window.innerWidth >= 960 ? 520 : 60;
+        map.fitBounds([[baseLat, baseLng], [lat, lng]], {
+            paddingTopLeft: [leftPad, 90],
+            paddingBottomRight: [90, 90],
+            maxZoom: 15
+        });
     }
 
     return map;
