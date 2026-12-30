@@ -1,7 +1,7 @@
 package com.fixgo.model;
 
 import com.fixgo.model.entity.billing.Invoice;
-import com.fixgo.model.entity.billing.OnlinePayment;
+import com.fixgo.model.entity.billing.Payment;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
@@ -11,11 +11,11 @@ import com.fixgo.model.entity.order.*;
 import com.fixgo.model.enumeration.ApprovalStatus;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
+import com.fixgo.model.enumeration.PaymentMethod;
 import com.fixgo.model.enumeration.QuotationStatus;
 import com.fixgo.model.enumeration.Role;
-import org.hibernate.Session;
-import org.hibernate.SessionFactory;
-import org.hibernate.cfg.Configuration;
+import com.fixgo.util.JpaUtil;
+import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.*;
 
@@ -25,34 +25,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class EntityPersistenceTest {
-    private static SessionFactory sessionFactory;
-    private Session session;
-
-    @BeforeAll
-    static void openDatabase() {
-        Configuration configuration = new Configuration();
-        Class<?>[] entities = {
-                User.class, Account.class, Customer.class, Technician.class, Admin.class,
-                QualificationProfile.class, ServiceCategory.class, Service.class,
-                ServiceOrder.class, ServiceOrderDetail.class, ServiceOrderProcessing.class,
-                Quotation.class, Material.class, Review.class,
-                Invoice.class, OnlinePayment.class, Wallet.class
-        };
-        for (Class<?> entity : entities) {
-            configuration.addAnnotatedClass(entity);
-        }
-        configuration.setProperty("hibernate.connection.driver_class", "org.h2.Driver");
-        configuration.setProperty("hibernate.connection.url",
-                "jdbc:h2:mem:entity_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
-        configuration.setProperty("hibernate.hbm2ddl.auto", "create-drop");
-        sessionFactory = configuration.buildSessionFactory();
-    }
+class EntityPersistenceTest extends DatabaseTest {
+    private EntityManager session;
 
     @BeforeEach
     void beginTransaction() {
-        session = sessionFactory.openSession();
-        session.beginTransaction();
+        session = JpaUtil.getEntityManager();
+        session.getTransaction().begin();
     }
 
     @AfterEach
@@ -63,13 +42,8 @@ class EntityPersistenceTest {
         session.close();
     }
 
-    @AfterAll
-    static void closeDatabase() {
-        sessionFactory.close();
-    }
-
     @Test
-    void testSaveOrderAndOnlinePayment() {
+    void testSaveOrderAndPayment() {
         ServiceOrder order = persistOrder();
         order.getProcessing().setProcessingStatus(OrderProcessingStatus.COMPLETED);
         Quotation quotation = order.getProcessing().getQuotation();
@@ -77,8 +51,9 @@ class EntityPersistenceTest {
 
         Invoice invoice = new Invoice(order, new BigDecimal("200000"),
                 quotation.calculateTotalMaterialCost());
-        OnlinePayment payment = new OnlinePayment("TX-1", invoice.getTotalAmount(), LocalDateTime.now());
-        invoice.setOnlinePayment(payment);
+        Payment payment = new Payment("TX-1", invoice.getTotalAmount(),
+                PaymentMethod.VNPAY, LocalDateTime.now());
+        invoice.setPayment(payment);
         session.persist(invoice);
 
         Review review = new Review(order, 5, "Rat tot");
@@ -98,7 +73,8 @@ class EntityPersistenceTest {
 
         Invoice savedInvoice = session.find(Invoice.class, invoiceId);
         assertEquals(0, new BigDecimal("300000").compareTo(savedInvoice.getTotalAmount()));
-        assertEquals("TX-1", savedInvoice.getOnlinePayment().getTransactionId());
+        assertEquals("TX-1", savedInvoice.getPayment().getTransactionId());
+        assertEquals(PaymentMethod.VNPAY, savedInvoice.getPayment().getPaymentMethod());
         assertEquals(orderId, session.find(Review.class, review.getReviewId()).getServiceOrder().getServiceOrderId());
         assertEquals("Quan 1", savedOrder.getServiceLocation().getAddress());
         assertEquals(10.77, savedOrder.getServiceLocation().getLatitude());

@@ -28,7 +28,7 @@ public class Invoice {
 
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "transaction_id", unique = true)
-    private OnlinePayment onlinePayment;
+    private Payment payment;
 
     public Invoice() {
     }
@@ -76,12 +76,12 @@ public class Invoice {
         this.totalAmount = laborCost.add(materialCost);
     }
 
-    public OnlinePayment getOnlinePayment() {
-        return onlinePayment;
+    public Payment getPayment() {
+        return payment;
     }
 
-    public void setOnlinePayment(OnlinePayment onlinePayment) {
-        this.onlinePayment = onlinePayment;
+    public void setPayment(Payment payment) {
+        this.payment = payment;
     }
 
     @PrePersist

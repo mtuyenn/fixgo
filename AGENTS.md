@@ -10,6 +10,13 @@
 - Dùng annotation chuẩn Servlet và JPA khi cần, như `@WebServlet`, `@WebFilter`, `@WebListener`, `@Entity`, `@Id`, `@Column` và `@OneToMany`. Dùng các gói `jakarta.servlet`, `jakarta.persistence` và `jakarta.mail` theo dự án khi chuyển ví dụ cũ trong sách sang FixGo.
 - Chỉ làm đúng chức năng người dùng yêu cầu trong phạm vi môn học và đồ án. Không tự thêm tính năng, thư viện, công nghệ, tầng kiến trúc hoặc tái cấu trúc phần không liên quan. Nếu cần vượt phạm vi, giải thích lý do và **chờ người dùng cho phép trước khi thực hiện phần đó**.
 
+## Giữ đúng quy mô đồ án môn học
+
+- Áp dụng cho cả 5 thành viên. Chọn cách đơn giản nhất đáp ứng yêu cầu đã chốt, dễ đọc, dễ kiểm thử và dễ giải thích khi bảo vệ. Ưu tiên tận dụng code sẵn có và bỏ logic trùng trước khi thêm code.
+- Không tự thêm lớp trung gian, cơ chế dự phòng, thử lại, lưu trạng thái hoặc tối ưu cho tải lớn chỉ vì hệ thống production thường có. Chỉ thêm khi có yêu cầu cụ thể hoặc lỗi đã xác định mà cách đơn giản hơn chưa giải quyết được.
+- Khi rà code, phân biệt phần có thể rút gọn mà vẫn giữ nguyên hành vi với phần sẽ làm mất chức năng. Nếu code và tài liệu khác nhau, nêu rõ khác biệt để nhóm quyết định. Không tự cắt tính năng hay xóa hàm dùng chung khi chưa kiểm tra nơi gọi ở các nhánh liên quan, JSP/EL và các hàm do Servlet, JPA hoặc WebSocket gọi.
+- Không đánh đổi tính đúng đắn để giảm số dòng. Giữ kiểm tra dữ liệu phía máy chủ, quyền trên từng dữ liệu, giao dịch và các bước ngăn nhận trùng đơn hoặc cộng tiền hai lần.
+
 ## Phân chia trách nhiệm trong MVC
 
 | Thành phần | Cách triển khai |
@@ -21,7 +28,7 @@
 | Service (`service`) | Chỉ tạo lớp Java thuần khi nghiệp vụ phức tạp, cần tái sử dụng hoặc phối hợp nhiều thao tác. Giữ quy tắc nghiệp vụ độc lập với request, response và JSP. Không tạo Service chỉ để gọi lại một phương thức DAO. |
 | JSP (`src/main/webapp`) | Hiển thị HTML bằng JSTL và EL. Dùng `<c:out>` cho văn bản do người dùng nhập. Không viết Java scriptlet, truy vấn cơ sở dữ liệu, gọi DAO hoặc xử lý nghiệp vụ trong JSP. |
 | HttpSession | Lưu trạng thái đăng nhập trong thuộc tính `account` và trạng thái xác minh email. Kiểm tra mã và thời hạn ở máy chủ, xóa trạng thái xác minh sau khi hoàn tất. Dữ liệu chỉ dùng để hiển thị một lần thì ưu tiên request. |
-| Filter | Kiểm tra đăng nhập và phân quyền chung theo URL. Vẫn kiểm tra quyền đối với từng thao tác và dữ liệu cụ thể ở nơi xử lý nghiệp vụ. |
+| Filter | Để `AuthFilter` kiểm tra đăng nhập và vai trò chung theo URL. Trên đường dẫn đã được bảo vệ, Servlet dùng lại tài khoản đã xác thực, tránh truy vấn và kiểm tra lại cùng điều kiện. Vẫn kiểm tra quyền của từng thao tác, quyền sở hữu dữ liệu và các đường dẫn hoặc kết nối nằm ngoài phạm vi Filter. |
 | Listener và tiện ích | Dùng Listener cho sự kiện vòng đời ứng dụng khi cần. Tận dụng các lớp sẵn có như `JpaUtil`, `PasswordUtil` và `MailUtil` đúng chức năng. |
 
 ### Cách chọn giải pháp đơn giản

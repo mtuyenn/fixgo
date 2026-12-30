@@ -4,82 +4,35 @@ import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class ServiceOrderDAO {
 
-    public void save(ServiceOrder order) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.persist(order);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
+    public List<ServiceOrder> findPendingOffers(List<Long> orderIds) {
+        if (orderIds.isEmpty()) {
+            return List.of();
         }
-    }
-
-    public void update(ServiceOrder order) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.merge(order);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
-        }
-    }
-
-    public void delete(Long orderId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            ServiceOrder order = em.find(ServiceOrder.class, orderId);
-            if (order != null) {
-                em.remove(order);
-            }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
-        }
-    }
-
-    public ServiceOrder findById(Long orderId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            return em.find(ServiceOrder.class, orderId);
-        } finally {
-            em.close();
-        }
-    }
-
-    public List<ServiceOrder> findAll() {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            String jpql = "SELECT o FROM ServiceOrder o ORDER BY o.bookingTime DESC";
-            return em.createQuery(jpql, ServiceOrder.class).getResultList();
-        } finally {
-            em.close();
+        String jpql = """
+                SELECT DISTINCT o FROM ServiceOrder o
+                JOIN FETCH o.processing p
+                JOIN FETCH o.customer
+                JOIN FETCH o.serviceDetails d
+                JOIN FETCH d.service
+                WHERE o.serviceOrderId IN :orderIds AND p.processingStatus = :pending
+                ORDER BY o.bookingTime DESC, o.serviceOrderId DESC
+                """;
+        try (EntityManager em = JpaUtil.getEntityManager()) {
+            return em.createQuery(jpql, ServiceOrder.class)
+                    .setParameter("orderIds", orderIds)
+                    .setParameter("pending", OrderProcessingStatus.PENDING_ACCEPTANCE)
+                    .getResultList();
         }
     }
 
     public ServiceOrder findByIdWithDetails(Long orderId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
             String jpql = "SELECT DISTINCT o FROM ServiceOrder o "
                     + "LEFT JOIN FETCH o.customer "
                     + "LEFT JOIN FETCH o.serviceDetails d "
@@ -87,63 +40,55 @@ public class ServiceOrderDAO {
                     + "LEFT JOIN FETCH s.serviceCategory "
                     + "LEFT JOIN FETCH o.processing p "
                     + "LEFT JOIN FETCH p.technician "
-                    + "LEFT JOIN FETCH p.quotation "
                     + "WHERE o.serviceOrderId = :id";
             List<ServiceOrder> list = em.createQuery(jpql, ServiceOrder.class)
                     .setParameter("id", orderId)
                     .getResultList();
             return list.isEmpty() ? null : list.get(0);
-        } finally {
-            em.close();
-        }
-    }
-
-    public List<ServiceOrder> findByCustomerId(Long customerId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            String jpql = "SELECT o FROM ServiceOrder o "
-                    + "LEFT JOIN FETCH o.processing p "
-                    + "LEFT JOIN FETCH p.technician "
-                    + "WHERE o.customer.userId = :customerId "
-                    + "ORDER BY o.bookingTime DESC";
-            return em.createQuery(jpql, ServiceOrder.class)
-                    .setParameter("customerId", customerId)
-                    .getResultList();
-        } finally {
-            em.close();
         }
     }
 
     public List<ServiceOrder> findByTechnicianId(Long technicianId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            String jpql = "SELECT o FROM ServiceOrder o "
-                    + "LEFT JOIN FETCH o.customer "
-                    + "LEFT JOIN FETCH o.processing p "
-                    + "WHERE p.technician.userId = :techId "
-                    + "ORDER BY o.bookingTime DESC";
+        try (EntityManager em = JpaUtil.getEntityManager()) {
+            // Đơn đang làm lên trước, trong mỗi nhóm đơn mới nhất lên đầu.
+            String jpql = """
+                    SELECT o FROM ServiceOrder o
+                    JOIN FETCH o.processing p
+                    WHERE p.technician.userId = :techId
+                    ORDER BY CASE WHEN p.processingStatus IN :active THEN 0 ELSE 1 END, o.bookingTime DESC
+                    """;
             return em.createQuery(jpql, ServiceOrder.class)
+                    .setParameter("active", OrderProcessingStatus.ACTIVE)
                     .setParameter("techId", technicianId)
                     .getResultList();
-        } finally {
-            em.close();
         }
     }
 
-    public List<ServiceOrder> findByStatus(OrderProcessingStatus status) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            String jpql = "SELECT o FROM ServiceOrder o "
-                    + "LEFT JOIN FETCH o.customer "
-                    + "LEFT JOIN FETCH o.processing p "
-                    + "LEFT JOIN FETCH p.technician "
-                    + "WHERE p.processingStatus = :status "
-                    + "ORDER BY o.bookingTime DESC";
-            return em.createQuery(jpql, ServiceOrder.class)
-                    .setParameter("status", status)
-                    .getResultList();
-        } finally {
-            em.close();
+    // Tải kèm dịch vụ để trang danh sách đọc được tên sau khi đóng EntityManager.
+    public List<ServiceOrder> findOrders(long customerId, LocalDateTime from, LocalDateTime until) {
+        String jpql = """
+                SELECT DISTINCT o FROM ServiceOrder o
+                LEFT JOIN FETCH o.processing
+                LEFT JOIN FETCH o.serviceDetails d
+                LEFT JOIN FETCH d.service
+                WHERE o.customer.userId = :customerId
+                """;
+        if (from != null) {
+            jpql += " AND o.bookingTime >= :from";
+        }
+        if (until != null) {
+            jpql += " AND o.bookingTime < :until";
+        }
+        jpql += " ORDER BY o.bookingTime DESC, o.serviceOrderId DESC";
+        try (var em = JpaUtil.getEntityManager()) {
+            var query = em.createQuery(jpql, ServiceOrder.class).setParameter("customerId", customerId);
+            if (from != null) {
+                query.setParameter("from", from);
+            }
+            if (until != null) {
+                query.setParameter("until", until);
+            }
+            return query.getResultList();
         }
     }
 }

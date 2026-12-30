@@ -1,0 +1,290 @@
+#login, #register {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 40px 96px 40px 80px;
+    overflow: hidden;
+}
+
+main {
+    clear: both;
+    overflow: hidden;
+    padding-top: 28px;
+}
+
+#login main {
+    padding-top: 36px;
+}
+
+.login_form, .register_form {
+    float: left;
+    margin-left: 70px;
+}
+
+.login_form {
+    width: 420px;
+    padding-top: 104px;
+}
+
+.register_form {
+    width: 440px;
+    padding-top: 12px;
+}
+
+/* cột phải: ảnh minh họa Desktop giống trang đăng nhập */
+.login_photo, .register_photo {
+    float: right;
+    width: 50%;
+    max-width: 670px;
+    height: auto;
+}
+
+h1 {
+    font-size: 48px;
+    line-height: 58px;
+    letter-spacing: -1.5px;
+}
+
+.intro {
+    margin-top: 8px;
+    font-size: 18px;
+    line-height: 30px;
+    color: #56657F;
+}
+
+/* Thông báo và biểu mẫu */
+.error, .notice, form {
+    margin-top: 24px;
+}
+
+#login .error, #login form {
+    margin-top: 40px;
+}
+
+#login .error + form {
+    margin-top: 24px;
+}
+
+.error, .notice {
+    padding: 14px 16px;
+    border-radius: 14px;
+    font-weight: 600;
+}
+
+.error {
+    padding-left: 52px;
+    border: 1px solid #FECDCA;
+    background: #FEF3F2 url("../images/icons/alert.svg") no-repeat 16px 15px;
+    color: #B42318;
+}
+
+.notice {
+    border: 1px solid #DCE4F0;
+    background-color: #EAF1FE;
+    color: #1557D6;
+}
+
+/* chọn vai trò khách hàng hoặc kỹ thuật viên */
+.roles {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.roles label {
+    flex: 1;
+    margin-bottom: 0;
+    padding: 12px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 14px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.roles input {
+    margin-right: 6px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+#login label {
+    margin-bottom: 8px;
+}
+
+.text_input {
+    display: block;
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 14px;
+    font-family: "Be Vietnam Pro", Arial, sans-serif;
+    font-size: 16px;
+    color: #0B1F44;
+}
+
+.icon_mail {
+    padding-left: 48px;
+    background: white url("../images/icons/mail.svg") no-repeat 14px center;
+}
+
+.icon_lock {
+    padding-left: 44px;
+    background: white url("../images/icons/lock.svg") no-repeat 13px center;
+}
+
+.text_input:focus {
+    border-color: #1557D6;
+}
+
+#login .text_input {
+    padding: 16px 16px 16px 52px;
+    margin-bottom: 0;
+    line-height: 26px;
+    background-position: 16px center;
+}
+
+#login #email {
+    margin-bottom: 20px;
+}
+
+#login #password {
+    padding-right: 52px;
+}
+
+/* nút con mắt nằm bên phải ô mật khẩu */
+.password_box {
+    position: relative;
+}
+
+#show_password {
+    position: absolute;
+    top: 13px;
+    right: 10px;
+    padding: 6px;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.input_error {
+    border-color: #D92D20;
+    margin-bottom: 6px;
+}
+
+.field_error {
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: #D92D20;
+}
+
+.two_cols {
+    display: flex;
+    gap: 12px;
+}
+
+.two_cols div {
+    flex: 1;
+}
+
+#code {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 8px;
+}
+
+.countdown {
+    margin-bottom: 16px;
+    color: #56657F;
+}
+
+.countdown b {
+    color: #1557D6;
+}
+
+form .button {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+}
+
+#login form .button {
+    margin-top: 28px;
+}
+
+.register, .login_link {
+    margin-top: 24px;
+    text-align: center;
+    color: #56657F;
+}
+
+.register a, .login_link a {
+    font-weight: 600;
+    color: #1557D6;
+}
+
+/* màn hình nhỏ hơn 1200px */
+@media only screen and (max-width: 1199px) {
+    #login, #register {
+        padding: 40px;
+    }
+
+    .login_form, .register_form {
+        margin-left: 0;
+    }
+
+    .login_photo, .register_photo {
+        width: 45%;
+        margin-top: 40px;
+    }
+}
+
+/* máy tính bảng và điện thoại: ẩn ảnh, form chiếm toàn bộ chiều ngang */
+@media only screen and (max-width: 959px) {
+    #login, #register {
+        max-width: 560px;
+        padding: 20px;
+    }
+
+    #login main {
+        padding-top: 48px;
+    }
+
+    #login .error, #login form {
+        margin-top: 28px;
+    }
+
+    main {
+        padding-top: 32px;
+    }
+
+    .login_form, .register_form {
+        float: none;
+        width: auto;
+        padding-top: 0;
+    }
+
+    .login_photo, .register_photo {
+        display: none;
+    }
+
+    h1 {
+        font-size: 40px;
+        line-height: 48px;
+        letter-spacing: -1px;
+    }
+
+    .intro {
+        font-size: 16px;
+        line-height: 26px;
+    }
+
+    .two_cols {
+        flex-direction: column;
+        gap: 0;
+    }
+}

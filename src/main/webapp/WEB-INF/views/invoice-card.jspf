@@ -1,0 +1,54 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="invoice_card">
+    <div class="card_head">
+        <div>
+            <h2>Hóa đơn #${invoice.invoiceId}</h2>
+            <p class="sub_text">Đơn #${invoice.serviceOrder.serviceOrderId}</p>
+        </div>
+        <c:choose>
+            <c:when test="${isInvoicePaid}">
+                <span class="badge badge_green">Đã thanh toán</span>
+            </c:when>
+            <c:when test="${codWaiting}">
+                <span class="badge badge_amber">Chờ xác nhận</span>
+            </c:when>
+            <c:otherwise>
+                <span class="badge badge_amber">Chờ thanh toán</span>
+            </c:otherwise>
+        </c:choose>
+    </div>
+
+    <c:if test="${isInvoicePaid}">
+        <ol class="steps">
+            <li class="done">Đặt đơn</li>
+            <li class="done">Báo giá</li>
+            <li class="done">Sửa chữa</li>
+            <li class="active">Hoàn tất</li>
+        </ol>
+    </c:if>
+    <c:if test="${not isInvoicePaid and not codWaiting}">
+        <hr class="divider">
+    </c:if>
+
+    <div class="info_box">
+        <c:if test="${not isInvoicePaid and not codWaiting}">
+            <b>Chi tiết chi phí</b>
+        </c:if>
+        <ul class="summary_list">
+            <li>
+                <span class="label">Tiền công dịch vụ</span>
+                <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0"/> đ</span>
+            </li>
+            <li>
+                <span class="label">Tiền vật tư</span>
+                <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0"/> đ</span>
+            </li>
+            <li class="total">
+                <span>Tổng thanh toán</span>
+                <b class="${isInvoicePaid ? 'text_green' : 'price'}">
+                    <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
+                </b>
+            </li>
+        </ul>
+    </div>
+</section>

@@ -17,7 +17,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 @WebFilter(urlPatterns = {"/customer/*", "/technician/*", "/admin/*", "/profile",
-        "/profile.jsp", "/payment", "/payment/*", "/offers.jsp"})
+        "/profile.jsp", "/uploads/certificates/*", "/payment", "/payment/*", "/offers.jsp"})
 public class AuthFilter implements Filter {
     private final AccountDAO accountDAO = new AccountDAO();
 
@@ -33,10 +33,7 @@ public class AuthFilter implements Filter {
         }
 
         HttpSession session = httpRequest.getSession(false);
-        Account signedIn = null;
-        if (session != null) {
-            signedIn = (Account) session.getAttribute("account");
-        }
+        Account signedIn = session == null ? null : (Account) session.getAttribute("account");
         if (signedIn == null) {
             httpResponse.sendRedirect(loginRedirectUrl(httpRequest, path));
             return;
@@ -57,6 +54,7 @@ public class AuthFilter implements Filter {
         }
 
         session.setAttribute("account", account);
+        request.setAttribute("account", account);
         httpResponse.setHeader("Cache-Control", "no-store");
         chain.doFilter(request, response);
     }
@@ -81,7 +79,8 @@ public class AuthFilter implements Filter {
     }
 
     private Role requiredRole(String path) {
-        if (path.equals("/customer") || path.startsWith("/customer/")) {
+        if (path.equals("/customer") || path.startsWith("/customer/")
+                || path.equals("/payment") || path.startsWith("/payment/")) {
             return Role.CUSTOMER;
         }
         if (path.equals("/technician") || path.startsWith("/technician/")) {

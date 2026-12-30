@@ -76,6 +76,15 @@ public class ServiceOrder {
         this.serviceOrderId = serviceOrderId;
     }
 
+    public boolean belongsToCustomer(Long userId) {
+        return customer != null && userId.equals(customer.getUserId());
+    }
+
+    public boolean assignedTo(Long userId) {
+        return processing != null && processing.getTechnician() != null
+                && userId.equals(processing.getTechnician().getUserId());
+    }
+
     public Customer getCustomer() {
         return customer;
     }
@@ -96,13 +105,6 @@ public class ServiceOrder {
             total = total.add(detail.getUnitPriceAtBooking().multiply(quantity));
         }
         return total;
-    }
-
-    public void addServiceDetail(ServiceOrderDetail detail) {
-        if (detail == null) {
-            throw new IllegalArgumentException("Chi tiet don khong duoc null");
-        }
-        detail.setServiceOrder(this);
     }
 
     public void removeServiceDetail(ServiceOrderDetail detail) {

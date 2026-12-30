@@ -38,16 +38,5 @@
                 <a href="<c:url value='/register'/>">Đăng ký làm thợ</a>
             </div>
         </div>
-
-        <div class="social">
-            <div>
-                <b>Kết nối với chúng tôi</b>
-                <%-- thay # bằng link trang thật của nhóm --%>
-                <a href="#" aria-label="Facebook"><img src="<c:url value='/images/icons/facebook.svg'/>" alt=""></a>
-                <a href="#" aria-label="Instagram"><img src="<c:url value='/images/icons/instagram.svg'/>" alt=""></a>
-                <a href="#" aria-label="Twitter"><img src="<c:url value='/images/icons/twitter.svg'/>" alt=""></a>
-                <a href="#" aria-label="YouTube"><img src="<c:url value='/images/icons/youtube.svg'/>" alt=""></a>
-            </div>
-        </div>
     </div>
 </footer>

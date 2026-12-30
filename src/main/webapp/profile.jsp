@@ -1,8 +1,10 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<fmt:setLocale value="vi_VN"/>
 <%-- trang hồ sơ cá nhân dùng chung cho khách hàng và kỹ thuật viên
-     chuyển tab bằng tham số ?tab=... trên URL để code đơn giản, không cần JS ẩn/hiện --%>
+     đầu trang thợ đồng bộ với thiết kế Figma Desktop (80px, công tắc sẵn sàng, số dư ví) --%>
 <c:set var="acc" value="${sessionScope.account}"/>
 <c:set var="tab" value="${empty param.tab ? 'info' : param.tab}"/>
 <!DOCTYPE html>
@@ -14,35 +16,38 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
+    <link rel="stylesheet" href="<c:url value='/css/technician-header.css'/>">
     <link rel="stylesheet" href="<c:url value='/css/profile.css'/>">
 </head>
 <body>
 
-<header>
-    <a class="logo" href="<c:url value='/'/>">
-        <img src="<c:url value='/images/icons/logo.svg'/>" alt="">
-        HomeFix
-    </a>
-    <nav id="menu">
-        <c:if test="${acc.role == 'TECHNICIAN'}">
-            <c:choose>
-                <c:when test="${hasApprovedProfile}">
-                    <a href="<c:url value='/technician/orders'/>">Nhận đơn</a>
-                </c:when>
-                <c:otherwise>
-                    <span class="nav_locked" title="Cần có hồ sơ chuyên môn được duyệt">Nhận đơn (Khóa)</span>
-                </c:otherwise>
-            </c:choose>
-        </c:if>
-        <c:if test="${acc.role == 'CUSTOMER'}">
-            <a href="<c:url value='/services'/>">Dịch vụ</a>
-        </c:if>
-        <div class="account">
-            <a href="<c:url value='/profile'/>">Hồ sơ</a>
-            <a href="<c:url value='/logout'/>">Đăng xuất</a>
-        </div>
-    </nav>
-</header>
+<div class="header_bar">
+    <c:choose>
+        <%-- đầu trang kỹ thuật viên theo Figma Desktop --%>
+        <c:when test="${acc.role == 'TECHNICIAN'}">
+            <jsp:include page="/includes/technician-header.jsp"/>
+        </c:when>
+
+        <%-- đầu trang khách hàng --%>
+        <c:otherwise>
+            <header>
+                <a class="logo" href="<c:url value='/'/>">
+                    <img src="<c:url value='/images/icons/logo.svg'/>" alt="">
+                    HomeFix
+                </a>
+                <nav id="menu">
+                    <a href="<c:url value='/'/>">Trang chủ</a>
+                    <a href="<c:url value='/services'/>">Dịch vụ</a>
+                    <a href="<c:url value='/customer/orders?action=list'/>">Đơn của tôi</a>
+                    <div class="account">
+                        <a class="active_link" href="<c:url value='/profile'/>">Hồ sơ</a>
+                        <a href="<c:url value='/logout'/>">Đăng xuất</a>
+                    </div>
+                </nav>
+            </header>
+        </c:otherwise>
+    </c:choose>
+</div>
 
 <main>
     <c:if test="${not empty onboardingNotice}">
@@ -51,18 +56,10 @@
             <c:if test="${not hasApprovedProfile && tab != 'qualification'}">
                 <a href="<c:url value='/profile?tab=qualification'/>">Đi tới nộp chứng chỉ &rarr;</a>
             </c:if>
-            <c:if test="${hasApprovedProfile && empty technician.baseLocation && tab != 'location'}">
-                <a href="<c:url value='/profile?tab=location'/>">Đi tới ghim vị trí cơ sở &rarr;</a>
-            </c:if>
         </div>
     </c:if>
 
-    <c:if test="${not empty message}">
-        <p class="notice"><c:out value="${message}"/></p>
-    </c:if>
-    <c:if test="${not empty error}">
-        <p class="error"><c:out value="${error}"/></p>
-    </c:if>
+    <%@ include file="/WEB-INF/views/messages.jspf" %>
 
     <%-- khung tên người dùng và nút bật/tắt sẵn sàng của thợ --%>
     <div class="summary">
@@ -85,10 +82,11 @@
                     </c:otherwise>
                 </c:choose>
 
-                <form action="<c:url value='/profile'/>" method="post">
+                <form action="<c:url value='/technician/orders'/>" method="post">
                     <input type="hidden" name="action" value="availability">
+                    <input type="hidden" name="returnTo" value="profile">
                     <button type="submit" class="button dark"
-                            ${not technicianReady and not canToggleReady ? 'disabled' : ''}>
+                            ${not technicianReady and not hasApprovedProfile ? 'disabled' : ''}>
                         ${technicianReady ? 'Tắt sẵn sàng' : 'Bật sẵn sàng'}
                     </button>
                 </form>

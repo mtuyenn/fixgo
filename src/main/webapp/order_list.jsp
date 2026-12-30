@@ -20,6 +20,9 @@
     <h1>Đơn của tôi</h1>
     <p class="order-list__intro">Theo dõi trạng thái từng đơn.</p>
 
+    <c:if test="${not empty listMessage}">
+        <p class="order-list__intro" role="alert"><c:out value="${listMessage}" /></p>
+    </c:if>
     <form id="order-list-filters" class="order-list__filters" action="<c:url value='/customer/orders'/>"
           method="get" aria-label="Tìm và lọc đơn hàng">
         <input type="hidden" name="action" value="list">
@@ -72,7 +75,7 @@
             <ul class="order-list__rows">
                 <c:forEach var="row" items="${orderRows}">
                     <li class="order-list__row">
-                        <div class="order-list__link">
+                        <a class="order-list__link" href="<c:url value='/customer/orders?action=detail&id=${row.orderId()}'/>">
                             <div>
                                 <p class="order-list__name">
                                     <c:out value="${row.code()}" /><c:if test="${not empty row.services()}"> · <c:out value="${row.services()}" /></c:if>
@@ -80,7 +83,7 @@
                                 <time datetime="${row.dateIso()}"><c:out value="${row.date()}" /></time>
                             </div>
                             <p class="order-list__status"><c:out value="${row.status()}" /></p>
-                        </div>
+                        </a>
                     </li>
                 </c:forEach>
             </ul>

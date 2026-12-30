@@ -40,6 +40,8 @@ Cả nhóm dùng chung tên và mật khẩu này trên máy cá nhân nên khô
 4. Chạy web bằng Tomcat. Lần chạy đầu, Hibernate tự tạo 18 bảng trong database `fixgo`.
 Nếu web không chạy, kiểm tra PostgreSQL đã bật và đã làm bước 2 chưa.
 
+Hồ sơ và đặt đơn dùng chung ArcGIS để tìm địa chỉ trong khu vực TP.HCM. Khi đặt đơn, nhấn Enter để tìm, kiểm tra vị trí rồi bấm trên bản đồ nếu cần chỉnh ghim.
+
 ## Làm việc với Git
 
 - Không push thẳng lên `main`. Mỗi người tạo nhánh riêng từ `dev`:

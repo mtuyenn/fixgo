@@ -3,7 +3,7 @@ package com.fixgo.controller;
 import com.fixgo.model.dao.WalletDAO;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.identity.Account;
-import com.fixgo.model.enumeration.Role;
+import com.fixgo.util.FormUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -24,22 +24,9 @@ public class WalletServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession(false);
-        Account account = (session != null) ? (Account) session.getAttribute("account") : null;
-        if (account == null || account.getUser() == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-        if (account.getRole() != Role.TECHNICIAN) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
+        Account account = (Account) request.getAttribute("account");
 
-        // thông báo một lần sau khi redirect
-        request.setAttribute("message", session.getAttribute("message"));
-        request.setAttribute("error", session.getAttribute("error"));
-        session.removeAttribute("message");
-        session.removeAttribute("error");
+        FormUtil.showMessages(request, "message", "error");
 
         Long technicianId = account.getUser().getUserId();
         Wallet wallet = walletDAO.findOrCreateByTechnicianId(technicianId);
@@ -51,16 +38,8 @@ public class WalletServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
-        HttpSession session = request.getSession(false);
-        Account account = (session != null) ? (Account) session.getAttribute("account") : null;
-        if (account == null || account.getUser() == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-        if (account.getRole() != Role.TECHNICIAN) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
+        HttpSession session = request.getSession();
+        Account account = (Account) request.getAttribute("account");
 
         String bankName = request.getParameter("bankName");
         String bankAccount = request.getParameter("bankAccount");

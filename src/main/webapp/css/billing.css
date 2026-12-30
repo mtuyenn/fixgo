@@ -1,0 +1,199 @@
+/* Kiểu chung cho báo giá, hóa đơn và ví. */
+.card_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.sub_text {
+    font-size: 14px;
+    line-height: 20px;
+    color: #56657F;
+}
+
+.price {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1557D6;
+}
+
+.summary_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    list-style: none;
+}
+
+.summary_list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.summary_list .label {
+    font-size: 14px;
+    color: #56657F;
+}
+
+.summary_list .total {
+    padding-top: 12px;
+    border-top: 1px solid #DCE4F0;
+    font-weight: 700;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background-color: #EAF1FE;
+    color: #1557D6;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn_full {
+    width: 100%;
+}
+
+.btn_blue {
+    background-color: #1557D6;
+    color: white;
+}
+
+.btn_blue:hover {
+    background-color: #0F48B8;
+}
+
+.quotation_grid, .wallet_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.quotation_card, .wallet_card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid #DCE4F0;
+    border-radius: 20px;
+    background-color: white;
+}
+
+.quotation_card h2, .wallet_card h1, .wallet_card h2 {
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: normal;
+}
+
+.info_box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px solid #DCE4F0;
+    border-radius: 14px;
+    background-color: #F3F7FD;
+}
+
+.badge_green {
+    background-color: #ECFDF3;
+    color: #027A48;
+}
+
+.badge_amber {
+    background-color: #FFFAEB;
+    color: #B54708;
+}
+
+/* thanh tiến độ 4 bước của đơn dịch vụ */
+.steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    list-style: none;
+}
+
+.steps li {
+    font-size: 13px;
+    color: #56657F;
+}
+
+.steps li::before {
+    content: "";
+    display: block;
+    height: 5px;
+    margin-bottom: 6px;
+    border-radius: 99px;
+    background-color: #DCE4F0;
+}
+
+.steps li.done::before,
+.steps li.active::before {
+    background-color: #1557D6;
+}
+
+.steps li.active {
+    color: #1557D6;
+    font-weight: 600;
+}
+
+.chip_btn {
+    padding: 7px 14px;
+    border: 1px solid #DCE4F0;
+    border-radius: 999px;
+    background-color: white;
+    color: #56657F;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.field_label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.field_input,
+.field_area {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 12px;
+    background-color: white;
+    font-family: inherit;
+    font-size: 14px;
+    color: #0B1F44;
+}
+
+@media only screen and (max-width: 959px) {
+    .quotation_grid, .wallet_grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .quotation_card, .wallet_card {
+        padding: 18px;
+    }
+}
