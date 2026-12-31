@@ -1,6 +1,5 @@
 package com.fixgo.model.entity.common;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 // vị trí có tọa độ: không có bảng riêng, được nhúng thành các cột của bảng chứa nó
@@ -40,7 +39,7 @@ public class Location {
     }
 
     public void setLatitude(Double latitude) {
-        if (latitude == null || latitude < -90 || latitude > 90) {
+        if (latitude == null || !Double.isFinite(latitude) || latitude < -90 || latitude > 90) {
             throw new IllegalArgumentException("Vi do phai tu -90 den 90");
         }
         this.latitude = latitude;
@@ -51,7 +50,7 @@ public class Location {
     }
 
     public void setLongitude(Double longitude) {
-        if (longitude == null || longitude < -180 || longitude > 180) {
+        if (longitude == null || !Double.isFinite(longitude) || longitude < -180 || longitude > 180) {
             throw new IllegalArgumentException("Kinh do phai tu -180 den 180");
         }
         this.longitude = longitude;
@@ -59,14 +58,8 @@ public class Location {
 
     // khoảng cách đường chim bay giữa hai vị trí, đơn vị km
     public double distanceTo(Location other) {
-        double dLat = Math.toRadians(
-                other.getLatitude() - this.latitude
-        );
-
-        double dLng = Math.toRadians(
-                other.getLongitude() - this.longitude
-        );
-
+        double dLat = Math.toRadians(other.latitude - latitude);
+        double dLng = Math.toRadians(other.longitude - longitude);
         double h = Math.pow(Math.sin(dLat / 2), 2)
                 + Math.cos(Math.toRadians(this.latitude))
                 * Math.cos(Math.toRadians(other.getLatitude()))

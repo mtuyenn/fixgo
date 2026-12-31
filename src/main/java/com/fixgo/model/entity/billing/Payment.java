@@ -1,7 +1,10 @@
 package com.fixgo.model.entity.billing;
 
+import com.fixgo.model.enumeration.PaymentMethod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -11,8 +14,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "online_payments")
-public class OnlinePayment {
+@Table(name = "payments")
+public class Payment {
     @Id
     @Column(name = "transaction_id")
     private String transactionId;
@@ -20,15 +23,21 @@ public class OnlinePayment {
     @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", nullable = false)
+    private PaymentMethod paymentMethod;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    public OnlinePayment() {
+    public Payment() {
     }
 
-    public OnlinePayment(String transactionId, BigDecimal amount, LocalDateTime createdAt) {
+    public Payment(String transactionId, BigDecimal amount,
+                   PaymentMethod paymentMethod, LocalDateTime createdAt) {
         setTransactionId(transactionId);
         setAmount(amount);
+        setPaymentMethod(paymentMethod);
         setCreatedAt(createdAt);
     }
 
@@ -40,7 +49,7 @@ public class OnlinePayment {
         if (transactionId == null || transactionId.isBlank()) {
             throw new IllegalArgumentException("Ma giao dich khong duoc rong");
         }
-        this.transactionId = transactionId;
+        this.transactionId = transactionId.trim();
     }
 
     public BigDecimal getAmount() {
@@ -52,6 +61,17 @@ public class OnlinePayment {
             throw new IllegalArgumentException("So tien thanh toan phai lon hon 0");
         }
         this.amount = amount;
+    }
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(PaymentMethod paymentMethod) {
+        if (paymentMethod == null) {
+            throw new IllegalArgumentException("Phuong thuc thanh toan khong duoc null");
+        }
+        this.paymentMethod = paymentMethod;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -70,6 +90,7 @@ public class OnlinePayment {
     private void validate() {
         setTransactionId(transactionId);
         setAmount(amount);
+        setPaymentMethod(paymentMethod);
         setCreatedAt(createdAt);
     }
 }

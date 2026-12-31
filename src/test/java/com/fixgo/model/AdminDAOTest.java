@@ -65,7 +65,9 @@ class AdminDAOTest {
         assertFalse(admin.updateProfileStatus(profileId, accountId, ApprovalStatus.APPROVED, "ban-A", 2));
         assertTrue(admin.updateProfileStatus(profileId, accountId, ApprovalStatus.APPROVED, "ban-B", 3));
         assertFalse(profiles.replaceCertificateIfUnchanged(profileId, userId, "ban-B", "ban-C", 4));
-        assertEquals(ApprovalStatus.APPROVED, profiles.findById(profileId).getApprovalStatus());
+        EntityManager verify = factory.createEntityManager();
+        assertEquals(ApprovalStatus.APPROVED, verify.find(QualificationProfile.class, profileId).getApprovalStatus());
+        verify.close();
     }
 
     @Test

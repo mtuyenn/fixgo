@@ -1,0 +1,558 @@
+/* my_orders.css: style cho trang Đơn của tôi của kỹ thuật viên (my_orders.jsp)
+   khớp thiết kế Figma Desktop (PC 4, PC 5 -> Báo giá TV 1 -> Hoàn thành) */
+
+/* thanh chuyển đơn khi thợ có nhiều đơn */
+.order_switcher {
+    background-color: white;
+    border-bottom: 1px solid #DCE4F0;
+}
+
+.switcher_inner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 10px 40px;
+}
+
+.switcher_label {
+    margin-right: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #56657F;
+}
+
+.order_pill {
+    padding: 6px 14px;
+    border: 1px solid #DCE4F0;
+    border-radius: 20px;
+    background-color: #F3F7FD;
+    font-size: 14px;
+    font-weight: 600;
+    color: #56657F;
+}
+
+.order_pill:hover {
+    border-color: #8DB4FF;
+    color: #1557D6;
+}
+
+.order_pill.active {
+    border-color: #1557D6;
+    background-color: #1557D6;
+    color: white;
+}
+
+/* khung làm việc chung & thông báo */
+.workspace {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 36px 40px 64px;
+}
+
+.flash_bar {
+    max-width: 1440px;
+    margin: 16px auto 0;
+    padding: 0 40px;
+}
+
+.toast_wrap {
+    position: absolute;
+    z-index: 600;
+    top: 20px;
+    right: 40px;
+    max-width: 440px;
+}
+
+.notice {
+    margin-bottom: 20px;
+    padding: 12px 18px;
+    border: 1px solid #ABEFC6;
+    border-radius: 14px;
+    background-color: #ECFDF3;
+    box-shadow: 0 8px 24px rgba(11, 31, 68, 0.08);
+    font-weight: 600;
+    color: #027A48;
+}
+
+.error {
+    margin-bottom: 20px;
+    padding: 12px 18px 12px 50px;
+    border: 1px solid #FECDCA;
+    border-radius: 14px;
+    background: #FEF3F2 url("../images/icons/alert.svg") no-repeat 14px 13px;
+    box-shadow: 0 8px 24px rgba(11, 31, 68, 0.08);
+    font-weight: 600;
+    color: #B42318;
+}
+
+.empty_card {
+    max-width: 560px;
+    margin: 40px auto;
+    padding: 48px 32px;
+    border-radius: 28px;
+    background-color: white;
+    text-align: center;
+}
+
+.empty_card h2 {
+    margin-bottom: 8px;
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: normal;
+}
+
+.empty_card p {
+    margin-bottom: 24px;
+    color: #56657F;
+}
+
+/* PC 4 & PC 5: bản đồ toàn màn hình + thẻ nổi 440px bên trái */
+.map_stage {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 80px);
+    min-height: 640px;
+}
+
+#customer_map {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.distance_tag {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 12px;
+    background-color: white;
+    box-shadow: 0 4px 14px rgba(11, 31, 68, 0.14);
+    font-family: "Be Vietnam Pro", Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #0B1F44;
+}
+
+.floating_card {
+    position: absolute;
+    z-index: 500;
+    top: 40px;
+    left: 40px;
+    width: 440px;
+    padding: 28px;
+    border-radius: 28px;
+    background-color: white;
+    box-shadow: 0 12px 32px rgba(11, 31, 68, 0.12);
+}
+
+/* thanh tiến độ 4 vạch: Nhận | Đi | Báo giá | Sửa */
+.step_bars {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.step_col {
+    flex: 1;
+}
+
+.step_col .bar {
+    display: block;
+    height: 6px;
+    margin-bottom: 6px;
+    border-radius: 3px;
+    background-color: #DCE4F0;
+}
+
+.step_col.done .bar {
+    background-color: #1557D6;
+}
+
+.step_col small {
+    font-size: 14px;
+    color: #56657F;
+}
+
+.step_col.current small {
+    font-weight: 600;
+    color: #1557D6;
+}
+
+.card_heading h2 {
+    font-size: 20px;
+    line-height: 28px;
+    letter-spacing: normal;
+}
+
+.card_heading p {
+    margin-top: 4px;
+    color: #56657F;
+}
+
+.divider {
+    height: 1px;
+    margin: 20px 0;
+    border: none;
+    background-color: #DCE4F0;
+}
+
+/* hàng thông tin khách hàng + nút gọi điện tròn 48x48 */
+.customer_row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.avatar_circle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: #EAF1FE;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1557D6;
+}
+
+.customer_info {
+    flex: 1;
+    min-width: 0;
+}
+
+.customer_info b,
+.customer_info small {
+    display: block;
+}
+
+.call_btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: #1557D6;
+}
+
+.call_btn:hover {
+    background-color: #0F48B8;
+}
+
+.meta_row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.meta_row img {
+    width: 24px;
+    height: 24px;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.meta_row b,
+.meta_row small {
+    display: block;
+}
+
+.map_link {
+    font-weight: 600;
+    color: #1557D6;
+}
+
+.issue_box {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background-color: #F3F7FD;
+    font-size: 14px;
+    color: #0B1F44;
+}
+
+.action_btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 60px;
+    padding: 18px 24px;
+    border-radius: 16px;
+}
+
+.btn_disabled {
+    background-color: #DCE4F0;
+    color: #56657F;
+    cursor: not-allowed;
+}
+
+.dual_actions {
+    display: flex;
+    gap: 12px;
+}
+
+.dual_actions .icon_btn {
+    flex: 1;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding: 18px 16px;
+    border-radius: 16px;
+}
+
+/* khu vực ghép parts/quotation_form.jsp của TV 1 & cột phải Hoàn thành */
+.back_map_link {
+    display: inline-block;
+    margin-bottom: 16px;
+    font-weight: 600;
+    color: #1557D6;
+}
+
+.two_col_stage {
+    display: flex;
+    align-items: flex-start;
+    gap: 40px;
+}
+
+.main_card {
+    flex: 1;
+    min-width: 0;
+    padding: 28px 40px;
+    border-radius: 28px;
+    background-color: white;
+}
+
+.main_card_head {
+    margin-bottom: 24px;
+}
+
+.main_card_head h2 {
+    font-size: 20px;
+    line-height: 28px;
+    letter-spacing: normal;
+}
+
+.wide_bars {
+    margin-bottom: 28px;
+}
+
+.embedded_quote .quotation_card {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+}
+
+.summary_card {
+    width: 440px;
+    flex-shrink: 0;
+    padding: 28px;
+    border-radius: 28px;
+    background-color: white;
+}
+
+.status_banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 18px 22px;
+    border-radius: 20px;
+}
+
+.status_banner.waiting {
+    background-color: #EAF1FE;
+    color: #0B1F44;
+}
+
+.status_banner.waiting p {
+    font-size: 14px;
+    color: #56657F;
+}
+
+.status_banner.approved {
+    background-color: #1557D6;
+    color: white;
+}
+
+.status_banner.approved p {
+    font-size: 14px;
+    color: white;
+}
+
+.price_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.price_row > span:first-child {
+    color: #56657F;
+}
+
+.total_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 20px;
+}
+
+.big_total {
+    font-size: 28px;
+    line-height: 40px;
+    font-weight: 700;
+    color: #0B1F44;
+}
+
+/* màn hình Hoàn thành đơn (COMPLETED) */
+.completed_stage {
+    display: flex;
+    align-items: center;
+    min-height: calc(100vh - 80px);
+    background-color: #0B1F44;
+}
+
+.completed_inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 60px;
+    max-width: 1160px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 56px 40px;
+}
+
+.completed_hero {
+    max-width: 560px;
+    color: white;
+}
+
+.done_circle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 88px;
+    height: 88px;
+    margin-bottom: 28px;
+    border-radius: 50%;
+    background-color: #1557D6;
+}
+
+.done_circle img {
+    width: 44px;
+    height: 44px;
+}
+
+.hero_label {
+    font-size: 18px;
+    color: #C9D6F0;
+}
+
+.hero_amount {
+    margin: 12px 0;
+    font-size: 64px;
+    line-height: 74px;
+    letter-spacing: -2px;
+    color: white;
+}
+
+.hero_note {
+    font-size: 18px;
+    color: #C9D6F0;
+}
+
+.payout_card {
+    width: 480px;
+    flex-shrink: 0;
+    padding: 32px;
+    border-radius: 28px;
+    background-color: white;
+}
+
+/* thẻ kết quả đơn hủy / từ chối báo giá */
+.result_card {
+    max-width: 560px;
+    margin: 24px auto;
+    padding: 40px;
+    border: 1px solid #DCE4F0;
+    border-radius: 28px;
+    background-color: white;
+    text-align: center;
+}
+
+.result_card h2 {
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: normal;
+}
+
+.result_sub {
+    margin-top: 6px;
+    color: #56657F;
+}
+
+.result_box {
+    margin: 24px 0;
+    padding: 20px 24px 4px;
+    border: 1px solid #DCE4F0;
+    border-radius: 18px;
+    background-color: #F3F7FD;
+    text-align: left;
+}
+
+.text_red {
+    color: #B42318;
+}
+
+@media only screen and (max-width: 1100px) {
+    .two_col_stage,
+    .completed_inner {
+        flex-direction: column;
+    }
+
+    .summary_card,
+    .payout_card {
+        width: 100%;
+    }
+}
+
+@media only screen and (max-width: 959px) {
+    .workspace,
+    .flash_bar,
+    .switcher_inner {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .map_stage {
+        height: auto;
+        min-height: 0;
+    }
+
+    #customer_map {
+        height: 360px;
+    }
+
+    .floating_card {
+        position: static;
+        width: auto;
+        margin: -24px 16px 24px;
+    }
+
+    .hero_amount {
+        font-size: 44px;
+        line-height: 52px;
+    }
+}

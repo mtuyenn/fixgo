@@ -79,7 +79,7 @@ public class AdminServlet extends HttpServlet {
 
             Map<Long, String> technicianEmails = new HashMap<>();
             if (!pendingProfiles.isEmpty()) {
-                for (Account technicianAccount : accountDAO.findByRole(Role.TECHNICIAN)) {
+                for (Account technicianAccount : accountDAO.search(null, Role.TECHNICIAN)) {
                     if (technicianAccount.getUser() != null) {
                         technicianEmails.put(technicianAccount.getUser().getUserId(), technicianAccount.getEmail());
                     }
@@ -136,9 +136,7 @@ public class AdminServlet extends HttpServlet {
 
         // AuthFilter đã kiểm tra quyền; lấy tài khoản để ghi nhận người thao tác.
         HttpSession session = request.getSession(false);
-        Account account = session == null
-                ? null
-                : (Account) session.getAttribute("account");
+        Account account = (Account) request.getAttribute("account");
 
         if (account == null) {
             response.sendRedirect(request.getContextPath() + "/login");

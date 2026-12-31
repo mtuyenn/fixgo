@@ -82,30 +82,7 @@
             </c:if>
 
             <c:if test="${not empty quotation.materials}">
-                <div class="table_wrap">
-                    <table class="data_table">
-                        <thead>
-                            <tr>
-                                <th>Tên vật tư</th>
-                                <th class="col_mid">Đơn vị</th>
-                                <th class="col_mid">Số lượng</th>
-                                <th class="col_num">Đơn giá</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <c:forEach var="m" items="${quotation.materials}">
-                                <tr>
-                                    <td><c:out value="${m.materialName}"/></td>
-                                    <td class="col_mid"><c:out value="${m.unit}"/></td>
-                                    <td class="col_mid">${m.quantity}</td>
-                                    <td class="col_num">
-                                        <fmt:formatNumber value="${m.unitPrice}" pattern="#,##0"/> đ
-                                    </td>
-                                </tr>
-                            </c:forEach>
-                        </tbody>
-                    </table>
-                </div>
+                <%@ include file="/WEB-INF/views/quotation-materials.jspf" %>
             </c:if>
         </section>
 

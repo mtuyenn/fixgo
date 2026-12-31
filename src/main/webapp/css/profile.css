@@ -1,19 +1,18 @@
 /* profile.css: style riêng cho trang hồ sơ (profile.jsp)
-   header, footer, logo và .button đã có sẵn trong main.css */
+   đầu trang thợ, màu sắc và bo góc đồng bộ với thiết kế Figma Desktop */
 
-body {
-    background-color: #F3F7FD;
+#menu a.active_link {
+    color: #1557D6;
 }
 
-header {
-    background-color: white;
-    border-bottom: 1px solid #DCE4F0;
+.switch_btn {
+    position: relative;
 }
 
 main {
-    max-width: 860px;
+    max-width: 880px;
     margin: 0 auto;
-    padding: 32px 20px 64px;
+    padding: 36px 20px 64px;
 }
 
 /* hộp thông báo */
@@ -57,18 +56,9 @@ main {
     color: #1557D6;
 }
 
-.nav_locked {
-    float: left;
-    margin-right: 36px;
-    line-height: 48px;
-    font-weight: 600;
-    color: #98A2B3;
-    cursor: not-allowed;
-}
-
 .button:disabled {
-    background-color: #D0D5DD;
-    color: #667085;
+    background-color: #DCE4F0;
+    color: #56657F;
     cursor: not-allowed;
 }
 
@@ -80,9 +70,8 @@ main {
     flex-wrap: wrap;
     gap: 16px;
     margin-bottom: 20px;
-    padding: 20px 24px;
-    border: 1px solid #DCE4F0;
-    border-radius: 16px;
+    padding: 24px 28px;
+    border-radius: 24px;
     background-color: white;
 }
 
@@ -145,9 +134,9 @@ main {
 }
 
 .tabs a {
-    padding: 10px 18px;
+    padding: 10px 20px;
     border: 1px solid #DCE4F0;
-    border-radius: 12px;
+    border-radius: 20px;
     background-color: white;
     font-weight: 600;
     color: #56657F;
@@ -161,14 +150,13 @@ main {
 
 /* khung nội dung của tab đang mở */
 section.card {
-    padding: 24px;
-    border: 1px solid #DCE4F0;
-    border-radius: 16px;
+    padding: 28px 32px;
+    border-radius: 24px;
     background-color: white;
 }
 
 .card h2 {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
     font-size: 22px;
     line-height: 30px;
     letter-spacing: normal;
@@ -196,9 +184,9 @@ select {
     display: block;
     width: 100%;
     margin-bottom: 16px;
-    padding: 12px 14px;
+    padding: 14px 16px;
     border: 1.5px solid #DCE4F0;
-    border-radius: 12px;
+    border-radius: 14px;
     font-family: "Be Vietnam Pro", Arial, sans-serif;
     font-size: 16px;
     color: #0B1F44;
@@ -234,10 +222,10 @@ input:disabled {
 
 #map {
     width: 100%;
-    height: 300px;
+    height: 320px;
     margin-bottom: 8px;
     border: 1.5px solid #DCE4F0;
-    border-radius: 14px;
+    border-radius: 16px;
 }
 
 .hint {
@@ -272,6 +260,10 @@ th {
 }
 
 @media only screen and (max-width: 959px) {
+    section.card {
+        padding: 22px;
+    }
+
     .two_cols {
         flex-direction: column;
         gap: 0;

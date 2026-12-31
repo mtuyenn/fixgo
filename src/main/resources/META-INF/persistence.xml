@@ -20,7 +20,7 @@
 
         <class>com.fixgo.model.entity.billing.Wallet</class>
         <class>com.fixgo.model.entity.billing.Invoice</class>
-        <class>com.fixgo.model.entity.billing.OnlinePayment</class>
+        <class>com.fixgo.model.entity.billing.Payment</class>
 
         <class>com.fixgo.model.entity.order.ServiceOrder</class>
         <class>com.fixgo.model.entity.order.ServiceOrderDetail</class>

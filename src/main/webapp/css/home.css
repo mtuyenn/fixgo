@@ -37,45 +37,34 @@
     left: 0;
 }
 
-/* nhãn giá cao 64px, margin âm bằng một nửa để tâm nhãn nằm đúng điểm left, top */
+/* Căn tâm nhãn theo điểm nối trên ảnh, kể cả khi tên dịch vụ dài hơn. */
 .price_tag {
     position: absolute;
-    margin-top: -32px;
+    transform: translate(-50%, -50%);
     padding: 9px 16px;
     border-radius: 14px;
     background-color: white;
     box-shadow: 0 8px 24px rgba(11, 31, 68, 0.18);
-    font-size: 14px;
-    line-height: 20px;
-    color: #56657F;
     white-space: nowrap;
-}
-
-.price_tag b {
-    display: block;
     font-size: 18px;
     line-height: 26px;
     font-weight: 700;
     color: #0B1F44;
 }
 
-/* vị trí nhãn giá tính theo % của ảnh, margin-left bằng một nửa chiều rộng nhãn */
 .tag_air {
     left: 72.5%;
     top: 39.7%;
-    margin-left: -73px;
 }
 
 .tag_lamp {
     left: 92%;
     top: 27.2%;
-    margin-left: -63px;
 }
 
 .tag_socket {
     left: 16.5%;
     top: 56.7%;
-    margin-left: -91px;
 }
 
 /* Các nút mở trang đặt thợ */

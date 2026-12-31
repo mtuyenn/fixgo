@@ -1,7 +1,8 @@
 package com.fixgo.service;
 
-import com.fixgo.model.dao.CustomerOrderListDAO;
+import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.entity.order.ServiceOrder;
+import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.util.SearchText;
 
@@ -9,6 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -16,7 +18,7 @@ import java.util.Locale;
 public class CustomerOrderListService {
     private static final DateTimeFormatter DATE_VIEW = DateTimeFormatter.ofPattern("dd/MM/uuuu");
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
-    private final CustomerOrderListDAO orderDAO = new CustomerOrderListDAO();
+    private final ServiceOrderDAO orderDAO = new ServiceOrderDAO();
 
     public record OrderRow(long orderId, String code, String services, String date, String dateIso, String status) {}
 
@@ -41,12 +43,15 @@ public class CustomerOrderListService {
 
         String keyword = SearchText.normalize(search.strip());
         // Mốc trên là đầu ngày kế tiếp để ngày kết thúc được tính trọn.
-        return orderDAO.findOrders(customerId, from == null ? null : from.atStartOfDay(),
-                        to == null ? null : to.plusDays(1).atStartOfDay())
-                .stream()
-                .map(this::toRow)
-                .filter(row -> SearchText.normalize(row.code() + " " + row.services()).contains(keyword))
-                .toList();
+        List<ServiceOrder> orders = orderDAO.findOrders(customerId, from == null ? null : from.atStartOfDay(),
+                to == null ? null : to.plusDays(1).atStartOfDay());
+        List<OrderRow> rows = new ArrayList<>();
+        for (ServiceOrder order : orders) {
+            OrderRow row = toRow(order);
+            String text = row.code() + " " + row.services();
+            if (SearchText.normalize(text).contains(keyword)) rows.add(row);
+        }
+        return rows;
     }
 
     public static String formatOrderCode(long orderId) {
@@ -82,10 +87,12 @@ public class CustomerOrderListService {
     }
 
     private OrderRow toRow(ServiceOrder order) {
-        var names = order.getServiceDetails().stream()
-                .sorted(Comparator.comparing(detail -> detail.getDetailId()))
-                .map(detail -> detail.getService().getServiceName())
-                .toList();
+        List<ServiceOrderDetail> details = new ArrayList<>(order.getServiceDetails());
+        details.sort(Comparator.comparing(ServiceOrderDetail::getDetailId));
+        List<String> names = new ArrayList<>();
+        for (ServiceOrderDetail detail : details) {
+            names.add(detail.getService().getServiceName());
+        }
         String status = statusLabel(order.getProcessing() == null ? null : order.getProcessing().getProcessingStatus());
         LocalDate date = order.getBookingTime().toLocalDate();
         return new OrderRow(order.getServiceOrderId(), formatOrderCode(order.getServiceOrderId()),

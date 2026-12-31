@@ -1,14 +1,14 @@
 package com.fixgo.service;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.entity.order.ServiceOrderProcessing;
 import com.fixgo.model.enumeration.BookingType;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 // các hàm tính thời gian đi đường và kiểm tra trùng lịch của thợ
 public class ScheduleService {
@@ -64,21 +64,20 @@ public class ScheduleService {
         return overlaps(startTime(oldOrder), oldEnd, startTime(newOrder), newEnd);
     }
 
-    // thợ có rảnh để nhận đơn mới không
-    // activeOrders: các đơn thợ đang giữ (ACCEPTED, ON_THE_WAY, IN_PROGRESS)
+    // Chỉ cần một đơn đang giữ cản trở đơn mới thì thợ không rảnh.
     public static boolean isFree(List<ServiceOrderProcessing> activeOrders, ServiceOrder newOrder) {
-        for (ServiceOrderProcessing processing : activeOrders) {
-            OrderProcessingStatus status = processing.getProcessingStatus();
-
-            if (newOrder.getBookingType() == BookingType.INSTANT_BOOKING
-                    && (status == OrderProcessingStatus.ON_THE_WAY
-                        || status == OrderProcessingStatus.IN_PROGRESS)) {
-                return false;
-            }
-            if (isConflict(processing.getServiceOrder(), newOrder)) {
-                return false;
-            }
+        for (ServiceOrderProcessing job : activeOrders) {
+            if (blocksOrder(job, newOrder)) return false;
         }
         return true;
+    }
+
+    static boolean blocksOrder(ServiceOrderProcessing job, ServiceOrder newOrder) {
+        OrderProcessingStatus status = job.getProcessingStatus();
+        if (newOrder.getBookingType() == BookingType.INSTANT_BOOKING
+                && (status == OrderProcessingStatus.ON_THE_WAY || status == OrderProcessingStatus.IN_PROGRESS)) {
+            return true;
+        }
+        return isConflict(job.getServiceOrder(), newOrder);
     }
 }

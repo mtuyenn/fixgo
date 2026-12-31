@@ -11,7 +11,6 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
     <link rel="stylesheet" href="<c:url value='/css/services.css'/>">
-    <script src="<c:url value='/js/services.js'/>" defer></script>
 </head>
 <body>
 <jsp:include page="/includes/customer-header.jsp" />
@@ -47,9 +46,6 @@
             <a href="<c:out value='${filterUrl}'/>" class="button ${active ? 'blue' : 'light'}"
                aria-current="${active ? 'true' : 'false'}"><c:out value="${filter}" /></a>
         </c:forEach>
-        <c:if test="${additionalGroup}">
-            <span class="button blue" aria-current="true"><c:out value="${activeGroup}" /></span>
-        </c:if>
     </nav>
 
     <c:choose>
@@ -60,7 +56,11 @@
             <div class="catalog__grid">
                 <c:forEach var="card" items="${catalogCards}">
                     <c:set var="service" value="${card.service()}" />
-                    <article class="catalog__card" data-category="<c:out value='${card.categoryLabel()}'/>">
+                    <c:url var="bookingUrl" value="/customer/orders">
+                        <c:param name="action" value="new" />
+                        <c:param name="serviceId" value="${service.serviceId}" />
+                    </c:url>
+                    <article class="catalog__card" style="--group: ${card.groupIndex()}">
                         <c:if test="${not empty card.photo()}">
                             <c:url var="photoUrl" value="/images/${card.photo()}" />
                             <img class="catalog__photo" src="<c:out value='${photoUrl}'/>" alt="" loading="lazy">
@@ -71,6 +71,7 @@
                             <p><fmt:formatNumber value="${service.unitPrice}" maxFractionDigits="2" /> đ / thiết bị
                                 <c:if test="${service.estimatedDuration gt 0}"> · ${service.estimatedDuration} phút</c:if>
                             </p>
+                            <a class="button blue" href="<c:out value='${bookingUrl}'/>">Chọn hạng mục</a>
                         </div>
                     </article>
                 </c:forEach>
