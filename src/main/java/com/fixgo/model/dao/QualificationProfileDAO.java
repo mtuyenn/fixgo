@@ -5,10 +5,39 @@ import com.fixgo.model.enumeration.ApprovalStatus;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.LockModeType;
+import java.util.Objects;
 
 import java.util.List;
 
 public class QualificationProfileDAO {
+
+    public boolean replaceCertificateIfUnchanged(Long profileId, Long technicianId, String oldCertificate,
+                                                   String newCertificate, int years) {
+        EntityManager em = JpaUtil.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            QualificationProfile profile = em.find(QualificationProfile.class, profileId, LockModeType.PESSIMISTIC_WRITE);
+            if (profile == null || !profile.getTechnician().getUserId().equals(technicianId)
+                    || profile.getApprovalStatus() == ApprovalStatus.APPROVED
+                    || !Objects.equals(profile.getCertificate(), oldCertificate)) {
+                tx.rollback();
+                return false;
+            }
+            profile.setCertificate(newCertificate);
+            profile.setExperienceYears(years);
+            profile.setApprovalStatus(ApprovalStatus.PENDING_APPROVAL);
+            profile.setApprovedBy(null);
+            tx.commit();
+            return true;
+        } catch (RuntimeException e) {
+            if (tx.isActive()) tx.rollback();
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
 
     public void save(QualificationProfile profile) {
         EntityManager em = JpaUtil.getEntityManager();

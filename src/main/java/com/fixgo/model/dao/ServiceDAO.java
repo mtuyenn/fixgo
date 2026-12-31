@@ -60,7 +60,9 @@ public class ServiceDAO {
     public Service findById(Long serviceId) {
         EntityManager em = JpaUtil.getEntityManager();
         try {
-            return em.find(Service.class, serviceId);
+            List<Service> services = em.createQuery("SELECT s FROM Service s JOIN FETCH s.serviceCategory WHERE s.serviceId = :id", Service.class)
+                    .setParameter("id", serviceId).getResultList();
+            return services.isEmpty() ? null : services.get(0);
         } finally {
             em.close();
         }
@@ -106,16 +108,20 @@ public class ServiceDAO {
         EntityManager em = JpaUtil.getEntityManager();
 
         try {
-            String jpql = "SELECT COUNT(d) FROM ServiceOrderDetail d "
-                    + "WHERE d.service.serviceId = :serviceId";
-
-            Long count = em.createQuery(jpql, Long.class)
-                    .setParameter("serviceId", serviceId)
-                    .getSingleResult();
-
-            return count > 0;
+            return isUsedInOrder(em, serviceId);
         } finally {
             em.close();
         }
+    }
+
+    public boolean isUsedInOrder(EntityManager em, Long serviceId) {
+        String jpql = "SELECT COUNT(d) FROM ServiceOrderDetail d "
+                + "WHERE d.service.serviceId = :serviceId";
+
+        Long count = em.createQuery(jpql, Long.class)
+                .setParameter("serviceId", serviceId)
+                .getSingleResult();
+
+        return count > 0;
     }
 }

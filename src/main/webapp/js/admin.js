@@ -28,9 +28,19 @@ document.addEventListener("DOMContentLoaded", function () {
     if (tabs.length) {
         tabs.forEach(function (tab) {
             tab.addEventListener("click", function () { selectTab(tab.dataset.adminTab); });
+            tab.addEventListener("keydown", function (event) {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+                event.preventDefault();
+                var index = Array.prototype.indexOf.call(tabs, tab);
+                if (event.key === "Home") index = 0;
+                else if (event.key === "End") index = tabs.length - 1;
+                else index = (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                selectTab(tabs[index].dataset.adminTab);
+                tabs[index].focus();
+            });
         });
         var params = new URLSearchParams(window.location.search);
-        selectTab(params.has("email") || params.has("role") ? "accounts" : "profiles");
+        selectTab(params.get("tab") === "accounts" || params.has("email") || params.has("role") ? "accounts" : "profiles");
     }
 
     var search = document.getElementById("query");

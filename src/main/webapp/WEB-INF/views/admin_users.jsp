@@ -9,7 +9,7 @@
     <title>Quản lý người dùng | HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="<c:url value='/css/admin.css'/>?v=20261226-3">
-    <script defer src="<c:url value='/js/admin.js'/>?v=20261224-2"></script>
+    <script defer src="<c:url value='/js/admin.js'/>?v=20261230-1"></script>
 </head>
 <body>
 <jsp:include page="/includes/admin_nav.jsp">
@@ -56,14 +56,25 @@
                                         <p><b>Họ tên:</b> <c:out value="${profile.technician.fullName}" /></p>
                                         <p><b>Nhóm dịch vụ:</b> <c:out value="${profile.serviceCategory.categoryName}" /></p>
                                         <p><b>Kinh nghiệm:</b> ${profile.experienceYears} năm</p>
-                                        <p><b>Chứng chỉ:</b> <c:out value="${profile.certificate}" /></p>
+                                        <p><b>Chứng chỉ:</b>
+                                            <c:choose>
+                                                <c:when test="${fn:startsWith(profile.certificate, '/uploads/certificates/')}">
+                                                    <c:url var="certificateUrl" value="${profile.certificate}" />
+                                                    <a href="<c:out value='${certificateUrl}'/>" target="_blank" rel="noopener noreferrer">Mở chứng chỉ</a>
+                                                </c:when>
+                                                <c:otherwise>Không có file chứng chỉ hợp lệ.</c:otherwise>
+                                            </c:choose>
+                                        </p>
                                     </div>
                                     <div class="actions"><button type="button" class="plain" data-close-dialog>Đóng</button></div>
                                 </dialog>
                             </td>
                             <td>
                                 <form class="row-actions" action="<c:url value='/admin/users'/>" method="post">
+                                    <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
                                     <input type="hidden" name="profileId" value="${profile.profileId}">
+                                    <input type="hidden" name="certificate" value="<c:out value='${profile.certificate}'/>">
+                                    <input type="hidden" name="experienceYears" value="${profile.experienceYears}">
                                     <button type="submit" class="danger" name="action" value="rejectProfile" onclick="return confirm('Từ chối hồ sơ này?')">Từ chối</button>
                                     <button type="submit" class="primary" name="action" value="approveProfile" onclick="return confirm('Duyệt hồ sơ này?')">Duyệt</button>
                                 </form>
@@ -114,15 +125,21 @@
                                 <c:if test="${account.role.name() ne 'ADMIN'}">
                                     <c:if test="${account.status.name() eq 'ACTIVE'}">
                                         <form action="<c:url value='/admin/users'/>" method="post" onsubmit="return confirm('Khóa tài khoản này?');">
+                                            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
                                             <input type="hidden" name="action" value="lockAccount">
                                             <input type="hidden" name="accountId" value="${account.accountId}">
+                                            <input type="hidden" name="email" value="<c:out value='${param.email}'/>">
+                                            <input type="hidden" name="role" value="<c:out value='${param.role}'/>">
                                             <button type="submit" class="danger">Khóa</button>
                                         </form>
                                     </c:if>
                                     <c:if test="${account.status.name() eq 'LOCKED'}">
                                         <form action="<c:url value='/admin/users'/>" method="post">
+                                            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
                                             <input type="hidden" name="action" value="unlockAccount">
                                             <input type="hidden" name="accountId" value="${account.accountId}">
+                                            <input type="hidden" name="email" value="<c:out value='${param.email}'/>">
+                                            <input type="hidden" name="role" value="<c:out value='${param.role}'/>">
                                             <button type="submit">Mở khóa</button>
                                         </form>
                                     </c:if>

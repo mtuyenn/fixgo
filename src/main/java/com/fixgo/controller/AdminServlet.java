@@ -2,7 +2,6 @@ package com.fixgo.controller;
 
 import com.fixgo.model.dao.ServiceCategoryDAO;
 import com.fixgo.model.entity.identity.Account;
-import com.fixgo.model.enumeration.AccountStatus;
 import com.fixgo.model.enumeration.Role;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -16,14 +15,13 @@ import com.fixgo.model.entity.catalog.Service;
 import java.math.BigDecimal;
 import com.fixgo.model.dao.QualificationProfileDAO;
 import com.fixgo.model.enumeration.ApprovalStatus;
-import com.fixgo.model.entity.identity.Admin;
-import com.fixgo.model.entity.identity.QualificationProfile;
-import com.fixgo.util.JpaUtil;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import com.fixgo.model.dao.AccountDAO;
+import com.fixgo.model.dao.AdminDAO;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -36,6 +34,7 @@ public class AdminServlet extends HttpServlet {
     private final ServiceDAO serviceDAO = new ServiceDAO();
     private final QualificationProfileDAO profileDAO = new QualificationProfileDAO();
     private final AccountDAO accountDAO = new AccountDAO();
+    private final AdminDAO adminDAO = new AdminDAO();
 
     @Override
     protected void doGet(
@@ -43,25 +42,19 @@ public class AdminServlet extends HttpServlet {
             HttpServletResponse response
     ) throws ServletException, IOException {
 
-        // Không tạo session mới nếu người dùng chưa đăng nhập.
+        // AuthFilter đã kiểm tra đăng nhập, trạng thái và vai trò admin.
         HttpSession session = request.getSession(false);
-
-        Account account = null;
-        if (session != null) {
-            account = (Account) session.getAttribute("account");
-        }
-
-        // Chưa đăng nhập thì chuyển sang trang đăng nhập.
-        if (account == null) {
+        if (session == null) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
 
-        // Chỉ cho tài khoản admin đang hoạt động truy cập.
-        if (account.getRole() != Role.ADMIN
-                || account.getStatus() != AccountStatus.ACTIVE) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
+        synchronized (session) {
+            if (session.getAttribute("adminCsrf") == null) {
+                byte[] token = new byte[32];
+                new SecureRandom().nextBytes(token);
+                session.setAttribute("adminCsrf", Base64.getUrlEncoder().withoutPadding().encodeToString(token));
+            }
         }
 
         if (request.getServletPath().equals("/admin/users")) {
@@ -69,31 +62,17 @@ public class AdminServlet extends HttpServlet {
             String email = request.getParameter("email");
             String roleText = request.getParameter("role");
 
-            var accounts = accountDAO.findAll();
-
-            if (email != null && !email.isBlank()) {
-                String keyword = email.trim().toLowerCase();
-
-                accounts = accounts.stream()
-                        .filter(item -> item.getEmail().toLowerCase().contains(keyword))
-                        .toList();
-            }
-
+            Role selectedRole = null;
             if (roleText != null && !roleText.isBlank()) {
                 try {
-                    Role selectedRole = Role.valueOf(roleText);
-
-                    accounts = accounts.stream()
-                            .filter(item -> item.getRole() == selectedRole)
-                            .toList();
-
+                    selectedRole = Role.valueOf(roleText);
                 } catch (IllegalArgumentException e) {
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                     return;
                 }
             }
 
-            request.setAttribute("accounts", accounts);
+            request.setAttribute("accounts", accountDAO.search(email, selectedRole));
 
             var pendingProfiles = profileDAO.findByApprovalStatus(ApprovalStatus.PENDING_APPROVAL);
             request.setAttribute("pendingProfiles", pendingProfiles);
@@ -108,7 +87,7 @@ public class AdminServlet extends HttpServlet {
             }
             request.setAttribute("technicianEmails", technicianEmails);
 
-            request.getRequestDispatcher("/admin_users.jsp")
+            request.getRequestDispatcher("/WEB-INF/views/admin_users.jsp")
                     .forward(request, response);
             return;
         }
@@ -142,7 +121,7 @@ public class AdminServlet extends HttpServlet {
                 }
 
         // Chuyển dữ liệu sang JSP.
-        request.getRequestDispatcher("/admin_services.jsp")
+        request.getRequestDispatcher("/WEB-INF/views/admin_services.jsp")
                 .forward(request, response);
     }
 
@@ -155,7 +134,7 @@ public class AdminServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         String action = request.getParameter("action");
 
-        // Kiểm tra quyền trước khi cho phép thêm nhóm.
+        // AuthFilter đã kiểm tra quyền; lấy tài khoản để ghi nhận người thao tác.
         HttpSession session = request.getSession(false);
         Account account = session == null
                 ? null
@@ -166,9 +145,11 @@ public class AdminServlet extends HttpServlet {
             return;
         }
 
-        if (account.getRole() != Role.ADMIN
-                || account.getStatus() != AccountStatus.ACTIVE) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        String expectedToken = (String) session.getAttribute("adminCsrf");
+        String submittedToken = request.getParameter("csrfToken");
+        if (expectedToken == null || submittedToken == null || !java.security.MessageDigest.isEqual(
+                expectedToken.getBytes(StandardCharsets.UTF_8), submittedToken.getBytes(StandardCharsets.UTF_8))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Yêu cầu không hợp lệ. Vui lòng tải lại trang.");
             return;
         }
 
@@ -179,7 +160,7 @@ public class AdminServlet extends HttpServlet {
                     Long targetAccountId = Long.valueOf(request.getParameter("accountId"));
                     boolean lock = "lockAccount".equals(action);
 
-                    boolean updated = updateAccountStatus(
+                    boolean updated = adminDAO.updateAccountStatus(
                             account.getAccountId(),
                             targetAccountId,
                             lock
@@ -193,7 +174,11 @@ public class AdminServlet extends HttpServlet {
                         return;
                     }
 
-                    response.sendRedirect(request.getContextPath() + "/admin/users");
+                    String emailFilter = request.getParameter("email");
+                    String roleFilter = request.getParameter("role");
+                    response.sendRedirect(request.getContextPath() + "/admin/users?tab=accounts&email="
+                            + URLEncoder.encode(emailFilter == null ? "" : emailFilter, StandardCharsets.UTF_8)
+                            + "&role=" + URLEncoder.encode(roleFilter == null ? "" : roleFilter, StandardCharsets.UTF_8));
 
                 } catch (NumberFormatException e) {
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -216,16 +201,19 @@ public class AdminServlet extends HttpServlet {
             try {
                 Long profileId = Long.valueOf(request.getParameter("profileId"));
 
-                boolean updated = updateProfileStatus(
+                String certificate = request.getParameter("certificate");
+                if (certificate == null) throw new NumberFormatException();
+                int years = Integer.parseInt(request.getParameter("experienceYears"));
+                boolean updated = adminDAO.updateProfileStatus(
                         profileId,
                         account.getAccountId(),
-                        status
+                        status, certificate, years
                 );
 
                 if (!updated) {
                     response.sendError(
                             HttpServletResponse.SC_CONFLICT,
-                            "Hồ sơ không tồn tại, đã được xử lý hoặc tài khoản không hợp lệ."
+                            "Hồ sơ đã thay đổi hoặc được xử lý. Vui lòng tải lại trang để kiểm tra."
                     );
                     return;
                 }
@@ -246,18 +234,16 @@ public class AdminServlet extends HttpServlet {
         }
 
         if ("editService".equals(action)) {
+            if (request.getParameter("unitPrice") == null || request.getParameter("estimatedDuration") == null) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST); return;
+            }
             try {
                 Long serviceId = Long.valueOf(request.getParameter("serviceId"));
                 String serviceName = request.getParameter("serviceName");
                 BigDecimal unitPrice = new BigDecimal(request.getParameter("unitPrice"));
                 int duration = Integer.parseInt(request.getParameter("estimatedDuration"));
 
-                if (serviceName == null || serviceName.isBlank()
-                        || serviceName.trim().length() > 255
-                        || unitPrice.signum() < 0
-                        || unitPrice.scale() > 2
-                        || unitPrice.precision() - unitPrice.scale() > 13
-                        || duration <= 0) {
+                if (!isValidService(serviceName, unitPrice, duration)) {
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                     return;
                 }
@@ -273,7 +259,7 @@ public class AdminServlet extends HttpServlet {
                 service.setUnitPrice(unitPrice);
                 service.setEstimatedDuration(duration);
 
-                Long categoryId = Long.valueOf(request.getParameter("categoryId"));
+                Long categoryId = service.getServiceCategory().getCategoryId();
 
                 serviceDAO.update(service);
 
@@ -283,7 +269,7 @@ public class AdminServlet extends HttpServlet {
                 );
                 return;
 
-            } catch (NumberFormatException | NullPointerException e) {
+            } catch (NumberFormatException e) {
                 response.sendError(
                         HttpServletResponse.SC_BAD_REQUEST,
                         "Thông tin dịch vụ không hợp lệ."
@@ -293,18 +279,16 @@ public class AdminServlet extends HttpServlet {
         }
 
         if ("addService".equals(action)) {
+            if (request.getParameter("unitPrice") == null || request.getParameter("estimatedDuration") == null) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST); return;
+            }
             try {
                 Long categoryId = Long.valueOf(request.getParameter("categoryId"));
                 String serviceName = request.getParameter("serviceName");
                 BigDecimal unitPrice = new BigDecimal(request.getParameter("unitPrice"));
                 int duration = Integer.parseInt(request.getParameter("estimatedDuration"));
 
-                if (serviceName == null || serviceName.isBlank()
-                        || serviceName.trim().length() > 255
-                        || unitPrice.signum() < 0
-                        || unitPrice.scale() > 2
-                        || unitPrice.precision() - unitPrice.scale() > 13
-                        || duration <= 0) {
+                if (!isValidService(serviceName, unitPrice, duration)) {
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                     return;
                 }
@@ -331,7 +315,7 @@ public class AdminServlet extends HttpServlet {
                 );
                 return;
 
-            } catch (NumberFormatException | NullPointerException e) {
+            } catch (NumberFormatException e) {
                 response.sendError(
                         HttpServletResponse.SC_BAD_REQUEST,
                         "Thông tin dịch vụ không hợp lệ."
@@ -363,6 +347,12 @@ public class AdminServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + "/admin/services");
     }
 
+    static boolean isValidService(String name, BigDecimal price, int duration) {
+        return name != null && !name.isBlank() && name.trim().length() <= 255
+                && price.signum() >= 0 && price.scale() <= 2
+                && price.precision() - price.scale() <= 13 && duration > 0;
+    }
+
     private void updateCatalog(HttpServletRequest request, HttpServletResponse response, String action)
             throws IOException {
         Long id;
@@ -381,177 +371,20 @@ public class AdminServlet extends HttpServlet {
             return;
         }
 
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        Long selectedCategoryId = null;
         try {
-            tx.begin();
-            if ("deleteService".equals(action)) {
-                Service service = em.find(Service.class, id, LockModeType.PESSIMISTIC_WRITE);
-                if (service == null) {
-                    tx.rollback();
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy dịch vụ.");
-                    return;
-                }
-                Long used = em.createQuery("SELECT COUNT(d) FROM ServiceOrderDetail d WHERE d.service.serviceId = :id", Long.class)
-                        .setParameter("id", id).getSingleResult();
-                if (used > 0) {
-                    Long categoryId = service.getServiceCategory().getCategoryId();
-                    tx.rollback();
-                    response.sendRedirect(request.getContextPath() + "/admin/services?categoryId="
-                            + categoryId + "&error=serviceInUse");
-                    return;
-                }
-                selectedCategoryId = service.getServiceCategory().getCategoryId();
-                em.remove(service);
-            } else {
-                ServiceCategory category = em.find(ServiceCategory.class, id, LockModeType.PESSIMISTIC_WRITE);
-                if (category == null) {
-                    tx.rollback();
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy nhóm dịch vụ.");
-                    return;
-                }
-                if ("editCategory".equals(action)) {
-                    category.setCategoryName(categoryName.trim());
-                    selectedCategoryId = id;
-                } else {
-                    Long services = em.createQuery("SELECT COUNT(s) FROM Service s WHERE s.serviceCategory.categoryId = :id", Long.class)
-                            .setParameter("id", id).getSingleResult();
-                    Long profiles = em.createQuery("SELECT COUNT(p) FROM QualificationProfile p WHERE p.serviceCategory.categoryId = :id", Long.class)
-                            .setParameter("id", id).getSingleResult();
-                    if (services > 0 || profiles > 0) {
-                        tx.rollback();
-                        response.sendRedirect(request.getContextPath() + "/admin/services?categoryId="
-                                + id + "&error=categoryInUse");
-                        return;
-                    }
-                    em.remove(category);
-                }
+            var result = adminDAO.updateCatalog(action, id, categoryName);
+            if (result.status() == AdminDAO.CatalogStatus.NOT_FOUND) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
             }
-            tx.commit();
+            String url = request.getContextPath() + "/admin/services";
+            if (result.categoryId() != null) url += "?categoryId=" + result.categoryId();
+            if (result.status() == AdminDAO.CatalogStatus.SERVICE_IN_USE) url += "&error=serviceInUse";
+            if (result.status() == AdminDAO.CatalogStatus.CATEGORY_IN_USE) url += "&error=categoryInUse";
+            response.sendRedirect(url);
         } catch (PersistenceException e) {
-            if (tx.isActive()) tx.rollback();
             getServletContext().log("Không thể cập nhật danh mục dịch vụ", e);
             response.sendError(HttpServletResponse.SC_CONFLICT, "Không thể cập nhật dữ liệu; vui lòng tải lại và thử lại.");
-            return;
-        } finally {
-            if (tx.isActive()) tx.rollback();
-            em.close();
-        }
-        response.sendRedirect(request.getContextPath() + "/admin/services"
-                + (selectedCategoryId == null ? "" : "?categoryId=" + selectedCategoryId));
-    }
-
-    private boolean updateProfileStatus(
-            Long profileId,
-            Long accountId,
-            ApprovalStatus status
-    ) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction transaction = em.getTransaction();
-
-        try {
-            transaction.begin();
-
-            // Lấy lại tài khoản từ database.
-            Account adminAccount = em.find(Account.class, accountId);
-
-            if (adminAccount == null
-                    || adminAccount.getRole() != Role.ADMIN
-                    || adminAccount.getStatus() != AccountStatus.ACTIVE) {
-                transaction.rollback();
-                return false;
-            }
-
-            // Khóa hồ sơ trong lúc kiểm tra và cập nhật.
-            QualificationProfile profile = em.find(
-                    QualificationProfile.class,
-                    profileId,
-                    LockModeType.PESSIMISTIC_WRITE
-            );
-
-            if (profile == null
-                    || profile.getApprovalStatus() != ApprovalStatus.PENDING_APPROVAL) {
-                transaction.rollback();
-                return false;
-            }
-
-            Long adminUserId = adminAccount.getUser().getUserId();
-            Admin admin = em.find(Admin.class, adminUserId);
-
-            if (admin == null) {
-                transaction.rollback();
-                return false;
-            }
-
-            // Hàm có sẵn sẽ đặt trạng thái và người duyệt.
-            admin.approveProfile(profile, status);
-
-            transaction.commit();
-            return true;
-
-        } catch (RuntimeException e) {
-            if (transaction.isActive()) {
-                transaction.rollback();
-            }
-            throw e;
-        } finally {
-            em.close();
         }
     }
-
-    private boolean updateAccountStatus(
-            Long adminAccountId,
-            Long targetAccountId,
-            boolean lock
-    ) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction transaction = em.getTransaction();
-
-        try {
-            transaction.begin();
-
-            // Kiểm tra lại tài khoản quản trị trong database.
-            Account adminAccount = em.find(Account.class, adminAccountId);
-
-            if (adminAccount == null
-                    || adminAccount.getRole() != Role.ADMIN
-                    || adminAccount.getStatus() != AccountStatus.ACTIVE) {
-                transaction.rollback();
-                return false;
-            }
-
-            Account target = em.find(
-                    Account.class,
-                    targetAccountId,
-                    LockModeType.PESSIMISTIC_WRITE
-            );
-
-            if (target == null || target.getRole() == Role.ADMIN) {
-                transaction.rollback();
-                return false;
-            }
-
-            if (lock && target.getStatus() == AccountStatus.ACTIVE) {
-                target.setStatus(AccountStatus.LOCKED);
-            } else if (!lock && target.getStatus() == AccountStatus.LOCKED) {
-                target.setStatus(AccountStatus.ACTIVE);
-            } else {
-                transaction.rollback();
-                return false;
-            }
-
-            transaction.commit();
-            return true;
-
-        } catch (RuntimeException e) {
-            if (transaction.isActive()) {
-                transaction.rollback();
-            }
-            throw e;
-        } finally {
-            em.close();
-        }
-    }
-
 }

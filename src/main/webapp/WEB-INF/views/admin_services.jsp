@@ -68,6 +68,7 @@
                             <img src="<c:url value='/images/icons/admin-edit.svg'/>" alt="" width="22" height="22">
                         </button>
                         <form action="<c:url value='/admin/services'/>" method="post" onsubmit="return confirm('Xóa nhóm dịch vụ này?');">
+                            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
                         <input type="hidden" name="action" value="deleteCategory">
                         <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
                         <button type="submit" class="icon danger" title="Xóa nhóm" aria-label="Xóa nhóm">
@@ -97,6 +98,7 @@
                                     <img src="<c:url value='/images/icons/admin-edit.svg'/>" alt="" width="22" height="22">
                                 </button>
                                 <form action="<c:url value='/admin/services'/>" method="post" onsubmit="return confirm('Xóa dịch vụ này?');">
+                                    <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
                                 <input type="hidden" name="action" value="deleteService">
                                 <input type="hidden" name="serviceId" value="${service.serviceId}">
                                 <button type="submit" class="icon danger" title="Xóa dịch vụ" aria-label="Xóa dịch vụ">
@@ -105,9 +107,9 @@
                                 </form>
                                 <dialog id="edit-${service.serviceId}" aria-labelledby="edit-title-${service.serviceId}">
                                     <form action="<c:url value='/admin/services'/>" method="post">
+                                        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
                                         <input type="hidden" name="action" value="editService">
                                         <input type="hidden" name="serviceId" value="${service.serviceId}">
-                                        <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
                                         <div class="dialog-heading"><h2 id="edit-title-${service.serviceId}">Chỉnh sửa dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
                                         <div class="fields">
                                             <label>Nhóm dịch vụ<input value="<c:out value='${selectedCategory.categoryName}'/>" disabled></label>
@@ -132,6 +134,7 @@
 
 <dialog id="add-category" aria-labelledby="add-category-title">
     <form action="<c:url value='/admin/services'/>" method="post">
+        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
         <input type="hidden" name="action" value="addCategory">
         <div class="dialog-heading"><h2 id="add-category-title">Thêm nhóm dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
         <div class="fields"><label>Tên nhóm dịch vụ<input name="categoryName" maxlength="255" required></label></div>
@@ -142,6 +145,7 @@
 <c:if test="${not empty selectedCategory}">
     <dialog id="edit-category" aria-labelledby="edit-category-title">
         <form action="<c:url value='/admin/services'/>" method="post">
+            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
             <input type="hidden" name="action" value="editCategory">
             <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
             <div class="dialog-heading"><h2 id="edit-category-title">Sửa nhóm dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
@@ -151,6 +155,7 @@
     </dialog>
     <dialog id="add-service" aria-labelledby="add-service-title">
         <form action="<c:url value='/admin/services'/>" method="post">
+            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.adminCsrf}'/>">
             <input type="hidden" name="action" value="addService">
             <input type="hidden" name="categoryId" value="${selectedCategory.categoryId}">
             <div class="dialog-heading"><h2 id="add-service-title">Thêm dịch vụ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>

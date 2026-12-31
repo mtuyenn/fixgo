@@ -259,11 +259,11 @@ public class ProfileService {
                 techRef.setUserId(userId);
                 profileDAO.save(new QualificationProfile(techRef, category, savedCertificatePath, years));
             } else {
-                existing.setCertificate(savedCertificatePath);
-                existing.setExperienceYears(years);
-                existing.setApprovalStatus(ApprovalStatus.PENDING_APPROVAL);
-                existing.setApprovedBy(null);
-                profileDAO.update(existing);
+                if (!profileDAO.replaceCertificateIfUnchanged(existing.getProfileId(), userId,
+                        oldCertificatePath, savedCertificatePath, years)) {
+                    deleteCertificateFile(savedCertificatePath);
+                    return "Hồ sơ đã thay đổi hoặc được duyệt. Vui lòng tải lại trang.";
+                }
             }
         } catch (RuntimeException e) {
             // nếu lưu CSDL thất bại thì xóa file mới vừa ghi, giữ nguyên file cũ

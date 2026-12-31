@@ -79,6 +79,24 @@ public class AccountDAO {
         }
     }
 
+    public List<Account> search(String email, Role role) {
+        EntityManager em = JpaUtil.getEntityManager();
+        try {
+            String jpql = "SELECT a FROM Account a WHERE 1 = 1";
+            String keyword = email == null || email.isBlank() ? null
+                    : "%" + email.trim().toLowerCase(java.util.Locale.ROOT)
+                    .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+            if (keyword != null) jpql += " AND LOWER(a.email) LIKE :email ESCAPE '!'";
+            if (role != null) jpql += " AND a.role = :role";
+            TypedQuery<Account> query = em.createQuery(jpql + " ORDER BY a.accountId", Account.class);
+            if (keyword != null) query.setParameter("email", keyword);
+            if (role != null) query.setParameter("role", role);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
     public Account findByEmail(String email) {
         EntityManager em = JpaUtil.getEntityManager();
         try {
