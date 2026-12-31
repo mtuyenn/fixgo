@@ -5,12 +5,12 @@
 <c:url var="offersUrl" value="/technician/orders"/>
 <div class="offer-list" aria-label="Danh sách đơn mời">
     <c:forEach var="offer" items="${offers}" varStatus="row">
-        <c:set var="order" value="${offer.order}"/>
+        <c:set var="order" value="${offer.order()}"/>
         <button type="button" class="offer-summary<c:if test="${row.first}"> selected</c:if>"
                 value="${order.serviceOrderId}" aria-pressed="${row.first}">
             <strong><c:out value="${order.serviceDetails[0].service.serviceName}"/></strong>
-            <c:if test="${not empty offer.area}">
-                <small><c:out value="${offer.area}"/></small>
+            <c:if test="${not empty offer.area()}">
+                <small><c:out value="${offer.area()}"/></small>
             </c:if>
             <span>
                 <small>
@@ -20,16 +20,16 @@
                     </c:choose>
                     ${offer.repairMinutes} phút
                 </small>
-                <strong><fmt:formatNumber value="${offer.laborCost}" maxFractionDigits="0"/> đ</strong>
+                <strong><fmt:formatNumber value="${offer.laborCost()}" maxFractionDigits="0"/> đ</strong>
             </span>
         </button>
     </c:forEach>
 </div>
 <div class="offer-details">
     <c:forEach var="offer" items="${offers}" varStatus="row">
-        <c:set var="order" value="${offer.order}"/>
+        <c:set var="order" value="${offer.order()}"/>
         <article class="offer-card<c:if test="${row.first}"> selected</c:if>" data-id="${order.serviceOrderId}"
-                 data-remaining-ms="${offer.remainingMillis}">
+                 data-remaining-ms="${offer.remainingMillis()}">
             <div class="offer-card-heading">
                 <ul class="offer-services" aria-label="Dịch vụ">
                     <c:forEach var="detail" items="${order.serviceDetails}">
@@ -39,7 +39,7 @@
                         </li>
                     </c:forEach>
                 </ul>
-                <span class="offer-countdown">Còn ${offer.remainingSeconds} giây</span>
+                <span class="offer-countdown">Còn ${offer.remainingSeconds()} giây</span>
             </div>
 
             <dl class="offer-facts">
@@ -48,7 +48,7 @@
                     <dt>Khu vực</dt>
                     <dd>
                         <c:choose>
-                            <c:when test="${not empty offer.area}"><c:out value="${offer.area}"/></c:when>
+                            <c:when test="${not empty offer.area()}"><c:out value="${offer.area()}"/></c:when>
                             <c:otherwise>Chưa rõ khu vực</c:otherwise>
                         </c:choose>
                     </dd>
@@ -84,7 +84,7 @@
             <div class="offer-footer">
                 <p class="offer-price">
                     <small>Tiền công</small>
-                    <strong><fmt:formatNumber value="${offer.laborCost}" maxFractionDigits="0"/> đ</strong>
+                    <strong><fmt:formatNumber value="${offer.laborCost()}" maxFractionDigits="0"/> đ</strong>
                 </p>
                 <form action="${offersUrl}" method="post">
                     <input type="hidden" name="action" value="accept">

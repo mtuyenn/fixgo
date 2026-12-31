@@ -4,9 +4,7 @@
 <header class="customer-header">
     <div class="customer-header__inner">
         <a class="customer-header__brand" href="<c:url value='/'/>" aria-label="HomeFix – Trang chủ">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M2 11.5 12 3l10 8.5M5 9v12h5v-6h4v6h5V9"/>
-            </svg>
+            <img src="<c:url value='/images/icons/logo.svg'/>" alt="">
             HomeFix
         </a>
         <nav class="customer-header__nav" aria-label="Điều hướng khách hàng">

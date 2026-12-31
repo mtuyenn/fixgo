@@ -4,6 +4,8 @@ import com.fixgo.model.dao.AccountDAO;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.enumeration.AccountStatus;
 import com.fixgo.model.enumeration.Role;
+import com.fixgo.util.FormUtil;
+import com.fixgo.util.ReadyLocation;
 import com.fixgo.util.PasswordUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -44,11 +46,7 @@ public class LoginServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         String email = request.getParameter("email");
         String password = request.getParameter("password");
-        if (email == null) {
-            email = "";
-        } else {
-            email = email.trim().toLowerCase(Locale.ROOT);
-        }
+        email = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
 
         Account account = accountDAO.findByEmail(email);
         String error = null;
@@ -67,7 +65,7 @@ public class LoginServlet extends HttpServlet {
         }
 
         HttpSession session = request.getSession();
-        session.removeAttribute(TechnicianOrderServlet.GPS_SESSION); // xóa GPS của thợ nếu đăng nhập đè mà chưa đăng xuất
+        session.removeAttribute(ReadyLocation.KEY); // xóa GPS của thợ nếu đăng nhập đè mà chưa đăng xuất
         request.changeSessionId();
         if (account.getStatus() == AccountStatus.PENDING_VERIFICATION) {
             session.removeAttribute("account");
@@ -77,44 +75,21 @@ public class LoginServlet extends HttpServlet {
         }
 
         session.removeAttribute("verifyAccountId");
+        session.removeAttribute("verification");
         session.setAttribute("account", account);
         String nextPage = destinationAfterLogin(account.getRole(), request);
         response.sendRedirect(request.getContextPath() + nextPage);
     }
 
     private String destinationAfterLogin(Role role, HttpServletRequest request) {
-        if (role == Role.TECHNICIAN) {
-            return "/technician/orders";
-        }
-
-        if (role == Role.ADMIN) {
-            return "/admin/users";
-        }
-
-        if (role != Role.CUSTOMER) {
-            return "/";
-        }
+        if (role == Role.TECHNICIAN) return "/technician/orders";
+        if (role == Role.ADMIN) return "/admin/users";
 
         String next = request.getParameter("next");
-        if ("orders".equals(next)) {
-            return "/customer/orders?action=list";
-        }
-        if (!"order".equals(next)) {
-            return "/";
-        }
+        if ("orders".equals(next)) return "/customer/orders?action=list";
+        if (!"order".equals(next)) return "/";
 
-        String serviceId = request.getParameter("serviceId");
-        if (serviceId == null) {
-            return "/services";
-        }
-        try {
-            long id = Long.parseLong(serviceId);
-            if (id > 0) {
-                return "/customer/orders?action=new&serviceId=" + id;
-            }
-        } catch (NumberFormatException e) {
-            return "/services";
-        }
-        return "/services";
+        Long id = FormUtil.positiveId(request.getParameter("serviceId"));
+        return id == null ? "/services" : "/customer/orders?action=new&serviceId=" + id;
     }
 }

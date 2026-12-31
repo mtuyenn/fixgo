@@ -1,12 +1,15 @@
 package com.fixgo.controller;
 
+import com.fixgo.model.dao.CustomerDAO;
+import com.fixgo.model.dao.QualificationProfileDAO;
+import com.fixgo.model.dao.ServiceCategoryDAO;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.identity.QualificationProfile;
 import com.fixgo.model.entity.identity.Technician;
-import com.fixgo.model.enumeration.AvailabilityStatus;
 import com.fixgo.model.enumeration.Role;
 import com.fixgo.service.DispatchService;
 import com.fixgo.service.ProfileService;
+import com.fixgo.util.FormUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
@@ -31,20 +34,7 @@ public class ProfileServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession();
-        Account sessionAcc = (Account) session.getAttribute("account");
-        if (sessionAcc == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-
-        Account account = profileService.getActiveAccount(sessionAcc.getEmail());
-        if (account == null) {
-            session.invalidate();
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-        session.setAttribute("account", account);
+        Account account = (Account) request.getAttribute("account");
 
         // nếu yêu cầu xem file chứng chỉ (/uploads/certificates/...)
         if (request.getServletPath().equals("/uploads/certificates")) {
@@ -52,30 +42,22 @@ public class ProfileServlet extends HttpServlet {
             return;
         }
 
-        // thông báo chỉ hiện một lần
-        request.setAttribute("message", session.getAttribute("message"));
-        request.setAttribute("error", session.getAttribute("error"));
-        session.removeAttribute("message");
-        session.removeAttribute("error");
+        FormUtil.showMessages(request, "message", "error");
 
         Long userId = account.getUser().getUserId();
         if (account.getRole() == Role.CUSTOMER) {
-            request.setAttribute("customer", profileService.getCustomerWithAddresses(userId));
-        } else if (account.getRole() == Role.TECHNICIAN) {
-            Technician technician = profileService.getTechnician(userId);
-            List<QualificationProfile> profiles = profileService.getQualifications(userId);
-            boolean hasApproved = profileService.hasApprovedProfile(profiles);
+            request.setAttribute("customer", new CustomerDAO().findByIdWithAddresses(userId));
+        } else if (account.getUser() instanceof Technician technician) {
+            List<QualificationProfile> profiles = new QualificationProfileDAO().findByTechnicianId(userId);
+            String notice = profileService.getOnboardingNotice(profiles);
 
             request.setAttribute("technician", technician);
             request.setAttribute("profiles", profiles);
-            request.setAttribute("categories", profileService.getAllCategories());
-            request.setAttribute("hasApprovedProfile", hasApproved);
-            request.setAttribute("canToggleReady", hasApproved);
-            request.setAttribute("technicianReady", technician != null
-                    && technician.getAvailabilityStatus() == AvailabilityStatus.AVAILABLE
-                    && DispatchService.getCurrentLocation(userId) != null);
-            request.setAttribute("onboardingNotice", profileService.getOnboardingNotice(profiles));
-            request.setAttribute("walletBalance", profileService.getWalletBalance(userId));
+            request.setAttribute("categories", new ServiceCategoryDAO().findAll());
+            request.setAttribute("hasApprovedProfile", notice == null);
+            request.setAttribute("technicianReady", DispatchService.isReady(technician));
+            request.setAttribute("onboardingNotice", notice);
+            request.setAttribute("walletBalance", profileService.getWalletBalance(technician));
             request.setAttribute("techInitial", profileService.extractInitial(account.getUser().getFullName()));
         }
 
@@ -88,18 +70,7 @@ public class ProfileServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession();
-        Account sessionAcc = (Account) session.getAttribute("account");
-        if (sessionAcc == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-
-        Account account = profileService.getActiveAccount(sessionAcc.getEmail());
-        if (account == null) {
-            session.invalidate();
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
+        Account account = (Account) request.getAttribute("account");
 
         String action;
         try {
@@ -109,13 +80,15 @@ public class ProfileServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/profile?tab=qualification");
             return;
         }
-        if (action == null) {
-            action = "";
+        boolean forTechnician = "qualification".equals(action) || "location".equals(action);
+        if ((forTechnician && account.getRole() != Role.TECHNICIAN)
+                || ("address".equals(action) && account.getRole() != Role.CUSTOMER)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
         }
 
         Long userId = account.getUser().getUserId();
-
-        if (action.equals("info")) {
+        if ("info".equals(action)) {
             String error = profileService.updatePersonalInfo(account,
                     request.getParameter("fullName"),
                     request.getParameter("phoneNumber"),
@@ -123,7 +96,7 @@ public class ProfileServlet extends HttpServlet {
             setResultMessage(session, error, "Đã cập nhật thông tin cá nhân.");
             response.sendRedirect(request.getContextPath() + "/profile?tab=info");
 
-        } else if (action.equals("password")) {
+        } else if ("password".equals(action)) {
             String error = profileService.changePassword(account,
                     request.getParameter("oldPassword"),
                     request.getParameter("newPassword"),
@@ -131,32 +104,14 @@ public class ProfileServlet extends HttpServlet {
             setResultMessage(session, error, "Đổi mật khẩu thành công.");
             response.sendRedirect(request.getContextPath() + "/profile?tab=password");
 
-        } else if (action.equals("address")) {
-            if (account.getRole() != Role.CUSTOMER) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
-            String subAction = request.getParameter("subAction");
-            if (subAction != null && subAction.equals("delete")) {
-                String error = profileService.deleteCustomerAddress(userId,
-                        request.getParameter("address"),
-                        request.getParameter("latitude"),
-                        request.getParameter("longitude"));
-                setResultMessage(session, error, "Đã xóa địa chỉ.");
-            } else {
-                String error = profileService.addCustomerAddress(userId,
-                        request.getParameter("address"),
-                        request.getParameter("latitude"),
-                        request.getParameter("longitude"));
-                setResultMessage(session, error, "Đã thêm địa chỉ mới.");
-            }
+        } else if ("address".equals(action)) {
+            boolean delete = "delete".equals(request.getParameter("subAction"));
+            String error = profileService.changeAddress(userId, request.getParameter("address"),
+                    request.getParameter("latitude"), request.getParameter("longitude"), delete);
+            setResultMessage(session, error, delete ? "Đã xóa địa chỉ." : "Đã thêm địa chỉ mới.");
             response.sendRedirect(request.getContextPath() + "/profile?tab=address");
 
-        } else if (action.equals("qualification")) {
-            if (account.getRole() != Role.TECHNICIAN) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
+        } else if ("qualification".equals(action)) {
             Part filePart;
             try {
                 filePart = request.getPart("certificateFile");
@@ -172,11 +127,7 @@ public class ProfileServlet extends HttpServlet {
             setResultMessage(session, error, "Đã nộp hồ sơ chuyên môn, chờ quản trị viên duyệt.");
             response.sendRedirect(request.getContextPath() + "/profile?tab=qualification");
 
-        } else if (action.equals("location")) {
-            if (account.getRole() != Role.TECHNICIAN) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
+        } else if ("location".equals(action)) {
             String error = profileService.updateBaseLocation(userId,
                     request.getParameter("address"),
                     request.getParameter("latitude"),
@@ -184,32 +135,6 @@ public class ProfileServlet extends HttpServlet {
             setResultMessage(session, error, "Đã lưu vị trí cơ sở.");
             response.sendRedirect(request.getContextPath() + "/profile?tab=location");
 
-        } else if (action.equals("availability")) {
-            if (account.getRole() != Role.TECHNICIAN) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
-            if (DispatchService.getCurrentLocation(userId) == null) {
-                response.sendRedirect(request.getContextPath() + "/technician/orders");
-                return;
-            }
-            String error = profileService.setAvailability(userId, null);
-            if (error != null) {
-                session.setAttribute("error", error);
-            } else {
-                session.removeAttribute(TechnicianOrderServlet.GPS_SESSION);
-                session.setAttribute("message", "Đã chuyển sang trạng thái Đang nghỉ.");
-            }
-            String returnTo = request.getParameter("returnTo");
-            if (returnTo != null && returnTo.equals("my-orders")) {
-                String rawOrderId = request.getParameter("orderId");
-                String suffix = (rawOrderId != null && rawOrderId.matches("[0-9]+"))
-                        ? "?orderId=" + rawOrderId
-                        : "";
-                response.sendRedirect(request.getContextPath() + "/technician/my-orders" + suffix);
-            } else {
-                response.sendRedirect(request.getContextPath() + "/profile");
-            }
         } else {
             response.sendRedirect(request.getContextPath() + "/profile");
         }

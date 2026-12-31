@@ -1,99 +1,38 @@
 package com.fixgo.model.dao;
 
+import com.fixgo.model.entity.identity.Admin;
 import com.fixgo.model.entity.identity.QualificationProfile;
 import com.fixgo.model.enumeration.ApprovalStatus;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 
 public class QualificationProfileDAO {
 
     public void save(QualificationProfile profile) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.persist(profile);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
-        }
+        JpaUtil.insert(profile);
     }
 
     public void update(QualificationProfile profile) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            em.merge(profile);
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
-        }
-    }
-
-    public void delete(Long profileId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            QualificationProfile profile = em.find(QualificationProfile.class, profileId);
-            if (profile != null) {
-                em.remove(profile);
-            }
-            tx.commit();
-        } catch (Exception e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
-        }
-    }
-
-    public QualificationProfile findById(Long profileId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            return em.find(QualificationProfile.class, profileId);
-        } finally {
-            em.close();
-        }
-    }
-
-    public List<QualificationProfile> findAll() {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
-            String jpql = "SELECT qp FROM QualificationProfile qp";
-            return em.createQuery(jpql, QualificationProfile.class).getResultList();
-        } finally {
-            em.close();
-        }
+        JpaUtil.update(profile);
     }
 
     public List<QualificationProfile> findByTechnicianId(Long technicianId) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
             String jpql = "SELECT qp FROM QualificationProfile qp "
                     + "LEFT JOIN FETCH qp.serviceCategory "
                     + "WHERE qp.technician.userId = :techId";
             return em.createQuery(jpql, QualificationProfile.class)
                     .setParameter("techId", technicianId)
                     .getResultList();
-        } finally {
-            em.close();
         }
     }
 
     public List<QualificationProfile> findByApprovalStatus(ApprovalStatus status) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
             String jpql = "SELECT qp FROM QualificationProfile qp "
                     + "LEFT JOIN FETCH qp.technician "
                     + "LEFT JOIN FETCH qp.serviceCategory "
@@ -101,14 +40,11 @@ public class QualificationProfileDAO {
             return em.createQuery(jpql, QualificationProfile.class)
                     .setParameter("status", status)
                     .getResultList();
-        } finally {
-            em.close();
         }
     }
 
     public QualificationProfile findByCertificate(String certificatePath) {
-        EntityManager em = JpaUtil.getEntityManager();
-        try {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
             String jpql = "SELECT qp FROM QualificationProfile qp "
                     + "JOIN FETCH qp.technician "
                     + "WHERE qp.certificate = :cert";
@@ -116,8 +52,26 @@ public class QualificationProfileDAO {
                     .setParameter("cert", certificatePath)
                     .getResultList();
             return list.isEmpty() ? null : list.get(0);
-        } finally {
-            em.close();
+        }
+    }
+
+    public boolean review(Long profileId, Long adminId, ApprovalStatus status) {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
+                Admin admin = em.find(Admin.class, adminId);
+                QualificationProfile profile = em.find(QualificationProfile.class, profileId,
+                        LockModeType.PESSIMISTIC_WRITE);
+                if (admin == null || profile == null || profile.getApprovalStatus() != ApprovalStatus.PENDING_APPROVAL) {
+                    return false;
+                }
+                admin.approveProfile(profile, status);
+                tx.commit();
+                return true;
+            } finally {
+                if (tx.isActive()) tx.rollback();
+            }
         }
     }
 }

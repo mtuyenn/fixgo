@@ -1,9 +1,10 @@
 package com.fixgo.controller;
 
+import com.fixgo.util.FormUtil;
+import com.fixgo.util.ReadyLocation;
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.identity.Technician;
-import com.fixgo.model.enumeration.AvailabilityStatus;
 import com.fixgo.service.DispatchService;
 import com.fixgo.service.ProfileService;
 import jakarta.servlet.ServletException;
@@ -12,8 +13,6 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import jakarta.servlet.http.HttpSessionBindingEvent;
-import jakarta.servlet.http.HttpSessionBindingListener;
 
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
@@ -21,36 +20,19 @@ import java.util.List;
 
 @WebServlet("/technician/orders")
 public class TechnicianOrderServlet extends HttpServlet {
-    static final String GPS_SESSION = "offersGps";
     private static final String OFFERS_URL = "/technician/orders";
     private static final String OFFER_CARDS_JSP = "/WEB-INF/views/offer-cards.jsp";
-    private static final DateTimeFormatter APPOINTMENT_FORMAT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
+    private static final DateTimeFormatter APPOINTMENT_FORMAT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"); // định dạng ngày giờ khi hiển thị lịch hẹn
     private final ProfileService profileService = new ProfileService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession(false); // không tự tạo session mới nếu chưa có
-        Account account = null;
-        if (session != null) {
-            account = (Account) session.getAttribute("account");
-        }
-        if (account == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-
-        Long technicianId = account.getUser().getUserId();
+        Account account = (Account) request.getAttribute("account");
+        Technician technician = (Technician) account.getUser();
+        Long technicianId = technician.getUserId();
+        boolean ready = DispatchService.isReady(technician);
         request.setAttribute("formatter", APPOINTMENT_FORMAT);
-
-        Technician technician = profileService.getTechnician(technicianId);
-        if (technician == null) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
-
-        Location currentLocation = DispatchService.getCurrentLocation(technicianId);
-        boolean ready = technician.getAvailabilityStatus() == AvailabilityStatus.AVAILABLE && currentLocation != null;
         List<DispatchService.Offer> offers = List.of();
         if (ready) {
             offers = DispatchService.findOffers(technicianId, DispatchService.now());
@@ -63,154 +45,68 @@ public class TechnicianOrderServlet extends HttpServlet {
         }
 
         request.setAttribute("ready", ready);
-        request.setAttribute("walletBalance", profileService.getWalletBalance(technicianId));
-        request.setAttribute("error", session.getAttribute("error"));
-        request.setAttribute("acceptedOrderId", session.getAttribute("acceptedOrderId"));
-        session.removeAttribute("error");
-        session.removeAttribute("acceptedOrderId");
-
+        request.setAttribute("walletBalance", profileService.getWalletBalance(technician));
+        FormUtil.showMessages(request, "error", "acceptedOrderId");
         request.getRequestDispatcher("/offers.jsp").forward(request, response);
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        HttpSession session = request.getSession(false);
-        Account account = null;
-        if (session != null) {
-            account = (Account) session.getAttribute("account");
-        }
-        if (account == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-
+        HttpSession session = request.getSession();
+        Account account = (Account) request.getAttribute("account");
         Long technicianId = account.getUser().getUserId();
         String action = request.getParameter("action");
+        String destination = OFFERS_URL;
         if ("availability".equals(action)) {
-            updateAvailability(request, session, technicianId);
-            response.sendRedirect(request.getContextPath() + OFFERS_URL);
-            return;
-        }
-        if (!"accept".equals(action)) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-            return;
-        }
-
-        Long orderId = readOrderId(request);
-        if (orderId == null) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-            return;
-        }
-
-        if (DispatchService.acceptOrder(orderId, technicianId, DispatchService.now())) {
-            session.setAttribute("acceptedOrderId", orderId);
-        } else {
-            session.setAttribute("error", "Lời mời đã hết hạn hoặc thợ không còn đủ điều kiện nhận đơn.");
-        }
-        response.sendRedirect(request.getContextPath() + OFFERS_URL);
-    }
-
-    private Long readOrderId(HttpServletRequest request) {
-        try {
-            long orderId = Long.parseLong(request.getParameter("orderId"));
-            if (orderId <= 0) {
-                return null;
-            }
-            return orderId;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private void updateAvailability(HttpServletRequest request, HttpSession session, Long technicianId) {
-        Location location = null;
-        String ready = request.getParameter("ready");
-        if (!"true".equals(ready) && !"false".equals(ready)) {
-            session.setAttribute("error", "Vui lòng chọn lại trạng thái nhận đơn.");
-            return;
-        }
-        if ("true".equals(ready)) {
-            location = readLocation(request.getParameter("latitude"), request.getParameter("longitude"));
-            if (location == null) {
-                session.setAttribute("error", "Bạn cần bật GPS và cho phép truy cập vị trí để tìm đơn hàng.");
+            destination = updateAvailability(request, session, technicianId);
+        } else if ("accept".equals(action)) {
+            Long orderId = FormUtil.positiveId(request.getParameter("orderId"));
+            if (orderId == null) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                 return;
             }
+            if (DispatchService.acceptOrder(orderId, technicianId, DispatchService.now())) {
+                session.setAttribute("acceptedOrderId", orderId);
+            } else {
+                session.setAttribute("error", "Lời mời đã hết hạn hoặc thợ không còn đủ điều kiện nhận đơn.");
+            }
+        } else {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        response.sendRedirect(request.getContextPath() + destination);
+    }
+
+    private String updateAvailability(HttpServletRequest request, HttpSession session, Long technicianId) {
+        String returnTo = request.getParameter("returnTo");
+        boolean shortcut = "profile".equals(returnTo) || "my-orders".equals(returnTo);
+        String ready = request.getParameter("ready");
+        Location location = null;
+        if (shortcut) {
+            // Từ hồ sơ hoặc đơn của tôi, mở trang nhận đơn để lấy GPS khi bật sẵn sàng.
+            if (DispatchService.getCurrentLocation(technicianId) == null) return OFFERS_URL;
+        } else if ("true".equals(ready)) {
+            location = FormUtil.location("Vị trí GPS", request.getParameter("latitude"), request.getParameter("longitude"));
+            if (location == null) {
+                session.setAttribute("error", "Bạn cần bật GPS và cho phép truy cập vị trí để tìm đơn hàng.");
+                return OFFERS_URL;
+            }
+        } else if (!"false".equals(ready)) {
+            session.setAttribute("error", "Vui lòng chọn lại trạng thái nhận đơn.");
+            return OFFERS_URL;
         }
 
         String error = profileService.setAvailability(technicianId, location);
         if (error != null) {
             session.setAttribute("error", error);
-        } else if (location == null) {
-            session.removeAttribute(GPS_SESSION);
         } else {
-            try {
-                session.setAttribute(GPS_SESSION, new ReadyLocation(technicianId, location));
-            } catch (IllegalStateException e) {
-                DispatchService.clearCurrentLocation(technicianId, location);
-            }
+            ReadyLocation.save(session, technicianId, location);
+            if (shortcut) session.setAttribute("message", "Đã chuyển sang trạng thái Đang nghỉ.");
         }
-    }
-
-    static Location readLocation(String latitudeText, String longitudeText) {
-        if (latitudeText == null || longitudeText == null) {
-            return null;
+        if ("my-orders".equals(returnTo)) {
+            Long id = FormUtil.positiveId(request.getParameter("orderId"));
+            return "/technician/my-orders" + (id == null ? "" : "?orderId=" + id);
         }
-        try {
-            double latitude = Double.parseDouble(latitudeText);
-            double longitude = Double.parseDouble(longitudeText);
-            if (Double.isFinite(latitude) && Double.isFinite(longitude)) {
-                return new Location("Vị trí GPS", latitude, longitude);
-            }
-        } catch (IllegalArgumentException ignored) {
-            // Giá trị ngoài khoảng cho phép hoặc sai định dạng.
-        }
-        return null;
-    }
-
-    static class ReadyLocation implements HttpSessionBindingListener {
-        private final Long technicianId;
-        private Location location;
-
-        private ReadyLocation(Long technicianId, Location location) {
-            this.technicianId = technicianId;
-            this.location = location;
-        }
-
-        synchronized Location current(Long userId) {
-            if (!technicianId.equals(userId)) {
-                return null;
-            }
-
-            Location currentLocation = DispatchService.getCurrentLocation(userId);
-            // Cùng đối tượng nghĩa là vị trí vẫn thuộc phiên này.
-            if (location != currentLocation) {
-                return null;
-            }
-            return location;
-        }
-
-        synchronized boolean update(Location next) {
-            if (location == null) {
-                return false;
-            }
-            Location saved = DispatchService.updateCurrentLocation(technicianId, location, next);
-            if (saved == null) {
-                return false;
-            }
-            location = saved;
-            return true;
-        }
-
-        @Override
-        public void valueUnbound(HttpSessionBindingEvent event) {
-            Location previous;
-            synchronized (this) {
-                previous = location;
-                location = null;
-            }
-            if (previous != null) {
-                DispatchService.clearCurrentLocation(technicianId, previous);
-            }
-        }
+        return "profile".equals(returnTo) ? "/profile" : OFFERS_URL;
     }
 }

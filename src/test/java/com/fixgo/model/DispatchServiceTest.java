@@ -43,12 +43,20 @@ class DispatchServiceTest {
     }
 
     @Test
+    void loadScoreDependsOnlyOnOrdersToday() {
+        assertEquals(1.0, DispatchService.loadScore(0), 0.00001);
+        assertEquals(0.5, DispatchService.loadScore(1), 0.00001);
+        assertEquals(1.0 / 3, DispatchService.loadScore(2), 0.00001);
+        assertEquals(0.25, DispatchService.loadScore(3), 0.00001);
+    }
+
+    @Test
     void higherScoreWinsEvenWhenFartherAway() {
         // Bình cách 3,6 km, chưa có đơn. Cường cách 1,2 km, đã nhận một đơn.
         double binh = DispatchService.totalScore(DispatchService.distanceScore(3.6),
-                DispatchService.ratingScore(98, 20, 4.5), DispatchService.loadScore(0, 0));
+                DispatchService.ratingScore(98, 20, 4.5), DispatchService.loadScore(0));
         double cuong = DispatchService.totalScore(DispatchService.distanceScore(1.2),
-                DispatchService.ratingScore(20, 5, 4.5), DispatchService.loadScore(1, 0));
+                DispatchService.ratingScore(20, 5, 4.5), DispatchService.loadScore(1));
         assertEquals(0.8824, binh, 0.00001);
         assertEquals(0.7625, cuong, 0.00001);
         assertTrue(binh > cuong);
@@ -56,24 +64,15 @@ class DispatchServiceTest {
 
     @Test
     void compareScoreThenTechnicianId() {
-        PriorityQueue<CandidateDTO> queue = new PriorityQueue<>((firstCandidate, secondCandidate) -> {
-            return DispatchService.compareCandidates(firstCandidate, secondCandidate);
-        });
-        queue.offer(candidate(2L, 0.8));
-        queue.offer(candidate(1L, 0.8));
-        queue.offer(candidate(3L, 0.8));
-        queue.offer(candidate(4L, 0.9));
+        PriorityQueue<CandidateDTO> candidates = new PriorityQueue<>(DispatchService::compareCandidates);
+        candidates.offer(new CandidateDTO(2L, 0.8));
+        candidates.offer(new CandidateDTO(1L, 0.8));
+        candidates.offer(new CandidateDTO(3L, 0.8));
+        candidates.offer(new CandidateDTO(4L, 0.9));
 
-        assertEquals(4L, queue.poll().getTechnicianId());
-        assertEquals(1L, queue.poll().getTechnicianId());
-        assertEquals(2L, queue.poll().getTechnicianId());
-        assertEquals(3L, queue.poll().getTechnicianId());
-    }
-
-    private CandidateDTO candidate(Long id, double score) {
-        CandidateDTO candidate = new CandidateDTO();
-        candidate.setTechnicianId(id);
-        candidate.setScore(score);
-        return candidate;
+        assertEquals(4L, candidates.poll().technicianId());
+        assertEquals(1L, candidates.poll().technicianId());
+        assertEquals(2L, candidates.poll().technicianId());
+        assertEquals(3L, candidates.poll().technicianId());
     }
 }

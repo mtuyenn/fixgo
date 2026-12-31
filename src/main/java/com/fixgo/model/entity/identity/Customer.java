@@ -34,4 +34,15 @@ public class Customer extends User {
     public void setAddresses(List<Location> addresses) {
         this.addresses = addresses == null ? new ArrayList<>() : new ArrayList<>(addresses);
     }
+
+    public Location findAddress(Location input) {
+        for (Location saved : addresses) {
+            if (saved.getAddress().strip().equals(input.getAddress())
+                    && input.getLatitude().equals(saved.getLatitude())
+                    && input.getLongitude().equals(saved.getLongitude())) {
+                return saved;
+            }
+        }
+        return null;
+    }
 }

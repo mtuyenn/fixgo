@@ -1,6 +1,7 @@
 package com.fixgo.model;
 
 import com.fixgo.controller.QuotationServlet;
+import com.fixgo.model.dao.QuotationDAO;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
@@ -18,18 +19,11 @@ import com.fixgo.service.QuotationService;
 import com.fixgo.service.QuotationService.MaterialInput;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.Persistence;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,38 +33,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 // kiểm thử chức năng lập, chốt duyệt và từ chối báo giá vật tư tại nhà
-class QuotationServiceTest {
-
-    private static EntityManagerFactory testEmf;
+class QuotationServiceTest extends DatabaseTest {
 
     private final QuotationService quotationService = new QuotationService();
-
-    @BeforeAll
-    static void initH2() throws Exception {
-        Map<String, Object> props = new HashMap<>();
-        props.put("jakarta.persistence.jdbc.driver", "org.h2.Driver");
-        props.put("jakarta.persistence.jdbc.url",
-                "jdbc:h2:mem:fixgo_quotation_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000");
-        props.put("jakarta.persistence.jdbc.user", "sa");
-        props.put("jakarta.persistence.jdbc.password", "");
-        props.put("hibernate.hbm2ddl.auto", "create-drop");
-        props.put("hibernate.show_sql", "false");
-        testEmf = Persistence.createEntityManagerFactory("fixgoPU", props);
-
-        Field emfField = JpaUtil.class.getDeclaredField("emf");
-        emfField.setAccessible(true);
-        emfField.set(null, testEmf);
-    }
-
-    @AfterAll
-    static void closeH2() throws Exception {
-        Field emfField = JpaUtil.class.getDeclaredField("emf");
-        emfField.setAccessible(true);
-        emfField.set(null, null);
-        if (testEmf != null && testEmf.isOpen()) {
-            testEmf.close();
-        }
-    }
 
     private record Seed(Long orderId, Long customerId, Long techId) {
     }
@@ -122,7 +87,7 @@ class QuotationServiceTest {
         Quotation saved = quotationService.approveQuotation(s.orderId(), s.techId(), "Dàn lạnh bám bụi", materials);
         assertEquals(QuotationStatus.APPROVED, saved.getStatus());
 
-        Quotation loaded = quotationService.findByOrderId(s.orderId());
+        Quotation loaded = new QuotationDAO().findByOrderId(s.orderId());
         assertEquals(2, loaded.getMaterials().size());
         assertEquals(0, new BigDecimal("150000").compareTo(loaded.calculateTotalMaterialCost()));
 
@@ -147,7 +112,7 @@ class QuotationServiceTest {
         assertThrows(IllegalStateException.class,
                 () -> quotationService.rejectQuotation(s.orderId(), s.techId(), "Từ chối sau khi đã duyệt"));
 
-        Quotation loaded = quotationService.findByOrderId(s.orderId());
+        Quotation loaded = new QuotationDAO().findByOrderId(s.orderId());
         assertEquals(QuotationStatus.APPROVED, loaded.getStatus());
         assertEquals(0, new BigDecimal("150000").compareTo(loaded.calculateTotalMaterialCost()));
     }
@@ -175,7 +140,7 @@ class QuotationServiceTest {
         Quotation saved = quotationService.approveQuotation(s.orderId(), s.techId(), "Chỉ vệ sinh, không thay linh kiện", List.of());
         assertEquals(QuotationStatus.APPROVED, saved.getStatus());
 
-        Quotation loaded = quotationService.findByOrderId(s.orderId());
+        Quotation loaded = new QuotationDAO().findByOrderId(s.orderId());
         assertTrue(loaded.getMaterials().isEmpty());
         assertEquals(0, BigDecimal.ZERO.compareTo(loaded.calculateTotalMaterialCost()));
     }

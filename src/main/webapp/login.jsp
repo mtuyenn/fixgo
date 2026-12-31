@@ -11,8 +11,8 @@
     <title>Đăng nhập - HomeFix</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="<c:url value='/css/main.css'/>">
-    <link rel="stylesheet" href="<c:url value='/css/login.css'/>">
-    <script src="<c:url value='/js/login.js'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/css/auth.css'/>">
+    <script src="<c:url value='/js/login.js'/>" defer></script>
 </head>
 <body>
 <div id="login">
@@ -38,14 +38,12 @@
                     <input type="hidden" name="serviceId" value="<c:out value='${param.serviceId}'/>">
                 </c:if>
                 <label for="email">Email</label>
-                <input type="email" id="email" name="email" placeholder="Nhập email của bạn"
-                       value="<c:out value='${email}'/>" required>
+                <input type="email" id="email" class="text_input icon_mail" name="email" placeholder="Nhập email của bạn"
+                        value="<c:out value='${email}'/>" required autofocus>
 
-                <div class="password_label">
-                    <label for="password">Mật khẩu</label>
-                </div>
+                <label for="password">Mật khẩu</label>
                 <div class="password_box">
-                    <input type="password" id="password" name="password" placeholder="Nhập mật khẩu" required>
+                    <input type="password" id="password" class="text_input icon_lock" name="password" placeholder="Nhập mật khẩu" required>
                     <button type="button" id="show_password" aria-label="Hiện mật khẩu">
                         <img src="<c:url value='/images/icons/eye.svg'/>" alt="">
                     </button>

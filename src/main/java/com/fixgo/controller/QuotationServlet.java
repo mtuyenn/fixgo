@@ -1,13 +1,13 @@
 package com.fixgo.controller;
 
+import com.fixgo.util.FormUtil;
+import com.fixgo.model.dao.QuotationDAO;
 import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.order.Quotation;
 import com.fixgo.model.entity.order.ServiceOrder;
-import com.fixgo.model.entity.order.ServiceOrderProcessing;
-import com.fixgo.model.enumeration.Role;
-import com.fixgo.service.QuotationService;
 import com.fixgo.service.QuotationService.MaterialInput;
+import com.fixgo.service.QuotationService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -30,17 +30,8 @@ public class QuotationServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession(false);
-        Account account = (session != null) ? (Account) session.getAttribute("account") : null;
-        if (account == null || account.getUser() == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-
-        Long orderId = parseLong(request.getParameter("orderId"));
-        if (orderId == null && request.getAttribute("order") instanceof ServiceOrder existingOrder) {
-            orderId = existingOrder.getServiceOrderId();
-        }
+        Account account = (Account) request.getAttribute("account");
+        Long orderId = FormUtil.positiveId(request.getParameter("orderId"));
         if (orderId == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
@@ -54,24 +45,13 @@ public class QuotationServlet extends HttpServlet {
 
         Long userId = account.getUser().getUserId();
         boolean customerView = "/customer/quotation".equals(request.getServletPath());
-        if (customerView) {
-            if (account.getRole() != Role.CUSTOMER
-                    || !order.getCustomer().getUserId().equals(userId)) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
-        } else {
-            ServiceOrderProcessing processing = order.getProcessing();
-            if (account.getRole() != Role.TECHNICIAN
-                    || processing == null
-                    || processing.getTechnician() == null
-                    || !processing.getTechnician().getUserId().equals(userId)) {
-                response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
+        boolean allowed = customerView ? order.belongsToCustomer(userId) : order.assignedTo(userId);
+        if (!allowed) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
         }
 
-        Quotation quotation = quotationService.findByOrderId(orderId);
+        Quotation quotation = new QuotationDAO().findByOrderId(orderId);
         BigDecimal laborCost = order.calculateLaborCost();
         BigDecimal materialCost = (quotation != null)
                 ? quotation.calculateTotalMaterialCost()
@@ -97,17 +77,8 @@ public class QuotationServlet extends HttpServlet {
         }
 
         HttpSession session = request.getSession(false);
-        Account account = (session != null) ? (Account) session.getAttribute("account") : null;
-        if (account == null || account.getUser() == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-        if (account.getRole() != Role.TECHNICIAN) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
-
-        Long orderId = parseLong(request.getParameter("orderId"));
+        Account account = (Account) request.getAttribute("account");
+        Long orderId = FormUtil.positiveId(request.getParameter("orderId"));
         if (orderId == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
@@ -157,33 +128,16 @@ public class QuotationServlet extends HttpServlet {
                 }
                 continue;
             }
-            String unit = (units != null && i < units.length && units[i] != null && !units[i].isBlank())
-                    ? units[i].trim()
-                    : "cái";
-            if (name.length() > 255 || unit.length() > 255) {
-                throw new IllegalArgumentException("Tên vật tư và đơn vị tối đa 255 ký tự.");
-            }
-            Long quantity = parseLong((quantities != null && i < quantities.length) ? quantities[i] : null);
+            String unit = units != null && i < units.length ? units[i] : null;
+            Long quantity = FormUtil.positiveId((quantities != null && i < quantities.length) ? quantities[i] : null);
 
             if (price == null || price.signum() <= 0
-                    || quantity == null || quantity <= 0 || quantity > Integer.MAX_VALUE) {
+                    || quantity == null || quantity > Integer.MAX_VALUE) {
                 throw new IllegalArgumentException("Đơn giá và số lượng vật tư phải hợp lệ và lớn hơn 0.");
             }
             materials.add(new MaterialInput(name, unit, price, quantity.intValue()));
         }
         return materials;
-    }
-
-    private static Long parseLong(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            long value = Long.parseLong(raw.trim());
-            return value > 0 ? value : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 
     // đọc số tiền trực tiếp bằng BigDecimal để giữ đúng phần thập phân (ví dụ 150000.00)
