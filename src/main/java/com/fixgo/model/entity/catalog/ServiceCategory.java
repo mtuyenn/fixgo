@@ -19,6 +19,9 @@ public class ServiceCategory {
     @Column(name = "description", length = 1000)
     private String description;
 
+    @Column(name = "image_name")
+    private String imageName;
+
     @OneToMany(mappedBy = "serviceCategory", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
     private List<Service> services = new ArrayList<>();
 
@@ -54,6 +57,14 @@ public class ServiceCategory {
         this.description = description;
     }
 
+    public String getImageName() {
+        return imageName;
+    }
+
+    public void setImageName(String imageName) {
+        this.imageName = imageName;
+    }
+
     public List<Service> getServices() {
         return services;
     }
@@ -62,10 +73,4 @@ public class ServiceCategory {
         this.services = services;
     }
 
-    public void addService(Service service) {
-        if (service == null) {
-            throw new IllegalArgumentException("Dich vu khong duoc null");
-        }
-        service.setServiceCategory(this);
-    }
 }

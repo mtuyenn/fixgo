@@ -1,0 +1,11 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="customer_row">
+    <div class="avatar_circle"><c:out value="${customerInitial}"/></div>
+    <div class="customer_info">
+        <b><c:out value="${order.customer.fullName}"/></b>
+        <small>Khách hàng</small>
+    </div>
+    <a class="call_btn" href="tel:${order.customer.phoneNumber}" title="Gọi khách hàng">
+        <img src="<c:url value='/images/icons/phone.svg'/>" alt="Gọi">
+    </a>
+</div>

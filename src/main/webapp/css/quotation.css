@@ -1,0 +1,106 @@
+@import url("billing.css");
+
+/* quotation.css: giao diện cho phần lập báo giá của thợ (quotation_form.jsp)
+   và phần xem tiến độ báo giá của khách (quotation_view.jsp) */
+
+.quotation_card h3 {
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: normal;
+}
+
+/* nhãn trạng thái và nút bấm */
+
+.badge_red {
+    background-color: #FEF3F2;
+    color: #B42318;
+}
+
+.chip_btn:hover:not(:disabled) {
+    border-color: #1557D6;
+    color: #1557D6;
+}
+
+.chip_btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn_red {
+    border-color: #FECDCA;
+    background-color: #FEF3F2;
+    color: #B42318;
+}
+
+/* bảng kê vật tư và ô nhập khảo sát */
+.table_wrap {
+    border: 1px solid #DCE4F0;
+    border-radius: 14px;
+    overflow-x: auto;
+}
+
+.data_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.data_table th,
+.data_table td {
+    padding: 12px 14px;
+    border-top: 1px solid #DCE4F0;
+    text-align: left;
+}
+
+.data_table th {
+    border-top: 0;
+    background-color: #F3F7FD;
+    color: #56657F;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.data_table .col_num {
+    text-align: right;
+}
+
+.data_table .col_mid {
+    text-align: center;
+}
+
+.field_area {
+    min-height: 76px;
+    resize: vertical;
+}
+
+.unit_input {
+    width: 84px;
+}
+
+.qty_input {
+    width: 72px;
+}
+
+.price_input {
+    width: 124px;
+}
+
+.del_btn {
+    margin-left: 6px;
+    border: 0;
+    background: none;
+    color: #B42318;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.check_box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: #F3F7FD;
+    cursor: pointer;
+}

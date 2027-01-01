@@ -5,6 +5,7 @@ import com.fixgo.model.entity.identity.Customer;
 import com.fixgo.model.enumeration.BookingType;
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,6 +76,15 @@ public class ServiceOrder {
         this.serviceOrderId = serviceOrderId;
     }
 
+    public boolean belongsToCustomer(Long userId) {
+        return customer != null && userId.equals(customer.getUserId());
+    }
+
+    public boolean assignedTo(Long userId) {
+        return processing != null && processing.getTechnician() != null
+                && userId.equals(processing.getTechnician().getUserId());
+    }
+
     public Customer getCustomer() {
         return customer;
     }
@@ -87,11 +97,14 @@ public class ServiceOrder {
         return serviceDetails;
     }
 
-    public void addServiceDetail(ServiceOrderDetail detail) {
-        if (detail == null) {
-            throw new IllegalArgumentException("Chi tiet don khong duoc null");
+    // Tính tiền công theo đơn giá đã chốt khi đặt, chưa tính vật tư.
+    public BigDecimal calculateLaborCost() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (ServiceOrderDetail detail : serviceDetails) {
+            BigDecimal quantity = BigDecimal.valueOf(detail.getQuantity());
+            total = total.add(detail.getUnitPriceAtBooking().multiply(quantity));
         }
-        detail.setServiceOrder(this);
+        return total;
     }
 
     public void removeServiceDetail(ServiceOrderDetail detail) {

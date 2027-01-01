@@ -1,17 +1,14 @@
 package com.fixgo.model;
 
-import com.fixgo.model.entity.catalog.Service;
-import com.fixgo.model.entity.catalog.ServiceCategory;
+import com.fixgo.model.dto.CandidateDTO;
 import com.fixgo.model.entity.common.Location;
-import com.fixgo.model.entity.identity.Customer;
 import com.fixgo.model.entity.order.ServiceOrder;
-import com.fixgo.model.entity.order.ServiceOrderDetail;
 import com.fixgo.model.enumeration.BookingType;
-import com.fixgo.model.service.DispatchService;
+import com.fixgo.service.DispatchService;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.PriorityQueue;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,59 +20,59 @@ class DispatchServiceTest {
 
     @Test
     void testDistance() {
-        assertEquals(0, DispatchService.distanceKm(quan1, quan1), 0.001);
-        assertEquals(6.0, DispatchService.distanceKm(quan1, quan7), 0.01);
+        assertEquals(0, quan1.distanceTo(quan1), 0.001);
+        assertEquals(6.0, quan1.distanceTo(quan7), 0.01);
 
         // lệch 1 độ vĩ khoảng 111.2 km
         Location a = new Location("A", 10.0, 106.0);
         Location b = new Location("B", 11.0, 106.0);
-        assertEquals(111.2, DispatchService.distanceKm(a, b), 0.1);
+        assertEquals(111.2, a.distanceTo(b), 0.1);
     }
 
     @Test
-    void testTravelMinutes() {
-        // cùng chỗ: chỉ còn 10 phút chuẩn bị
-        assertEquals(10, DispatchService.travelMinutes(quan1, quan1));
-        // 6 km x 1.3 / 25 x 60 = 18.7 -> 19 phút, cộng 10 = 29 phút
-        assertEquals(29, DispatchService.travelMinutes(quan1, quan7));
+    void deadlineStartsAtBookingTime() {
+        LocalDateTime booking = LocalDateTime.of(2026, 12, 20, 9, 0);
+        ServiceOrder order = new ServiceOrder();
+        order.setBookingTime(booking);
+        order.setBookingType(BookingType.INSTANT_BOOKING);
+        assertEquals(booking.plusMinutes(10), DispatchService.acceptanceDeadline(order));
+
+        order.setBookingType(BookingType.SCHEDULED_BOOKING);
+        order.setAppointmentTime(booking.plusHours(5));
+        assertEquals(booking.plusMinutes(30), DispatchService.acceptanceDeadline(order));
     }
 
     @Test
-    void testOverlaps() {
-        LocalDateTime s1 = time(9, 0);
-        LocalDateTime e1 = time(10, 30);
-        assertTrue(DispatchService.overlaps(s1, e1, time(10, 0), time(11, 15)));
-        // chỉ chạm mép thì không trùng
-        assertFalse(DispatchService.overlaps(s1, e1, time(10, 30), time(11, 30)));
+    void loadScoreDependsOnlyOnOrdersToday() {
+        assertEquals(1.0, DispatchService.loadScore(0), 0.00001);
+        assertEquals(0.5, DispatchService.loadScore(1), 0.00001);
+        assertEquals(1.0 / 3, DispatchService.loadScore(2), 0.00001);
+        assertEquals(0.25, DispatchService.loadScore(3), 0.00001);
     }
 
     @Test
-    void testConflictWithTravelTime() {
-        // đơn cũ ở Quận 1: 09:00 - 10:30 (90 phút)
-        ServiceOrder oldOrder = createOrder(quan1, time(9, 0), 90);
-        assertEquals(time(10, 30), DispatchService.endTime(oldOrder));
-
-        // đơn mới ở Quận 7 (45 phút), cần 29 phút đi đường nên phải bắt đầu từ 10:59
-        assertTrue(DispatchService.isConflict(oldOrder, createOrder(quan7, time(10, 45), 45)));
-        assertFalse(DispatchService.isConflict(oldOrder, createOrder(quan7, time(11, 0), 45)));
-
-        // đơn mới làm trước đơn cũ: 08:00 - 08:45, cộng 29 phút là 09:14, không kịp
-        assertTrue(DispatchService.isConflict(oldOrder, createOrder(quan7, time(8, 0), 45)));
-        // 07:45 - 08:30, cộng 29 phút là 08:59, kịp
-        assertFalse(DispatchService.isConflict(oldOrder, createOrder(quan7, time(7, 45), 45)));
+    void higherScoreWinsEvenWhenFartherAway() {
+        // Bình cách 3,6 km, chưa có đơn. Cường cách 1,2 km, đã nhận một đơn.
+        double binh = DispatchService.totalScore(DispatchService.distanceScore(3.6),
+                DispatchService.ratingScore(98, 20, 4.5), DispatchService.loadScore(0));
+        double cuong = DispatchService.totalScore(DispatchService.distanceScore(1.2),
+                DispatchService.ratingScore(20, 5, 4.5), DispatchService.loadScore(1));
+        assertEquals(0.8824, binh, 0.00001);
+        assertEquals(0.7625, cuong, 0.00001);
+        assertTrue(binh > cuong);
     }
 
-    private LocalDateTime time(int hour, int minute) {
-        return LocalDateTime.of(2026, 12, 20, hour, minute);
-    }
+    @Test
+    void compareScoreThenTechnicianId() {
+        PriorityQueue<CandidateDTO> candidates = new PriorityQueue<>(DispatchService::compareCandidates);
+        candidates.offer(new CandidateDTO(2L, 0.8));
+        candidates.offer(new CandidateDTO(1L, 0.8));
+        candidates.offer(new CandidateDTO(3L, 0.8));
+        candidates.offer(new CandidateDTO(4L, 0.9));
 
-    private ServiceOrder createOrder(Location location, LocalDateTime appointmentTime, int minutes) {
-        ServiceCategory category = new ServiceCategory("Dien lanh", "Sua may lanh");
-        Service service = new Service("Ve sinh may lanh", new BigDecimal("150000"), minutes, category);
-        Customer customer = new Customer("001200000009", "Nguyen Van B", "0900000009");
-        ServiceOrder order = new ServiceOrder(customer, location, BookingType.SCHEDULED_BOOKING,
-                appointmentTime, "Ve sinh may lanh");
-        new ServiceOrderDetail(order, service, service.getUnitPrice(), 1);
-        return order;
+        assertEquals(4L, candidates.poll().technicianId());
+        assertEquals(1L, candidates.poll().technicianId());
+        assertEquals(2L, candidates.poll().technicianId());
+        assertEquals(3L, candidates.poll().technicianId());
     }
 }
