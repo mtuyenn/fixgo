@@ -2,6 +2,7 @@ package com.fixgo.model.dao;
 
 import com.fixgo.model.entity.identity.Admin;
 import com.fixgo.model.entity.identity.QualificationProfile;
+import com.fixgo.model.dto.PendingProfileDTO;
 import com.fixgo.model.enumeration.ApprovalStatus;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
@@ -12,6 +13,19 @@ import java.util.Objects;
 import java.util.List;
 
 public class QualificationProfileDAO {
+
+    public List<PendingProfileDTO> findPendingProfiles() {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
+            String jpql = "SELECT NEW com.fixgo.model.dto.PendingProfileDTO("
+                    + "qp.profileId, t.fullName, a.email, c.categoryName, qp.experienceYears, qp.certificate) "
+                    + "FROM QualificationProfile qp JOIN qp.technician t JOIN qp.serviceCategory c "
+                    + "LEFT JOIN Account a ON a.user.userId = t.userId "
+                    + "WHERE qp.approvalStatus = :status ORDER BY qp.profileId";
+            return em.createQuery(jpql, PendingProfileDTO.class)
+                    .setParameter("status", ApprovalStatus.PENDING_APPROVAL)
+                    .getResultList();
+        }
+    }
 
     public boolean replaceCertificateIfUnchanged(Long profileId, Long technicianId, String oldCertificate,
                                                    String newCertificate, int years) {

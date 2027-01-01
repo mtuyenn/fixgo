@@ -24,8 +24,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
 
 @WebServlet({"/admin/services", "/admin/users"})
 public class AdminServlet extends HttpServlet {
@@ -74,18 +72,7 @@ public class AdminServlet extends HttpServlet {
 
             request.setAttribute("accounts", accountDAO.search(email, selectedRole));
 
-            var pendingProfiles = profileDAO.findByApprovalStatus(ApprovalStatus.PENDING_APPROVAL);
-            request.setAttribute("pendingProfiles", pendingProfiles);
-
-            Map<Long, String> technicianEmails = new HashMap<>();
-            if (!pendingProfiles.isEmpty()) {
-                for (Account technicianAccount : accountDAO.search(null, Role.TECHNICIAN)) {
-                    if (technicianAccount.getUser() != null) {
-                        technicianEmails.put(technicianAccount.getUser().getUserId(), technicianAccount.getEmail());
-                    }
-                }
-            }
-            request.setAttribute("technicianEmails", technicianEmails);
+            request.setAttribute("pendingProfiles", profileDAO.findPendingProfiles());
 
             request.getRequestDispatcher("/WEB-INF/views/admin_users.jsp")
                     .forward(request, response);

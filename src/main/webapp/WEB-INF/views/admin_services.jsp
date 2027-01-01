@@ -40,7 +40,7 @@
         <section>
             <div class="toolbar">
                 <h2>Nhóm dịch vụ</h2>
-                <button type="button" id="newGroup" data-open-dialog="add-category">＋ Thêm</button>
+                <button type="button" id="newGroup" data-open-dialog="add-category">Thêm</button>
             </div>
             <div id="groups">
                 <c:forEach var="category" items="${categories}">
@@ -82,7 +82,7 @@
                     <input type="search" id="query" placeholder="Tìm kiếm dịch vụ" aria-label="Tìm kiếm dịch vụ">
                 </div>
                 <button type="button" class="primary add-service-button" data-open-dialog="add-service"
-                        ${empty selectedCategory ? 'disabled' : ''}>＋ Thêm dịch vụ</button>
+                        ${empty selectedCategory ? 'disabled' : ''}>Thêm dịch vụ</button>
             </div>
             <div class="scroll">
                 <table class="numeric">

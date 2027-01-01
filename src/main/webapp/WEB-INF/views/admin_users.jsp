@@ -37,24 +37,24 @@
                         <tr>
                             <td>
                                 <div class="profile-person">
-                                    <span class="profile-avatar" aria-hidden="true"><c:out value="${fn:substring(profile.technician.fullName, 0, 1)}" /></span>
+                                    <span class="profile-avatar" aria-hidden="true"><c:out value="${fn:substring(profile.fullName, 0, 1)}" /></span>
                                     <div class="profile-identity">
-                                        <b><c:out value="${profile.technician.fullName}" /></b>
-                                        <c:if test="${not empty technicianEmails[profile.technician.userId]}">
-                                            <small><c:out value="${technicianEmails[profile.technician.userId]}" /></small>
+                                        <b><c:out value="${profile.fullName}" /></b>
+                                        <c:if test="${not empty profile.email}">
+                                            <small><c:out value="${profile.email}" /></small>
                                         </c:if>
                                     </div>
                                 </div>
                             </td>
-                            <td><c:out value="${profile.serviceCategory.categoryName}" /></td>
+                            <td><c:out value="${profile.categoryName}" /></td>
                             <td>${profile.experienceYears} năm</td>
                             <td>
                                 <button type="button" class="text-button" data-open-dialog="profile-${profile.profileId}">Xem hồ sơ</button>
                                 <dialog id="profile-${profile.profileId}" aria-labelledby="profile-title-${profile.profileId}">
                                     <div class="dialog-heading"><h2 id="profile-title-${profile.profileId}">Chi tiết hồ sơ thợ</h2><button type="button" class="plain" data-close-dialog aria-label="Đóng">×</button></div>
                                     <div class="profile-detail">
-                                        <p><b>Họ tên:</b> <c:out value="${profile.technician.fullName}" /></p>
-                                        <p><b>Nhóm dịch vụ:</b> <c:out value="${profile.serviceCategory.categoryName}" /></p>
+                                        <p><b>Họ tên:</b> <c:out value="${profile.fullName}" /></p>
+                                        <p><b>Nhóm dịch vụ:</b> <c:out value="${profile.categoryName}" /></p>
                                         <p><b>Kinh nghiệm:</b> ${profile.experienceYears} năm</p>
                                         <p><b>Chứng chỉ:</b>
                                             <c:choose>
