@@ -31,7 +31,7 @@ public class WalletServlet extends HttpServlet {
         Long technicianId = account.getUser().getUserId();
         Wallet wallet = walletDAO.findOrCreateByTechnicianId(technicianId);
         request.setAttribute("wallet", wallet);
-        request.getRequestDispatcher("/wallet.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/technician/wallet.jsp").forward(request, response);
     }
 
     @Override

@@ -63,7 +63,9 @@ public class QuotationServlet extends HttpServlet {
         request.setAttribute("materialCost", materialCost);
         request.setAttribute("totalAmount", laborCost.add(materialCost));
 
-        String viewPath = customerView ? "/parts/quotation_view.jsp" : "/parts/quotation_form.jsp";
+        String viewPath = customerView
+                ? "/WEB-INF/views/customer/parts/quotation-view.jsp"
+                : "/WEB-INF/views/technician/parts/quotation-form.jsp";
         request.getRequestDispatcher(viewPath).forward(request, response);
     }
 

@@ -265,19 +265,17 @@ public class ProfileService {
 
     // Có tọa độ GPS thì bắt đầu nhận đơn, null thì chuyển sang nghỉ.
     public String setAvailability(Long userId, Location currentLocation) {
-        synchronized (ProfileService.class) {
-            Technician tech = technicianDAO.findById(userId);
-            if (tech == null) {
-                return "Không tìm thấy hồ sơ thợ.";
-            }
-            if (currentLocation != null && !hasApprovedProfile(profileDAO.findByTechnicianId(userId))) {
-                return "Bạn cần có ít nhất một hồ sơ chuyên môn được quản trị viên duyệt trước khi bật Sẵn sàng.";
-            }
-            tech.updateStatus(currentLocation == null ? AvailabilityStatus.UNAVAILABLE : AvailabilityStatus.AVAILABLE);
-            technicianDAO.update(tech);
-            DispatchService.setCurrentLocation(userId, currentLocation);
-            return null;
+        Technician tech = technicianDAO.findById(userId);
+        if (tech == null) {
+            return "Không tìm thấy hồ sơ thợ.";
         }
+        if (currentLocation != null && !hasApprovedProfile(profileDAO.findByTechnicianId(userId))) {
+            return "Bạn cần có ít nhất một hồ sơ chuyên môn được quản trị viên duyệt trước khi bật Sẵn sàng.";
+        }
+        tech.updateStatus(currentLocation == null ? AvailabilityStatus.UNAVAILABLE : AvailabilityStatus.AVAILABLE);
+        technicianDAO.update(tech);
+        DispatchService.setCurrentLocation(userId, currentLocation);
+        return null;
     }
 
     private String extractValidExtension(String submittedName) {

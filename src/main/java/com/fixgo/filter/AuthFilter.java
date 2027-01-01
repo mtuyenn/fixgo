@@ -17,20 +17,17 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 @WebFilter(urlPatterns = {"/customer/*", "/technician/*", "/admin/*", "/profile",
-        "/profile.jsp", "/uploads/certificates/*", "/payment", "/payment/*", "/offers.jsp"})
+        "/uploads/certificates/*", "/payment", "/payment/*"})
 public class AuthFilter implements Filter {
     private final AccountDAO accountDAO = new AccountDAO();
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
+
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
         String path = httpRequest.getServletPath();
-        if (path.equals("/offers.jsp")) {
-            httpResponse.sendRedirect(httpRequest.getContextPath() + "/technician/orders");
-            return;
-        }
 
         HttpSession session = httpRequest.getSession(false);
         Account signedIn = session == null ? null : (Account) session.getAttribute("account");
@@ -55,7 +52,7 @@ public class AuthFilter implements Filter {
 
         session.setAttribute("account", account);
         request.setAttribute("account", account);
-        httpResponse.setHeader("Cache-Control", "no-store");
+        httpResponse.setHeader("Cache-Control", "no-store"); // không lưu cache trang
         chain.doFilter(request, response);
     }
 

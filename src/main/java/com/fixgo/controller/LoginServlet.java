@@ -4,8 +4,8 @@ import com.fixgo.model.dao.AccountDAO;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.enumeration.AccountStatus;
 import com.fixgo.model.enumeration.Role;
+import com.fixgo.service.DispatchService;
 import com.fixgo.util.FormUtil;
-import com.fixgo.util.ReadyLocation;
 import com.fixgo.util.PasswordUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -29,13 +29,14 @@ public class LoginServlet extends HttpServlet {
         if (request.getServletPath().equals("/logout")) {
             HttpSession session = request.getSession(false);
             if (session != null) {
+                clearTechnicianLocation(session);
                 session.invalidate();
             }
             response.sendRedirect(request.getContextPath() + "/");
             return;
         }
 
-        request.getRequestDispatcher("/login.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/auth/login.jsp").forward(request, response);
     }
 
     // người dùng bấm nút Đăng nhập
@@ -60,13 +61,13 @@ public class LoginServlet extends HttpServlet {
         if (error != null) {
             request.setAttribute("message", error);
             request.setAttribute("email", email);
-            request.getRequestDispatcher("/login.jsp").forward(request, response);
+            request.getRequestDispatcher("/WEB-INF/views/auth/login.jsp").forward(request, response);
             return;
         }
 
         HttpSession session = request.getSession();
-        session.removeAttribute(ReadyLocation.KEY); // xóa GPS của thợ nếu đăng nhập đè mà chưa đăng xuất
-        request.changeSessionId();
+        clearTechnicianLocation(session); // xóa GPS của thợ cũ nếu đăng nhập đè mà chưa đăng xuất
+        request.changeSessionId(); // đổi sang mã JSESSIONID
         if (account.getStatus() == AccountStatus.PENDING_VERIFICATION) {
             session.removeAttribute("account");
             session.setAttribute("verifyAccountId", account.getAccountId());
@@ -82,7 +83,7 @@ public class LoginServlet extends HttpServlet {
     }
 
     private String destinationAfterLogin(Role role, HttpServletRequest request) {
-        if (role == Role.TECHNICIAN) return "/technician/orders";
+        if (role == Role.TECHNICIAN) return "/technician/offers";
         if (role == Role.ADMIN) return "/admin/users";
 
         String next = request.getParameter("next");
@@ -91,5 +92,12 @@ public class LoginServlet extends HttpServlet {
 
         Long id = FormUtil.positiveId(request.getParameter("serviceId"));
         return id == null ? "/services" : "/customer/orders?action=new&serviceId=" + id;
+    }
+
+    private void clearTechnicianLocation(HttpSession session) {
+        Account current = (Account) session.getAttribute("account");
+        if (current != null && current.getRole() == Role.TECHNICIAN && current.getUser() != null) {
+            DispatchService.setCurrentLocation(current.getUser().getUserId(), null);
+        }
     }
 }
