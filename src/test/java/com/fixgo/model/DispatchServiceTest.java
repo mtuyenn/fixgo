@@ -64,15 +64,22 @@ class DispatchServiceTest {
 
     @Test
     void compareScoreThenTechnicianId() {
-        PriorityQueue<CandidateDTO> candidates = new PriorityQueue<>(DispatchService::compareCandidates);
-        candidates.offer(new CandidateDTO(2L, 0.8));
-        candidates.offer(new CandidateDTO(1L, 0.8));
-        candidates.offer(new CandidateDTO(3L, 0.8));
-        candidates.offer(new CandidateDTO(4L, 0.9));
+        PriorityQueue<CandidateDTO> candidates = new PriorityQueue<>();
+        candidates.offer(candidate(2L, 0.8));
+        candidates.offer(candidate(1L, 0.8));
+        candidates.offer(candidate(3L, 0.8));
+        candidates.offer(candidate(4L, 0.9));
 
-        assertEquals(4L, candidates.poll().technicianId());
-        assertEquals(1L, candidates.poll().technicianId());
-        assertEquals(2L, candidates.poll().technicianId());
-        assertEquals(3L, candidates.poll().technicianId());
+        assertEquals(4L, candidates.poll().getTechnicianId());
+        assertEquals(1L, candidates.poll().getTechnicianId());
+        assertEquals(2L, candidates.poll().getTechnicianId());
+        assertEquals(3L, candidates.poll().getTechnicianId());
+    }
+
+    private CandidateDTO candidate(long technicianId, double score) {
+        CandidateDTO candidate = new CandidateDTO();
+        candidate.setTechnicianId(technicianId);
+        candidate.setScore(score);
+        return candidate;
     }
 }

@@ -16,12 +16,12 @@ public class DispatchListener implements ServletContextListener {
     @Override
     public void contextInitialized(ServletContextEvent event) {
         ServletContext context = event.getServletContext();
-        scheduler = Executors.newSingleThreadScheduledExecutor();
+        scheduler = Executors.newSingleThreadScheduledExecutor(); // tạo 1 luồng nền của java
         scheduler.scheduleWithFixedDelay(() -> {
             try {
                 LocalDateTime now = DispatchService.now();
-                DispatchService.cancelLateAcceptedOrders(now);
-                DispatchService.processPendingOrders(now);
+                DispatchService.cancelLateAcceptedOrders(now); // hủy các đơn đã quá giờ hẹn mà thợ nhận chưa xuất phát đi
+                DispatchService.processPendingOrders(now); // rà các đơn đang tìm thợ
             } catch (RuntimeException e) {
                 context.log("Lỗi khi rà đơn chờ nhận", e);
             }
@@ -30,16 +30,8 @@ public class DispatchListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
-        if (scheduler == null) {
-            return;
-        }
-        scheduler.shutdownNow();
-        try {
-            if (!scheduler.awaitTermination(5, TimeUnit.SECONDS)) {
-                event.getServletContext().log("Tác vụ phân đơn chưa dừng sau 5 giây");
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        if (scheduler != null) {
+            scheduler.shutdownNow();
         }
     }
 }

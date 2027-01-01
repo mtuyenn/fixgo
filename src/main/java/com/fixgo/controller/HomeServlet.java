@@ -19,6 +19,6 @@ public class HomeServlet extends HttpServlet {
         List<ServiceCategory> categories = categoryDAO.findAll();
 
         request.setAttribute("categories", categories);
-        request.getRequestDispatcher("/index.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/public/index.jsp").forward(request, response);
     }
 }

@@ -33,6 +33,6 @@ public class ServiceServlet extends HttpServlet {
         request.setAttribute("activeCategoryId", page.categoryId());
         request.setAttribute("activeGroup", page.group());
         request.setAttribute("catalogQuery", page.query());
-        request.getRequestDispatcher("/services.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/public/services.jsp").forward(request, response);
     }
 }

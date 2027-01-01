@@ -92,7 +92,7 @@ public class OrderServlet extends HttpServlet {
             request.getSession().setAttribute(BOOKING_FORM, form);
             request.setAttribute("bookingToken", form.getToken());
         }
-        request.getRequestDispatcher("/order_form.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/customer/order-form.jsp").forward(request, response);
     }
 
     private void showList(HttpServletRequest request, HttpServletResponse response, long customerId)
@@ -114,7 +114,7 @@ public class OrderServlet extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("listError", e.getMessage());
         }
-        request.getRequestDispatcher("/order_list.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/customer/order-list.jsp").forward(request, response);
     }
 
     private void showOrder(HttpServletRequest request, HttpServletResponse response, long customerId,
@@ -135,7 +135,7 @@ public class OrderServlet extends HttpServlet {
         request.setAttribute("laborCost", laborCost);
         if (justCreated) {
             request.setAttribute("createdOrder", order);
-            request.getRequestDispatcher("/order_created.jsp").forward(request, response);
+            request.getRequestDispatcher("/WEB-INF/views/customer/order-created.jsp").forward(request, response);
             return;
         }
 
@@ -156,7 +156,7 @@ public class OrderServlet extends HttpServlet {
             request.setAttribute("codWaiting", new PaymentService().isCodWaiting(invoice.getInvoiceId()));
         }
         FormUtil.showMessages(request, "detailMessage");
-        request.getRequestDispatcher("/order_detail.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/customer/order-detail.jsp").forward(request, response);
     }
 
     @Override
