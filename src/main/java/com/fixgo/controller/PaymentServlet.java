@@ -67,7 +67,9 @@ public class PaymentServlet extends HttpServlet {
             request.setAttribute("codWaiting", paymentService.isCodWaiting(invoice.getInvoiceId()));
         }
 
-        String viewPath = technicianView ? "/parts/cod_confirm.jsp" : "/parts/invoice.jsp";
+        String viewPath = technicianView
+                ? "/WEB-INF/views/technician/parts/cod-confirm.jsp"
+                : "/WEB-INF/views/customer/parts/invoice.jsp";
         request.getRequestDispatcher(viewPath).forward(request, response);
     }
 

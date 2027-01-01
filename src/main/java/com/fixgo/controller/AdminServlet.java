@@ -47,7 +47,7 @@ public class AdminServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-        String page = users ? "/admin_users.jsp" : "/admin_services.jsp";
+        String page = users ? "/WEB-INF/views/admin/users.jsp" : "/WEB-INF/views/admin/services.jsp";
         request.getRequestDispatcher(page).forward(request, response);
     }
 

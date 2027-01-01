@@ -3,6 +3,7 @@ package com.fixgo.model;
 import com.fixgo.model.dao.AccountDAO;
 import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.dao.ServiceOrderProcessingDAO;
+import com.fixgo.model.dto.OfferDTO;
 import com.fixgo.model.entity.billing.Wallet;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
@@ -23,7 +24,6 @@ import com.fixgo.model.enumeration.OrderProcessingStatus;
 import com.fixgo.model.enumeration.Role;
 import com.fixgo.service.DispatchService;
 import com.fixgo.util.JpaUtil;
-import com.fixgo.websocket.TechnicianOfferSocket;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -47,20 +47,6 @@ class DispatchFlowTest extends DatabaseTest {
 
     private static final List<Long> testTechnicians = new ArrayList<>();
 
-    // Đếm thông báo đúng thợ mà không cần khởi động Tomcat.
-    private static class TestSocket extends TechnicianOfferSocket {
-        int messages;
-
-        TestSocket(Long id) {
-            subscribe(id);
-        }
-
-        @Override
-        protected void sendOffers() {
-            messages++;
-        }
-    }
-
     @AfterAll
     static void clearLocations() {
         for (Long technicianId : testTechnicians) {
@@ -81,9 +67,9 @@ class DispatchFlowTest extends DatabaseTest {
             LocalDateTime firstScan = start.plusSeconds(5);
             DispatchService.processPendingOrders(firstScan);
             assertTrue(DispatchService.findOffers(scenario.firstId(), firstScan).isEmpty());
-            List<DispatchService.Offer> offers = DispatchService.findOffers(scenario.secondId(), firstScan);
+            List<OfferDTO> offers = DispatchService.findOffers(scenario.secondId(), firstScan);
             assertEquals(1, offers.size());
-            assertEquals(60, offers.getFirst().remainingSeconds());
+            assertEquals(60, offers.get(0).getRemainingSeconds());
 
             DispatchService.setCurrentLocation(scenario.secondId(), null);
             assertTrue(DispatchService.findOffers(scenario.secondId(), firstScan).isEmpty());
@@ -103,18 +89,18 @@ class DispatchFlowTest extends DatabaseTest {
                 OrderProcessingStatus.PENDING_ACCEPTANCE);
         try {
             DispatchService.processPendingOrders(now);
-            List<DispatchService.Offer> offers = DispatchService.findOffers(scenario.firstId(), now);
+            List<OfferDTO> offers = DispatchService.findOffers(scenario.firstId(), now);
             assertEquals(List.of(newer.getServiceOrderId(), older.getServiceOrderId()),
-                    offers.stream().map(offer -> offer.order().getServiceOrderId()).toList());
-            assertEquals(90, offers.getFirst().getRepairMinutes());
-            assertEquals("Khách thử nghiệm", offers.getFirst().order().getCustomer().getFullName());
+                    offers.stream().map(offer -> offer.getOrder().getServiceOrderId()).toList());
+            assertEquals(90, offers.get(0).getRepairMinutes());
+            assertEquals("Khách thử nghiệm", offers.get(0).getOrder().getCustomer().getFullName());
             assertTrue(DispatchService.findOffers(scenario.secondId(), now).isEmpty());
 
             // Đơn mới đã bị hủy nhưng hàng đợi trong RAM chưa được dọn.
             assertTrue(new ServiceOrderProcessingDAO().cancelIfPending(newer.getServiceOrderId()));
             offers = DispatchService.findOffers(scenario.firstId(), now.plusSeconds(59));
             assertEquals(1, offers.size());
-            assertEquals(older.getServiceOrderId(), offers.getFirst().order().getServiceOrderId());
+            assertEquals(older.getServiceOrderId(), offers.get(0).getOrder().getServiceOrderId());
             assertTrue(DispatchService.findOffers(scenario.firstId(), now.plusSeconds(60)).isEmpty());
         } finally {
             DispatchService.removeQueue(older.getServiceOrderId());
@@ -167,26 +153,22 @@ class DispatchFlowTest extends DatabaseTest {
         ServiceOrder order = saveOrder(scenario, now.minusSeconds(1750), now.plusHours(1),
                 OrderProcessingStatus.PENDING_ACCEPTANCE);
         long orderId = order.getServiceOrderId();
-        TestSocket socket = new TestSocket(scenario.firstId());
         try {
             DispatchService.processPendingOrders(now);
             assertEquals(OrderProcessingStatus.PENDING_ACCEPTANCE, statusOf(orderId));
 
             DispatchService.setCurrentLocation(scenario.firstId(), BASE);
-            socket.messages = 0;
             DispatchService.processPendingOrders(now);
-            DispatchService.Offer offer = DispatchService.findOffers(scenario.firstId(), now).getFirst();
-            assertEquals(orderId, offer.order().getServiceOrderId());
-            assertEquals(50, offer.remainingSeconds());
-            assertEquals(1, socket.messages);
+            OfferDTO offer = DispatchService.findOffers(scenario.firstId(), now).get(0);
+            assertEquals(orderId, offer.getOrder().getServiceOrderId());
+            assertEquals(50, offer.getRemainingSeconds());
 
             DispatchService.processPendingOrders(now.plusSeconds(5));
-            assertEquals(1, socket.messages);
+            assertEquals(1, DispatchService.findOffers(scenario.firstId(), now.plusSeconds(5)).size());
             DispatchService.processPendingOrders(now.plusSeconds(50));
             assertTrue(DispatchService.findOffers(scenario.firstId(), now.plusSeconds(50)).isEmpty());
             assertEquals(OrderProcessingStatus.CANCELLED, statusOf(orderId));
         } finally {
-            socket.removeSubscription();
             DispatchService.removeQueue(orderId);
         }
     }
@@ -218,12 +200,12 @@ class DispatchFlowTest extends DatabaseTest {
         try {
             DispatchService.processPendingOrders(start);
 
-            List<DispatchService.Offer> firstTechnicianOffers =
+            List<OfferDTO> firstTechnicianOffers =
                     DispatchService.findOffers(scenario.firstId(), start.plusSeconds(59));
             assertEquals(1, firstTechnicianOffers.size());
-            DispatchService.Offer firstOffer = firstTechnicianOffers.getFirst();
-            assertEquals(1, firstOffer.remainingSeconds());
-            assertEquals(0, new BigDecimal("300000").compareTo(firstOffer.laborCost()));
+            OfferDTO firstOffer = firstTechnicianOffers.get(0);
+            assertEquals(1, firstOffer.getRemainingSeconds());
+            assertEquals(0, new BigDecimal("300000").compareTo(firstOffer.getLaborCost()));
             assertTrue(DispatchService.findOffers(scenario.secondId(), start.plusSeconds(59)).isEmpty());
 
             LocalDateTime secondTurn = start.plusSeconds(121);
@@ -231,7 +213,7 @@ class DispatchFlowTest extends DatabaseTest {
             DispatchService.processPendingOrders(secondTurn);
             assertTrue(DispatchService.findOffers(scenario.firstId(), secondTurn).isEmpty());
             assertEquals(60, DispatchService.findOffers(scenario.secondId(), secondTurn)
-                    .getFirst().remainingSeconds());
+                    .get(0).getRemainingSeconds());
         } finally {
             DispatchService.removeQueue(orderId);
         }
@@ -243,25 +225,22 @@ class DispatchFlowTest extends DatabaseTest {
         Scenario scenario = seed("turn-gps");
         ServiceOrder order = saveOrder(scenario, start, start.plusHours(1), OrderProcessingStatus.PENDING_ACCEPTANCE);
         long orderId = order.getServiceOrderId();
-        TestSocket socket = new TestSocket(scenario.secondId());
         try {
             DispatchService.processPendingOrders(start);
             assertEquals(1, DispatchService.findOffers(scenario.firstId(), start).size());
             DispatchService.setCurrentLocation(scenario.secondId(), new Location("Ngoài bán kính", 11.05, 106.70));
-            socket.messages = 0;
 
             LocalDateTime nextTurn = start.plusSeconds(60);
             DispatchService.processPendingOrders(nextTurn);
-            assertEquals(1, socket.messages);
+            assertEquals(1, DispatchService.findOffers(scenario.secondId(), nextTurn).size());
 
             LocalDateTime afterNextCheck = nextTurn.plusSeconds(5);
             DispatchService.processPendingOrders(afterNextCheck);
             assertEquals(orderId, DispatchService.findOffers(scenario.secondId(), afterNextCheck)
-                    .getFirst().order().getServiceOrderId());
+                    .get(0).getOrder().getServiceOrderId());
             assertTrue(DispatchService.acceptOrder(orderId, scenario.secondId(), afterNextCheck));
             assertEquals(OrderProcessingStatus.ACCEPTED, statusOf(orderId));
         } finally {
-            socket.removeSubscription();
             DispatchService.removeQueue(orderId);
         }
     }

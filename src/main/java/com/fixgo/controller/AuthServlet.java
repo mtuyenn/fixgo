@@ -36,7 +36,7 @@ public class AuthServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         if (request.getServletPath().equals("/register")) {
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            request.getRequestDispatcher("/WEB-INF/views/auth/register.jsp").forward(request, response);
             return;
         }
 
@@ -71,7 +71,7 @@ public class AuthServlet extends HttpServlet {
         }
         if (error != null) {
             request.setAttribute("error", error);
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            request.getRequestDispatcher("/WEB-INF/views/auth/register.jsp").forward(request, response);
             return;
         }
 
@@ -155,7 +155,7 @@ public class AuthServlet extends HttpServlet {
         request.setAttribute("verifyEmail", account.getEmail());
         request.setAttribute("hasCode", valid);
         request.setAttribute("remainingSeconds", valid ? (otp.expires - now) / 1000 : 0);
-        request.getRequestDispatcher("/register.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/auth/register.jsp").forward(request, response);
     }
 
     private void clearVerifySession(HttpSession session) {
