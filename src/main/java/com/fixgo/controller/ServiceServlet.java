@@ -16,6 +16,7 @@ public class ServiceServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+                
         CatalogService.CatalogPage page;
         try {
             page = catalogService.search(request.getParameter("categoryId"), request.getParameter("group"),

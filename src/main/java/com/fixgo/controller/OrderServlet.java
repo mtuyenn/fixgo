@@ -1,12 +1,19 @@
 package com.fixgo.controller;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 import com.fixgo.model.dao.CustomerDAO;
 import com.fixgo.model.dao.InvoiceDAO;
 import com.fixgo.model.dao.QuotationDAO;
-import com.fixgo.util.FormUtil;
 import com.fixgo.model.dao.ServiceDAO;
 import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.dao.ServiceOrderProcessingDAO;
+import com.fixgo.model.dto.CustomerOrderDetailDTO;
 import com.fixgo.model.entity.billing.Invoice;
 import com.fixgo.model.entity.catalog.Service;
 import com.fixgo.model.entity.catalog.ServiceCategory;
@@ -14,29 +21,23 @@ import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.identity.Customer;
 import com.fixgo.model.entity.order.Quotation;
 import com.fixgo.model.entity.order.ServiceOrder;
-import com.fixgo.model.enumeration.OrderProcessingStatus;
+import com.fixgo.service.BookingService;
 import com.fixgo.service.BookingService.BookingForm;
 import com.fixgo.service.BookingService.BookingRequest;
 import com.fixgo.service.BookingService.ExpiredForm;
 import com.fixgo.service.BookingService.InvalidBooking;
-import com.fixgo.service.BookingService;
 import com.fixgo.service.CatalogService;
 import com.fixgo.service.CustomerOrderListService;
 import com.fixgo.service.DispatchService;
 import com.fixgo.service.PaymentService;
+import com.fixgo.util.FormUtil;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 
 @WebServlet("/customer/orders")
 public class OrderServlet extends HttpServlet {
@@ -49,9 +50,11 @@ public class OrderServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+
         Account account = (Account) request.getAttribute("account");
         String action = request.getParameter("action");
         long customerId = account.getUser().getUserId();
+
         if ("new".equals(action)) {
             showForm(request, response, customerId);
         } else if ("list".equals(action)) {
@@ -65,13 +68,16 @@ public class OrderServlet extends HttpServlet {
 
     private void showForm(HttpServletRequest request, HttpServletResponse response, long customerId)
             throws ServletException, IOException {
+
         String id = request.getParameter("serviceId");
         if (id == null) {
             response.sendRedirect(request.getContextPath() + "/services");
             return;
         }
+        
         Long serviceId = FormUtil.positiveId(id);
         Service selected = serviceId == null ? null : new ServiceDAO().findById(serviceId);
+
         if (serviceId == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("serviceError", "Mã dịch vụ không hợp lệ.");
@@ -88,6 +94,7 @@ public class OrderServlet extends HttpServlet {
             request.setAttribute("savedAddresses", customer.getAddresses());
             request.setAttribute("groupServices", services);
             request.setAttribute("selectedCategoryName", CatalogService.categoryLabel(category));
+
             BookingForm form = new BookingForm(customerId, serviceId);
             request.getSession().setAttribute(BOOKING_FORM, form);
             request.setAttribute("bookingToken", form.getToken());
@@ -97,10 +104,12 @@ public class OrderServlet extends HttpServlet {
 
     private void showList(HttpServletRequest request, HttpServletResponse response, long customerId)
             throws ServletException, IOException {
+
         String query = Objects.toString(request.getParameter("q"), "").strip();
         String from = Objects.toString(request.getParameter("from"), "");
         String to = Objects.toString(request.getParameter("to"), "");
         String period = request.getParameter("period");
+
         if (period == null) period = from.isBlank() && to.isBlank() ? "all" : "custom";
         FormUtil.showMessages(request, "listMessage");
         request.setAttribute("orderListPage", true);
@@ -108,6 +117,7 @@ public class OrderServlet extends HttpServlet {
         request.setAttribute("listFrom", from);
         request.setAttribute("listTo", to);
         request.setAttribute("listPeriod", period);
+
         try {
             request.setAttribute("orderRows", orderListService.list(customerId, query, period, from, to));
         } catch (IllegalArgumentException e) {
@@ -142,12 +152,9 @@ public class OrderServlet extends HttpServlet {
         Quotation quotation = new QuotationDAO().findByOrderId(id);
         Invoice invoice = new InvoiceDAO().findByOrderId(id);
         BigDecimal materialCost = quotation == null ? BigDecimal.ZERO : quotation.calculateTotalMaterialCost();
-        OrderProcessingStatus status = order.getProcessing() == null ? null : order.getProcessing().getProcessingStatus();
+       
+        request.setAttribute("orderDetail", CustomerOrderDetailDTO.from(order, TIME));
         request.setAttribute("order", order);
-        request.setAttribute("bookingTime", order.getBookingTime().format(TIME));
-        request.setAttribute("statusLabel", CustomerOrderListService.statusLabel(status));
-        request.setAttribute("canCancel", status == OrderProcessingStatus.PENDING_ACCEPTANCE
-                || status == OrderProcessingStatus.ACCEPTED);
         request.setAttribute("quotation", quotation);
         request.setAttribute("materialCost", materialCost);
         request.setAttribute("totalAmount", laborCost.add(materialCost));
@@ -171,6 +178,7 @@ public class OrderServlet extends HttpServlet {
         int status;
         Account account = (Account) request.getAttribute("account");
         HttpSession session = request.getSession();
+        
         if (!"create".equals(action)) {
             status = HttpServletResponse.SC_NOT_FOUND;
             error = "Thao tác đặt đơn không hợp lệ.";

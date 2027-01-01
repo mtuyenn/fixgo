@@ -97,23 +97,29 @@ public class BookingService {
         String[] ids = input.serviceIds();
         String[] quantities = input.quantities();
         String[] prices = input.prices();
+
         if (ids == null || quantities == null || prices == null
                 || ids.length != quantities.length || ids.length != prices.length) {
             throw new InvalidBooking("Danh sách dịch vụ chưa hợp lệ.");
         }
+
         Service primary = em.find(Service.class, primaryId);
         if (primary == null) throw new InvalidBooking("Dịch vụ đã chọn không còn trong danh mục.");
+
         Long categoryId = primary.getServiceCategory().getCategoryId();
         HashSet<Long> selected = new HashSet<>();
         long minutes = 0;
+
         for (int i = 0; i < ids.length; i++) {
             long id;
             int quantity;
             BigDecimal price;
+
             try {
                 id = Long.parseLong(ids[i]);
                 quantity = Integer.parseInt(quantities[i]);
                 price = new BigDecimal(prices[i]);
+
                 if (id <= 0 || !selected.add(id) || quantity < 1 || price.signum() < 0) {
                     throw new NumberFormatException();
                 }
@@ -141,12 +147,15 @@ public class BookingService {
         if (input.address() == null || input.latitude() == null || input.longitude() == null) {
             throw new InvalidBooking("Hãy chọn địa điểm sửa chữa.");
         }
+
         Location location = FormUtil.location(input.address().strip(), input.latitude(), input.longitude());
         if (location == null || location.getAddress().length() > 255) {
             throw new InvalidBooking("Địa chỉ hoặc tọa độ chưa hợp lệ.");
         }
+
         if ("pin".equals(input.locationSource())) return location;
         if (!"saved".equals(input.locationSource())) throw new InvalidBooking("Hãy chọn địa điểm sửa chữa.");
+        
         Location saved = customer.findAddress(location);
         if (saved == null) throw new InvalidBooking("Địa chỉ đã lưu đã thay đổi. Vui lòng chọn lại địa chỉ.");
         return new Location(saved.getAddress(), saved.getLatitude(), saved.getLongitude());
