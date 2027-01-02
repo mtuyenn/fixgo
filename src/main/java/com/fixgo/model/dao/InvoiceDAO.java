@@ -38,7 +38,6 @@ public class InvoiceDAO {
         return list.isEmpty() ? null : list.get(0);
     }
 
-    // lấy hóa đơn kèm khách hàng, trạng thái xử lý và giao dịch thanh toán để kiểm tra quyền và hiển thị
     public Invoice findByIdWithDetails(Long invoiceId) {
         try (EntityManager em = JpaUtil.getEntityManager()) {
             String jpql = "SELECT i FROM Invoice i "
@@ -55,7 +54,7 @@ public class InvoiceDAO {
         }
     }
 
-    // khóa hóa đơn để ghi nhận thanh toán đúng một lần; nếu là VNPay thì cộng 100% tiền hóa đơn vào ví thợ
+    // khóa hóa đơn để ghi nhận thanh toán đúng một lần; nếu là VNPay thì cộng 100% vào ví thợ
     public boolean completePayment(Long invoiceId, String transactionId,
                                    BigDecimal paidAmount, PaymentMethod method) {
         if (transactionId == null || transactionId.isBlank() || method == null) {
@@ -63,46 +62,44 @@ public class InvoiceDAO {
         }
         String cleanTxnId = transactionId.trim();
 
-        EntityManager em = JpaUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            Invoice invoice = em.find(Invoice.class, invoiceId, LockModeType.PESSIMISTIC_WRITE);
-            if (invoice == null) {
-                throw new IllegalArgumentException("Không tìm thấy hóa đơn #" + invoiceId);
-            }
-            em.refresh(invoice, LockModeType.PESSIMISTIC_WRITE);
-            if (invoice.getPayment() != null || em.find(Payment.class, cleanTxnId) != null) {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
+                Invoice invoice = em.find(Invoice.class, invoiceId, LockModeType.PESSIMISTIC_WRITE);
+                if (invoice == null) {
+                    throw new IllegalArgumentException("Không tìm thấy hóa đơn #" + invoiceId);
+                }
+                em.refresh(invoice, LockModeType.PESSIMISTIC_WRITE);
+                if (invoice.getPayment() != null || em.find(Payment.class, cleanTxnId) != null) {
+                    tx.commit();
+                    return false;
+                }
+
+                ServiceOrderProcessing processing = invoice.getServiceOrder().getProcessing();
+                if (processing == null
+                        || processing.getProcessingStatus() != OrderProcessingStatus.COMPLETED
+                        || processing.getTechnician() == null) {
+                    throw new IllegalStateException("Đơn dịch vụ chưa hoàn thành hoặc đã bị hủy");
+                }
+                if (paidAmount == null || invoice.getTotalAmount().compareTo(paidAmount) != 0) {
+                    throw new IllegalArgumentException("Số tiền thanh toán không khớp hóa đơn");
+                }
+
+                Payment payment = new Payment(cleanTxnId, invoice.getTotalAmount(), method, LocalDateTime.now());
+                em.persist(payment);
+                invoice.setPayment(payment);
+
+                if (method == PaymentMethod.VNPAY) {
+                    Wallet wallet = walletDAO.lockAndRefresh(em, processing.getTechnician().getUserId());
+                    wallet.addFunds(invoice.getTotalAmount());
+                }
+
                 tx.commit();
-                return false;
+                return true;
+            } finally {
+                if (tx.isActive()) tx.rollback();
             }
-
-            ServiceOrderProcessing processing = invoice.getServiceOrder().getProcessing();
-            if (processing == null
-                    || processing.getProcessingStatus() != OrderProcessingStatus.COMPLETED
-                    || processing.getTechnician() == null) {
-                throw new IllegalStateException("Đơn dịch vụ chưa hoàn thành hoặc đã bị hủy");
-            }
-            if (paidAmount == null || invoice.getTotalAmount().compareTo(paidAmount) != 0) {
-                throw new IllegalArgumentException("Số tiền thanh toán không khớp hóa đơn");
-            }
-
-            Payment payment = new Payment(cleanTxnId, invoice.getTotalAmount(), method, LocalDateTime.now());
-            em.persist(payment);
-            invoice.setPayment(payment);
-
-            if (method == PaymentMethod.VNPAY) {
-                Wallet wallet = walletDAO.lockAndRefresh(em, processing.getTechnician().getUserId());
-                wallet.addFunds(invoice.getTotalAmount());
-            }
-
-            tx.commit();
-            return true;
-        } catch (RuntimeException e) {
-            if (tx.isActive()) tx.rollback();
-            throw e;
-        } finally {
-            em.close();
         }
     }
 }

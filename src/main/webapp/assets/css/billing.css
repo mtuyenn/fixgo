@@ -19,6 +19,17 @@
     color: #1557D6;
 }
 
+.text_green {
+    color: #027A48;
+    font-weight: 700;
+}
+
+.divider {
+    height: 1px;
+    border: 0;
+    background-color: #DCE4F0;
+}
+
 .summary_list {
     display: flex;
     flex-direction: column;
@@ -31,6 +42,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
@@ -82,26 +94,57 @@
     background-color: #0F48B8;
 }
 
-.quotation_grid, .wallet_grid {
+.btn_outline {
+    border-color: #DCE4F0;
+    background-color: white;
+    color: #0B1F44;
+}
+
+.btn_outline:hover {
+    border-color: #1557D6;
+    color: #1557D6;
+}
+
+.quotation_grid,
+.wallet_grid,
+.invoice_grid {
     display: grid;
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
     gap: 28px;
     align-items: start;
 }
 
-.quotation_card, .wallet_card {
+.quotation_card,
+.wallet_card,
+.invoice_card {
     display: flex;
     flex-direction: column;
     gap: 18px;
+    min-width: 0;
     padding: 24px;
     border: 1px solid #DCE4F0;
     border-radius: 20px;
     background-color: white;
 }
 
-.quotation_card h2, .wallet_card h1, .wallet_card h2 {
+.pay_form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.quotation_card h2,
+.wallet_card h1,
+.wallet_card h2,
+.invoice_card h2 {
     font-size: 22px;
     line-height: 30px;
+    letter-spacing: normal;
+}
+
+.invoice_card h3 {
+    font-size: 18px;
+    line-height: 26px;
     letter-spacing: normal;
 }
 
@@ -123,6 +166,84 @@
 .badge_amber {
     background-color: #FFFAEB;
     color: #B54708;
+}
+
+/* danh sách chọn phương thức thanh toán (VNPay hoặc COD) */
+.method_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.method_item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1.5px solid #DCE4F0;
+    border-radius: 14px;
+    background-color: white;
+    cursor: pointer;
+}
+
+.method_item:hover {
+    border-color: #1557D6;
+}
+
+.method_item:has(input:checked) {
+    border-color: #1557D6;
+    background-color: #F3F7FD;
+}
+
+.method_item input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #1557D6;
+    flex-shrink: 0;
+}
+
+.method_tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background-color: #1557D6;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.method_tag_cod {
+    background-color: #027A48;
+}
+
+.wait_box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #FEDF89;
+    border-radius: 14px;
+    background-color: #FFFAEB;
+}
+
+.spinner {
+    width: 22px;
+    height: 22px;
+    border: 3px solid #FEDF89;
+    border-top-color: #B54708;
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* thanh tiến độ 4 bước của đơn dịch vụ */
@@ -188,12 +309,16 @@
 }
 
 @media only screen and (max-width: 959px) {
-    .quotation_grid, .wallet_grid {
-        grid-template-columns: 1fr;
+    .quotation_grid,
+    .wallet_grid,
+    .invoice_grid {
+        grid-template-columns: minmax(0, 1fr);
         gap: 16px;
     }
 
-    .quotation_card, .wallet_card {
+    .quotation_card,
+    .wallet_card,
+    .invoice_card {
         padding: 18px;
     }
 }

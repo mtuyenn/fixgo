@@ -1,12 +1,12 @@
 package com.fixgo.controller;
 
-import com.fixgo.util.FormUtil;
 import com.fixgo.model.dao.InvoiceDAO;
 import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.entity.billing.Invoice;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.service.PaymentService;
+import com.fixgo.util.FormUtil;
 import com.fixgo.util.VnPayUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -17,9 +17,10 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.Map;
 
-// xử lý hiển thị hóa đơn, thanh toán qua VNPay Sandbox và xác nhận thu tiền mặt (COD)
+// hiển thị hóa đơn, xử lý thanh toán VNPay Sandbox và xác nhận thu tiền mặt (COD)
 @WebServlet(urlPatterns = {"/payment", "/payment/return", "/technician/payment"})
 public class PaymentServlet extends HttpServlet {
 
@@ -30,12 +31,10 @@ public class PaymentServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession();
         Account account = (Account) request.getAttribute("account");
-
         String path = request.getServletPath();
         if ("/payment/return".equals(path)) {
-            handleVnPayReturn(request, response, session, account);
+            handleVnPayReturn(request, response, account);
             return;
         }
 
@@ -60,7 +59,6 @@ public class PaymentServlet extends HttpServlet {
         }
 
         Invoice invoice = invoiceDAO.findByOrderId(orderId);
-
         request.setAttribute("order", order);
         request.setAttribute("invoice", invoice);
         if (invoice != null) {
@@ -80,11 +78,13 @@ public class PaymentServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
             return;
         }
+
         Long id = FormUtil.positiveId(request.getParameter("invoiceId"));
         if (id == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
+
         Invoice invoice = invoiceDAO.findByIdWithDetails(id);
         if (invoice == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -107,7 +107,9 @@ public class PaymentServlet extends HttpServlet {
         try {
             if (technician) {
                 boolean paid = paymentService.confirmCodByTechnician(invoice, userId);
-                session.setAttribute("message", paid ? "Đã xác nhận thu tiền mặt." : "Hóa đơn này đã được thanh toán.");
+                session.setAttribute("message", paid
+                        ? "Đã xác nhận thu tiền mặt."
+                        : "Hóa đơn này đã được thanh toán.");
             } else if (PaymentService.isPaid(invoice)) {
                 session.setAttribute("detailMessage", "Hóa đơn này đã được thanh toán.");
             } else if ("cod".equals(method)) {
@@ -117,10 +119,9 @@ public class PaymentServlet extends HttpServlet {
                 paymentService.cancelCodRequest(invoice, userId);
             } else if ("vnpay".equals(method)) {
                 PaymentService.checkCompleted(invoice);
-                String reference = VnPayUtil.buildTxnRef("INV", id);
-                String returnUrl = VnPayUtil.buildReturnUrl(request, "/payment/return");
-                response.sendRedirect(VnPayUtil.buildPaymentUrl(reference, invoice.getTotalAmount(),
-                        "Thanh toan hoa don #" + id, returnUrl, request.getRemoteAddr()));
+                String payUrl = VnPayUtil.buildPaymentUrl(
+                        id, invoice.getTotalAmount(), buildReturnUrl(request), request.getRemoteAddr());
+                response.sendRedirect(payUrl);
                 return;
             } else {
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -132,14 +133,19 @@ public class PaymentServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + destination + order.getServiceOrderId());
     }
 
-    // đón callback từ VNPay, kiểm tra chữ ký và quay về trang chi tiết đơn hàng (mẫu PRG)
+    // đón kết quả từ VNPay, kiểm tra chữ ký và quay về trang chi tiết đơn hàng
     private void handleVnPayReturn(HttpServletRequest request, HttpServletResponse response,
-                                   HttpSession session, Account account) throws IOException {
+                                   Account account) throws IOException {
+        Map<String, String> params = new HashMap<>();
+        request.getParameterMap().forEach((key, values) -> {
+            if (values != null && values.length > 0) {
+                params.put(key, values[0]);
+            }
+        });
 
-        Map<String, String> params = VnPayUtil.extractParams(request);
-        Long invoiceId = VnPayUtil.parseIdFromTxnRef(params.get("vnp_TxnRef"), "INV");
+        HttpSession session = request.getSession();
+        Long invoiceId = VnPayUtil.parseInvoiceId(params.get("vnp_TxnRef"));
         Invoice invoice = (invoiceId != null) ? invoiceDAO.findByIdWithDetails(invoiceId) : null;
-
         if (invoice == null) {
             session.setAttribute("listMessage", "Không tìm thấy hóa đơn thanh toán hợp lệ.");
             response.sendRedirect(request.getContextPath() + "/customer/orders?action=list");
@@ -151,8 +157,7 @@ public class PaymentServlet extends HttpServlet {
         }
 
         Long orderId = invoice.getServiceOrder().getServiceOrderId();
-        String detailUrl = request.getContextPath()
-                + "/customer/orders?action=detail&id=" + orderId;
+        String detailUrl = request.getContextPath() + "/customer/orders?action=detail&id=" + orderId;
 
         if (!VnPayUtil.isSuccessResponse(params)) {
             session.setAttribute("detailMessage", "Thanh toán không thành công hoặc giao dịch đã bị hủy.");
@@ -164,7 +169,7 @@ public class PaymentServlet extends HttpServlet {
         String transactionId = (vnpTxnNo != null && !vnpTxnNo.isBlank() && !"0".equals(vnpTxnNo.trim()))
                 ? vnpTxnNo.trim()
                 : params.get("vnp_TxnRef");
-        BigDecimal paidAmount = VnPayUtil.parseVnpAmount(params);
+        BigDecimal paidAmount = VnPayUtil.parseVnpAmount(params.get("vnp_Amount"));
 
         try {
             paymentService.completeVnPayPayment(invoiceId, transactionId, paidAmount);
@@ -173,5 +178,12 @@ public class PaymentServlet extends HttpServlet {
             session.setAttribute("detailMessage", e.getMessage());
         }
         response.sendRedirect(detailUrl);
+    }
+
+    private static String buildReturnUrl(HttpServletRequest request) {
+        int port = request.getServerPort();
+        String portPart = (port == 80 || port == 443) ? "" : ":" + port;
+        return request.getScheme() + "://" + request.getServerName() + portPart
+                + request.getContextPath() + "/payment/return";
     }
 }

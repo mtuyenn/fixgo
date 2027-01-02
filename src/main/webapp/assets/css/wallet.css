@@ -115,6 +115,7 @@ header {
 
 .amount_box input {
     width: 100%;
+    min-width: 0;
     border: 0;
     background: transparent;
     outline: none;
@@ -125,6 +126,10 @@ header {
 }
 
 @media only screen and (max-width: 959px) {
+    .wallet_main {
+        padding: 20px 14px 44px;
+    }
+
     .balance_banner {
         padding: 18px;
     }
