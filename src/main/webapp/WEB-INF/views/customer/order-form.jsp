@@ -56,7 +56,7 @@
                                 <span><fmt:formatNumber value="${service.unitPrice}" maxFractionDigits="2" /> đ</span>
                             </div>
                             <div class="order-form__quantity-cell">
-                                <label class="order-form__mobile-label" for="quantity-${service.serviceId}">Số lượng</label>
+                                <label class="order-form__mobile-label">Số lượng</label>
                                 <div class="order-form__quantity">
                                     <div class="order-form__stepper">
                                         <button type="button" data-step="-1" disabled>−</button>
@@ -76,7 +76,7 @@
                         <button type="button" id="toggle-extra-service" class="button light order-form__add" hidden>+ Thêm dịch vụ</button>
                         <div id="extra-service-panel" class="order-form__picker" hidden>
                             <div>
-                                <label class="order-form__label" for="extra-service">Dịch vụ cùng nhóm</label>
+                                <label class="order-form__label">Dịch vụ cùng nhóm</label>
                                 <select id="extra-service">
                                     <option value="">Chọn dịch vụ</option>
                                     <c:forEach var="service" items="${groupServices}" varStatus="row">
@@ -104,7 +104,7 @@
                     </div>
 
                     <div id="saved-location-panel" class="booking-location__fields" hidden>
-                        <label for="saved-address">Địa chỉ đã lưu</label>
+                        <label>Địa chỉ đã lưu</label>
                         <select id="saved-address">
                             <c:forEach var="address" items="${savedAddresses}" varStatus="item">
                                 <option value="${item.index}" data-latitude="${address.latitude}"
@@ -121,7 +121,7 @@
                 </c:if>
 
                 <div id="pinned-location-panel" class="booking-location__fields">
-                    <label for="pinned-address">Địa chỉ</label>
+                    <label>Địa chỉ</label>
                     <input type="text" id="pinned-address" name="pinnedAddress" maxlength="255" enterkeyhint="search"
                            placeholder="Nhập địa chỉ cụ thể">
                     <input type="hidden" id="booking-latitude" name="latitude">
@@ -142,9 +142,9 @@
                 </fieldset>
 
                 <div id="scheduled-appointment" class="booking-time__fields" hidden>
-                    <label for="appointment-date">Ngày hẹn</label>
+                    <label>Ngày hẹn</label>
                     <input type="date" id="appointment-date" form="place-order-form" name="appointmentDate" max="9999-12-31" required disabled>
-                    <label for="appointment-time">Giờ hẹn</label>
+                    <label>Giờ hẹn</label>
                     <input type="time" id="appointment-time" form="place-order-form" name="appointmentTime"
                            min="08:00" max="18:00" step="60" required disabled>
                     <p id="appointment-hours">Giờ hẹn từ 08:00 đến 18:00 theo giờ Việt Nam.</p>

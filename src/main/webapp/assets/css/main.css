@@ -173,7 +173,7 @@ header {
     max-width: none;
     padding: 0;
     overflow: visible;
-    border-bottom: 1px solid #D6E2F3;
+    border-bottom: 1px solid #DCE4F0;
     background: #fff;
 }
 
@@ -182,9 +182,16 @@ header {
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    width: min(89%, 1600px);
-    min-height: clamp(60px, 5.25vw, 94px);
+    max-width: 1440px;
+    min-height: 80px;
     margin-inline: auto;
+    padding: 12px 40px;
+}
+
+.customer-header__left {
+    display: flex;
+    align-items: center;
+    gap: 56px;
 }
 
 .customer-header__brand {
@@ -193,7 +200,7 @@ header {
     gap: 10px;
     white-space: nowrap;
     color: #1557D6;
-    font-size: clamp(20px, 1.5vw, 24px);
+    font-size: 22px;
     font-weight: 700;
 }
 
@@ -208,47 +215,104 @@ header {
 .customer-header__nav {
     display: flex;
     align-items: center;
-    gap: clamp(20px, 2.6vw, 46px);
-    color: #1555E9;
-    font-size: clamp(12px, 1.08vw, 19px);
+    gap: 36px;
+    font-size: 16px;
     font-weight: 600;
 }
 
 .customer-header__nav a {
-    color: inherit;
+    color: #0B1F44;
+    white-space: nowrap;
 }
 
-.customer-header__nav a:hover {
-    text-decoration: underline;
+.customer-header__nav a:hover,
+.customer-header__nav a.active {
+    color: #1557D6;
+}
+
+.customer-header__right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.customer-header__avatar {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background-color: #0B1F44;
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.customer-header__logout {
+    font-size: 14px;
+    font-weight: 600;
+    color: #56657F;
+    white-space: nowrap;
+}
+
+.customer-header__logout:hover {
+    color: #1557D6;
+}
+
+.customer-header__login {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 20px;
+    background-color: #1557D6;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.customer-header__login:hover {
+    background-color: #0F46B5;
+}
+
+@media (max-width: 900px) {
+    .customer-header__inner {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px 20px;
+    }
+
+    .customer-header__left {
+        gap: 24px;
+    }
+
+    .customer-header__nav {
+        gap: 18px;
+    }
 }
 
 @media (max-width: 700px) {
     .customer-header__inner {
-        flex-direction: column;
-        align-items: stretch;
-        justify-content: center;
-        gap: 8px;
-        width: calc(100% - 28px);
-        min-height: 105px;
-        padding-block: 12px 8px;
+        justify-content: space-between;
+        padding: 12px 14px;
     }
 
-    .customer-header__brand {
-        align-self: flex-start;
-        margin-left: 5px;
-        font-size: 25px;
+    .customer-header__left {
+        flex-wrap: wrap;
+        gap: 10px 18px;
     }
 
     .customer-header__nav {
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 0 9px;
-        font-size: clamp(11px, 3.3vw, 13px);
+        gap: 8px 14px;
+        font-size: 13px;
     }
 
-    .customer-header__nav > * {
-        padding-block: 5px;
-        white-space: nowrap;
+    .customer-header__avatar {
+        width: 38px;
+        height: 38px;
+        font-size: 15px;
     }
 }
 
