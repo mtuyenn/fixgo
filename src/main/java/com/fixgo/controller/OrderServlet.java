@@ -1,35 +1,18 @@
 package com.fixgo.controller;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
-import com.fixgo.model.dao.CustomerDAO;
-import com.fixgo.model.dao.InvoiceDAO;
-import com.fixgo.model.dao.QuotationDAO;
-import com.fixgo.model.dao.ServiceDAO;
-import com.fixgo.model.dao.ServiceOrderDAO;
-import com.fixgo.model.dao.ServiceOrderProcessingDAO;
+import com.fixgo.model.dto.BookingFormDTO;
+import com.fixgo.model.dto.BookingRequestDTO;
 import com.fixgo.model.dto.CustomerOrderDetailDTO;
-import com.fixgo.model.entity.billing.Invoice;
-import com.fixgo.model.entity.catalog.Service;
-import com.fixgo.model.entity.catalog.ServiceCategory;
 import com.fixgo.model.entity.identity.Account;
-import com.fixgo.model.entity.identity.Customer;
-import com.fixgo.model.entity.order.Quotation;
-import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.service.BookingService;
 import com.fixgo.service.BookingService.BookingForm;
-import com.fixgo.service.BookingService.BookingRequest;
 import com.fixgo.service.BookingService.ExpiredForm;
 import com.fixgo.service.BookingService.InvalidBooking;
-import com.fixgo.service.CatalogService;
 import com.fixgo.service.CustomerOrderListService;
-import com.fixgo.service.DispatchService;
-import com.fixgo.service.PaymentService;
 import com.fixgo.util.FormUtil;
 
 import jakarta.servlet.ServletException;
@@ -44,7 +27,6 @@ public class OrderServlet extends HttpServlet {
     private static final String BOOKING_FORM = "bookingForm";
     private final BookingService bookingService = new BookingService();
     private final CustomerOrderListService orderListService = new CustomerOrderListService();
-    private final ServiceOrderDAO orderDAO = new ServiceOrderDAO();
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm · dd/MM/uuuu");
 
     @Override
@@ -76,28 +58,24 @@ public class OrderServlet extends HttpServlet {
         }
         
         Long serviceId = FormUtil.positiveId(id);
-        Service selected = serviceId == null ? null : new ServiceDAO().findById(serviceId);
-
         if (serviceId == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("serviceError", "Mã dịch vụ không hợp lệ.");
-        } else if (selected == null) {
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            request.setAttribute("serviceError", "Dịch vụ này không còn trong danh mục.");
         } else {
-            Customer customer = new CustomerDAO().findByIdWithAddresses(customerId);
-            ServiceCategory category = selected.getServiceCategory();
-            List<Service> services = new ArrayList<>(category.getServices());
-            services.remove(selected);
-            services.add(0, selected);
-            request.setAttribute("selectedService", selected);
-            request.setAttribute("savedAddresses", customer.getAddresses());
-            request.setAttribute("groupServices", services);
-            request.setAttribute("selectedCategoryName", CatalogService.categoryLabel(category));
+            BookingFormDTO formData = bookingService.loadFormData(customerId, serviceId);
+            if (formData == null) {
+                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                request.setAttribute("serviceError", "Dịch vụ này không còn trong danh mục.");
+            } else {
+                request.setAttribute("selectedService", formData.selectedService());
+                request.setAttribute("savedAddresses", formData.savedAddresses());
+                request.setAttribute("groupServices", formData.groupServices());
+                request.setAttribute("selectedCategoryName", formData.categoryName());
 
-            BookingForm form = new BookingForm(customerId, serviceId);
-            request.getSession().setAttribute(BOOKING_FORM, form);
-            request.setAttribute("bookingToken", form.getToken());
+                BookingForm form = new BookingForm(customerId, serviceId);
+                request.getSession().setAttribute(BOOKING_FORM, form);
+                request.setAttribute("bookingToken", form.getToken());
+            }
         }
         request.getRequestDispatcher("/WEB-INF/views/customer/order-form.jsp").forward(request, response);
     }
@@ -134,33 +112,28 @@ public class OrderServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-        ServiceOrder order = orderDAO.findByIdWithDetails(id);
-        if (order == null || !order.belongsToCustomer(customerId)) {
+        CustomerOrderDetailDTO detail = orderListService.loadOrder(customerId, id, justCreated, TIME);
+        if (detail == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        BigDecimal laborCost = order.calculateLaborCost();
-        request.setAttribute("orderCode", CustomerOrderListService.formatOrderCode(id));
-        request.setAttribute("appointment", order.getAppointmentTime().format(TIME));
-        request.setAttribute("laborCost", laborCost);
+        request.setAttribute("orderCode", detail.orderCode());
+        request.setAttribute("appointment", detail.appointment());
+        request.setAttribute("laborCost", detail.laborCost());
         if (justCreated) {
-            request.setAttribute("createdOrder", order);
+            request.setAttribute("createdOrder", detail.order());
             request.getRequestDispatcher("/WEB-INF/views/customer/order-created.jsp").forward(request, response);
             return;
         }
 
-        Quotation quotation = new QuotationDAO().findByOrderId(id);
-        Invoice invoice = new InvoiceDAO().findByOrderId(id);
-        BigDecimal materialCost = quotation == null ? BigDecimal.ZERO : quotation.calculateTotalMaterialCost();
-       
-        request.setAttribute("orderDetail", CustomerOrderDetailDTO.from(order, TIME));
-        request.setAttribute("order", order);
-        request.setAttribute("quotation", quotation);
-        request.setAttribute("materialCost", materialCost);
-        request.setAttribute("totalAmount", laborCost.add(materialCost));
-        request.setAttribute("invoice", invoice);
-        if (invoice != null) {
-            request.setAttribute("codWaiting", new PaymentService().isCodWaiting(invoice.getInvoiceId()));
+        request.setAttribute("orderDetail", detail);
+        request.setAttribute("order", detail.order());
+        request.setAttribute("quotation", detail.quotation());
+        request.setAttribute("materialCost", detail.materialCost());
+        request.setAttribute("totalAmount", detail.totalAmount());
+        request.setAttribute("invoice", detail.invoice());
+        if (detail.invoice() != null) {
+            request.setAttribute("codWaiting", detail.codWaiting());
         }
         FormUtil.showMessages(request, "detailMessage");
         request.getRequestDispatcher("/WEB-INF/views/customer/order-detail.jsp").forward(request, response);
@@ -183,7 +156,7 @@ public class OrderServlet extends HttpServlet {
             status = HttpServletResponse.SC_NOT_FOUND;
             error = "Thao tác đặt đơn không hợp lệ.";
         } else {
-            BookingRequest booking = new BookingRequest(request.getParameterValues("serviceId"),
+            BookingRequestDTO booking = new BookingRequestDTO(request.getParameterValues("serviceId"),
                     request.getParameterValues("quantity"), request.getParameterValues("reviewedPrice"),
                     request.getParameter("locationSource"), request.getParameter("address"),
                     request.getParameter("latitude"), request.getParameter("longitude"),
@@ -221,13 +194,11 @@ public class OrderServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-        ServiceOrder order = orderDAO.findByIdWithDetails(orderId);
-        if (order == null || !order.belongsToCustomer(account.getUser().getUserId())) {
+        Boolean cancelled = orderListService.cancelOrder(account.getUser().getUserId(), orderId);
+        if (cancelled == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        boolean cancelled = new ServiceOrderProcessingDAO().cancelByCustomer(orderId);
-        if (cancelled) DispatchService.removeQueue(orderId);
         session.setAttribute("detailMessage", cancelled
                 ? "Đã hủy đơn thành công."
                 : "Không thể hủy đơn vì thợ đã xuất phát hoặc đơn đã kết thúc.");

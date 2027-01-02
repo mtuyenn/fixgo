@@ -1,6 +1,11 @@
 package com.fixgo.service;
 
+import com.fixgo.model.dao.CustomerDAO;
+import com.fixgo.model.dao.ServiceDAO;
+import com.fixgo.model.dto.BookingFormDTO;
+import com.fixgo.model.dto.BookingRequestDTO;
 import com.fixgo.model.entity.catalog.Service;
+import com.fixgo.model.entity.catalog.ServiceCategory;
 import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.Customer;
 import com.fixgo.model.entity.order.ServiceOrder;
@@ -16,13 +21,29 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 public class BookingService {
-    public record BookingRequest(String[] serviceIds, String[] quantities, String[] prices,
-                                 String locationSource, String address, String latitude, String longitude,
-                                 String bookingType, String date, String time) {}
+    public BookingFormDTO loadFormData(long customerId, long serviceId) {
+        Service selected = new ServiceDAO().findById(serviceId);
+        if (selected == null) {
+            return null;
+        }
+        Customer customer = new CustomerDAO().findByIdWithAddresses(customerId);
+        ServiceCategory category = selected.getServiceCategory();
+        List<Service> services = new ArrayList<>(category.getServices());
+        services.remove(selected);
+        services.add(0, selected);
+        return new BookingFormDTO(
+                selected,
+                customer == null ? List.of() : customer.getAddresses(),
+                services,
+                CatalogService.categoryLabel(category)
+        );
+    }
 
     public static class InvalidBooking extends IllegalArgumentException {
         public InvalidBooking(String message) {
@@ -53,7 +74,7 @@ public class BookingService {
         }
     }
 
-    public long submit(long customerId, BookingForm form, String token, BookingRequest request) {
+    public long submit(long customerId, BookingForm form, String token, BookingRequestDTO request) {
         if (form == null || form.customerId != customerId || !form.token.equals(token)) throw new ExpiredForm();
 
         // Hai lần bấm đặt cùng lúc chỉ lưu một đơn.
@@ -63,7 +84,7 @@ public class BookingService {
         }
     }
 
-    private long create(BookingForm form, BookingRequest input) {
+    private long create(BookingForm form, BookingRequestDTO input) {
         BookingType type = readBookingType(input.bookingType());
         LocalDateTime now = DispatchService.now();
         LocalDateTime appointment = appointmentTime(type, input.date(), input.time(), now);
@@ -93,7 +114,7 @@ public class BookingService {
     }
 
     // Đọc từng dòng một lần. Chỉ lưu giá từ CSDL sau khi đối chiếu với giá khách vừa xem.
-    private void addServices(EntityManager em, ServiceOrder order, long primaryId, BookingRequest input) {
+    private void addServices(EntityManager em, ServiceOrder order, long primaryId, BookingRequestDTO input) {
         String[] ids = input.serviceIds();
         String[] quantities = input.quantities();
         String[] prices = input.prices();
@@ -143,7 +164,7 @@ public class BookingService {
         if (!selected.contains(primaryId)) throw new InvalidBooking("Đơn phải có dịch vụ đã chọn từ danh mục.");
     }
 
-    private Location readAddress(Customer customer, BookingRequest input) {
+    private Location readAddress(Customer customer, BookingRequestDTO input) {
         if (input.address() == null || input.latitude() == null || input.longitude() == null) {
             throw new InvalidBooking("Hãy chọn địa điểm sửa chữa.");
         }

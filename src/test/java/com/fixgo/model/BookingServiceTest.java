@@ -6,9 +6,9 @@ import com.fixgo.model.entity.common.Location;
 import com.fixgo.model.entity.identity.Customer;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.enumeration.OrderProcessingStatus;
+import com.fixgo.model.dto.BookingRequestDTO;
 import com.fixgo.service.BookingService;
 import com.fixgo.service.BookingService.BookingForm;
-import com.fixgo.service.BookingService.BookingRequest;
 import com.fixgo.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
@@ -58,7 +58,7 @@ class BookingServiceTest extends DatabaseTest {
         BookingService service = new BookingService();
         BookingForm form = new BookingForm(seed.customerId(), seed.serviceId());
         String token = form.getToken();
-        BookingRequest request = new BookingRequest(
+        BookingRequestDTO request = new BookingRequestDTO(
                 new String[]{String.valueOf(seed.serviceId())},
                 new String[]{"1"},
                 new String[]{"150000"},
