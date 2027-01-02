@@ -67,10 +67,10 @@ public class OrderServlet extends HttpServlet {
                 response.setStatus(HttpServletResponse.SC_NOT_FOUND);
                 request.setAttribute("serviceError", "Dịch vụ này không còn trong danh mục.");
             } else {
-                request.setAttribute("selectedService", formData.selectedService());
-                request.setAttribute("savedAddresses", formData.savedAddresses());
-                request.setAttribute("groupServices", formData.groupServices());
-                request.setAttribute("selectedCategoryName", formData.categoryName());
+                request.setAttribute("selectedService", formData.getSelectedService());
+                request.setAttribute("savedAddresses", formData.getSavedAddresses());
+                request.setAttribute("groupServices", formData.getGroupServices());
+                request.setAttribute("selectedCategoryName", formData.getCategoryName());
 
                 BookingForm form = new BookingForm(customerId, serviceId);
                 request.getSession().setAttribute(BOOKING_FORM, form);
@@ -117,23 +117,23 @@ public class OrderServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        request.setAttribute("orderCode", detail.orderCode());
-        request.setAttribute("appointment", detail.appointment());
-        request.setAttribute("laborCost", detail.laborCost());
+        request.setAttribute("orderCode", detail.getOrderCode());
+        request.setAttribute("appointment", detail.getAppointment());
+        request.setAttribute("laborCost", detail.getLaborCost());
         if (justCreated) {
-            request.setAttribute("createdOrder", detail.order());
+            request.setAttribute("createdOrder", detail.getOrder());
             request.getRequestDispatcher("/WEB-INF/views/customer/order-created.jsp").forward(request, response);
             return;
         }
 
         request.setAttribute("orderDetail", detail);
-        request.setAttribute("order", detail.order());
-        request.setAttribute("quotation", detail.quotation());
-        request.setAttribute("materialCost", detail.materialCost());
-        request.setAttribute("totalAmount", detail.totalAmount());
-        request.setAttribute("invoice", detail.invoice());
-        if (detail.invoice() != null) {
-            request.setAttribute("codWaiting", detail.codWaiting());
+        request.setAttribute("order", detail.getOrder());
+        request.setAttribute("quotation", detail.getQuotation());
+        request.setAttribute("materialCost", detail.getMaterialCost());
+        request.setAttribute("totalAmount", detail.getTotalAmount());
+        request.setAttribute("invoice", detail.getInvoice());
+        if (detail.getInvoice() != null) {
+            request.setAttribute("codWaiting", detail.isCodWaiting());
         }
         FormUtil.showMessages(request, "detailMessage");
         request.getRequestDispatcher("/WEB-INF/views/customer/order-detail.jsp").forward(request, response);

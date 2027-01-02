@@ -19,6 +19,10 @@ public class ServiceDAO {
         JpaUtil.update(service);
     }
 
+    public Service findById(EntityManager em, Long serviceId) {
+        return em.find(Service.class, serviceId);
+    }
+
     public Service findById(Long serviceId) {
         try (EntityManager em = JpaUtil.getEntityManager()) {
             String jpql = "SELECT s FROM Service s JOIN FETCH s.serviceCategory c "

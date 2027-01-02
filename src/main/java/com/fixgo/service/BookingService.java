@@ -2,6 +2,7 @@ package com.fixgo.service;
 
 import com.fixgo.model.dao.CustomerDAO;
 import com.fixgo.model.dao.ServiceDAO;
+import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.dto.BookingFormDTO;
 import com.fixgo.model.dto.BookingRequestDTO;
 import com.fixgo.model.entity.catalog.Service;
@@ -27,12 +28,16 @@ import java.util.List;
 import java.util.UUID;
 
 public class BookingService {
+    private final CustomerDAO customerDAO = new CustomerDAO();
+    private final ServiceDAO serviceDAO = new ServiceDAO();
+    private final ServiceOrderDAO orderDAO = new ServiceOrderDAO();
+
     public BookingFormDTO loadFormData(long customerId, long serviceId) {
-        Service selected = new ServiceDAO().findById(serviceId);
+        Service selected = serviceDAO.findById(serviceId);
         if (selected == null) {
             return null;
         }
-        Customer customer = new CustomerDAO().findByIdWithAddresses(customerId);
+        Customer customer = customerDAO.findByIdWithAddresses(customerId);
         ServiceCategory category = selected.getServiceCategory();
         List<Service> services = new ArrayList<>(category.getServices());
         services.remove(selected);
@@ -85,15 +90,15 @@ public class BookingService {
     }
 
     private long create(BookingForm form, BookingRequestDTO input) {
-        BookingType type = readBookingType(input.bookingType());
+        BookingType type = readBookingType(input.getBookingType());
         LocalDateTime now = DispatchService.now();
-        LocalDateTime appointment = appointmentTime(type, input.date(), input.time(), now);
+        LocalDateTime appointment = appointmentTime(type, input.getDate(), input.getTime(), now);
 
         try (EntityManager em = JpaUtil.getEntityManager()) {
             EntityTransaction tx = em.getTransaction();
             try {
                 tx.begin();
-                Customer customer = em.find(Customer.class, form.customerId);
+                Customer customer = customerDAO.findById(em, form.customerId);
                 if (customer == null) throw new InvalidBooking("Không tìm thấy hồ sơ khách hàng.");
 
                 ServiceOrder order = new ServiceOrder();
@@ -104,7 +109,7 @@ public class BookingService {
                 order.setAppointmentTime(appointment);
                 addServices(em, order, form.primaryServiceId, input);
                 new ServiceOrderProcessing(order).setAcceptanceDeadline(DispatchService.acceptanceDeadline(order));
-                em.persist(order);
+                orderDAO.save(em, order);
                 tx.commit();
                 return order.getServiceOrderId();
             } finally {
@@ -115,16 +120,16 @@ public class BookingService {
 
     // Đọc từng dòng một lần. Chỉ lưu giá từ CSDL sau khi đối chiếu với giá khách vừa xem.
     private void addServices(EntityManager em, ServiceOrder order, long primaryId, BookingRequestDTO input) {
-        String[] ids = input.serviceIds();
-        String[] quantities = input.quantities();
-        String[] prices = input.prices();
+        String[] ids = input.getServiceIds();
+        String[] quantities = input.getQuantities();
+        String[] prices = input.getPrices();
 
         if (ids == null || quantities == null || prices == null
                 || ids.length != quantities.length || ids.length != prices.length) {
             throw new InvalidBooking("Danh sách dịch vụ chưa hợp lệ.");
         }
 
-        Service primary = em.find(Service.class, primaryId);
+        Service primary = serviceDAO.findById(em, primaryId);
         if (primary == null) throw new InvalidBooking("Dịch vụ đã chọn không còn trong danh mục.");
 
         Long categoryId = primary.getServiceCategory().getCategoryId();
@@ -148,7 +153,7 @@ public class BookingService {
                 throw new InvalidBooking("Kiểm tra lại dịch vụ và số lượng. Mỗi số lượng phải là số nguyên dương.");
             }
 
-            Service service = em.find(Service.class, id);
+            Service service = serviceDAO.findById(em, id);
             if (service == null || !categoryId.equals(service.getServiceCategory().getCategoryId())) {
                 throw new InvalidBooking("Chỉ có thể đặt các dịch vụ còn hoạt động trong cùng một nhóm.");
             }
@@ -165,17 +170,17 @@ public class BookingService {
     }
 
     private Location readAddress(Customer customer, BookingRequestDTO input) {
-        if (input.address() == null || input.latitude() == null || input.longitude() == null) {
+        if (input.getAddress() == null || input.getLatitude() == null || input.getLongitude() == null) {
             throw new InvalidBooking("Hãy chọn địa điểm sửa chữa.");
         }
 
-        Location location = FormUtil.location(input.address().strip(), input.latitude(), input.longitude());
+        Location location = FormUtil.location(input.getAddress().strip(), input.getLatitude(), input.getLongitude());
         if (location == null || location.getAddress().length() > 255) {
             throw new InvalidBooking("Địa chỉ hoặc tọa độ chưa hợp lệ.");
         }
 
-        if ("pin".equals(input.locationSource())) return location;
-        if (!"saved".equals(input.locationSource())) throw new InvalidBooking("Hãy chọn địa điểm sửa chữa.");
+        if ("pin".equals(input.getLocationSource())) return location;
+        if (!"saved".equals(input.getLocationSource())) throw new InvalidBooking("Hãy chọn địa điểm sửa chữa.");
         
         Location saved = customer.findAddress(location);
         if (saved == null) throw new InvalidBooking("Địa chỉ đã lưu đã thay đổi. Vui lòng chọn lại địa chỉ.");

@@ -60,7 +60,7 @@ public class CustomerOrderListService {
         List<CustomerOrderRowDTO> rows = new ArrayList<>();
         for (ServiceOrder order : orders) {
             CustomerOrderRowDTO row = toRow(order);
-            String text = row.code() + " " + row.services();
+            String text = row.getCode() + " " + row.getServices();
             if (SearchText.normalize(text).contains(keyword)) rows.add(row);
         }
         return rows;
