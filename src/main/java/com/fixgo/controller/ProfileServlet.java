@@ -61,7 +61,7 @@ public class ProfileServlet extends HttpServlet {
             request.setAttribute("techInitial", profileService.extractInitial(account.getUser().getFullName()));
         }
 
-        request.getRequestDispatcher("/profile.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/auth/profile.jsp").forward(request, response);
     }
 
     // nhận tham số từ form, gọi ProfileService xử lý và chuyển hướng về tab tương ứng

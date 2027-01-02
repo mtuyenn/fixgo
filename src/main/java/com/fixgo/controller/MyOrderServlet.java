@@ -118,7 +118,7 @@ public class MyOrderServlet extends HttpServlet {
             request.setAttribute("quoteMode", quoteMode);
         }
 
-        request.getRequestDispatcher("/my_orders.jsp").forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/views/technician/my-orders.jsp").forward(request, response);
     }
 
     // xử lý nút Bắt đầu đi (action=start) và Hoàn thành (action=complete)
