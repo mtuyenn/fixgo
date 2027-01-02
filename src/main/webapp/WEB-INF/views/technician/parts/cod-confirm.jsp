@@ -1,7 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
-<%-- phần ghép trạng thái hóa đơn và nút xác nhận thu tiền mặt cho thợ --%>
+<%-- mảnh ghép trạng thái hóa đơn và nút xác nhận thu tiền mặt cho thợ --%>
 <fmt:setLocale value="vi_VN"/>
 
 <c:if test="${not empty invoice}">
@@ -26,76 +26,48 @@
             </c:choose>
         </div>
 
-        <c:choose>
-            <c:when test="${isInvoicePaid}">
-                <ul class="summary_list">
-                    <li>
-                        <span class="label">Phương thức</span>
-                        <b>${invoice.payment.paymentMethod == 'COD' ? 'Tiền mặt (COD)' : 'VNPay'}</b>
-                    </li>
-                    <li>
-                        <span class="label">Mã giao dịch</span>
-                        <span><c:out value="${invoice.payment.transactionId}"/></span>
-                    </li>
-                    <li class="total">
-                        <span>Tổng hóa đơn</span>
-                        <b class="text_green">
-                            <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
-                        </b>
-                    </li>
-                </ul>
-            </c:when>
-            <c:when test="${codWaiting}">
-                <div class="info_box">
-                    <ul class="summary_list">
-                        <c:if test="${not empty order.customer}">
-                            <li>
-                                <span class="label">Khách hàng</span>
-                                <b><c:out value="${order.customer.fullName}"/></b>
-                            </li>
-                        </c:if>
-                        <li>
-                            <span class="label">Tiền công dịch vụ</span>
-                            <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li>
-                            <span class="label">Tiền vật tư</span>
-                            <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0"/> đ</span>
-                        </li>
-                        <li class="total">
-                            <span>Số tiền cần thu</span>
-                            <b class="price">
-                                <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
-                            </b>
-                        </li>
-                    </ul>
-                </div>
+        <ul class="summary_list">
+            <c:if test="${codWaiting and not empty order.customer}">
+                <li>
+                    <span class="label">Khách hàng</span>
+                    <b><c:out value="${order.customer.fullName}"/></b>
+                </li>
+            </c:if>
+            <c:if test="${isInvoicePaid}">
+                <li>
+                    <span class="label">Phương thức</span>
+                    <b>${invoice.payment.paymentMethod == 'COD' ? 'Tiền mặt (COD)' : 'VNPay'}</b>
+                </li>
+                <li>
+                    <span class="label">Mã giao dịch</span>
+                    <span><c:out value="${invoice.payment.transactionId}"/></span>
+                </li>
+            </c:if>
+            <c:if test="${not isInvoicePaid}">
+                <li>
+                    <span class="label">Tiền công dịch vụ</span>
+                    <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0"/> đ</span>
+                </li>
+                <li>
+                    <span class="label">Tiền vật tư</span>
+                    <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0"/> đ</span>
+                </li>
+            </c:if>
+            <li class="total">
+                <span>${codWaiting ? 'Số tiền cần thu' : 'Tổng hóa đơn'}</span>
+                <b class="${isInvoicePaid ? 'text_green' : 'price'}">
+                    <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
+                </b>
+            </li>
+        </ul>
 
-                <form action="<c:url value='/technician/payment'/>" method="post">
-                    <input type="hidden" name="invoiceId" value="${invoice.invoiceId}">
-                    <button type="submit" class="btn btn_blue btn_full">
-                        Xác nhận đã thu tiền mặt
-                    </button>
-                </form>
-            </c:when>
-            <c:otherwise>
-                <ul class="summary_list">
-                    <li>
-                        <span class="label">Tiền công dịch vụ</span>
-                        <span><fmt:formatNumber value="${invoice.laborCost}" pattern="#,##0"/> đ</span>
-                    </li>
-                    <li>
-                        <span class="label">Tiền vật tư</span>
-                        <span><fmt:formatNumber value="${invoice.materialCost}" pattern="#,##0"/> đ</span>
-                    </li>
-                    <li class="total">
-                        <span>Tổng hóa đơn</span>
-                        <b class="price">
-                            <fmt:formatNumber value="${invoice.totalAmount}" pattern="#,##0"/> đ
-                        </b>
-                    </li>
-                </ul>
-            </c:otherwise>
-        </c:choose>
+        <c:if test="${not isInvoicePaid and codWaiting}">
+            <form action="<c:url value='/technician/payment'/>" method="post">
+                <input type="hidden" name="invoiceId" value="${invoice.invoiceId}">
+                <button type="submit" class="btn btn_blue btn_full">
+                    Xác nhận đã thu tiền mặt
+                </button>
+            </form>
+        </c:if>
     </section>
 </c:if>

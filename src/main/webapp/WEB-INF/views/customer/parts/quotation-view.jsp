@@ -39,11 +39,13 @@
                 </c:choose>
             </div>
 
+            <c:set var="isOrderCompleted"
+                   value="${not empty order.processing and order.processing.processingStatus == 'COMPLETED'}"/>
             <ol class="steps">
                 <li class="done">Đặt đơn</li>
                 <li class="done">Báo giá</li>
-                <li class="${quotation.status == 'APPROVED' ? 'active' : ''}">Sửa chữa</li>
-                <li>Hoàn tất</li>
+                <li class="${isOrderCompleted ? 'done' : (quotation.status == 'APPROVED' ? 'active' : '')}">Sửa chữa</li>
+                <li class="${isOrderCompleted ? 'active' : ''}">Hoàn tất</li>
             </ol>
 
             <%-- thông tin kỹ thuật viên thực tế từ đơn hàng --%>

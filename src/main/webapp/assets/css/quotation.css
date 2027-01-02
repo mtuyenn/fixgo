@@ -1,7 +1,7 @@
 @import url("billing.css");
 
-/* quotation.css: giao diện cho phần lập báo giá của thợ (quotation_form.jsp)
-   và phần xem tiến độ báo giá của khách (quotation_view.jsp) */
+/* quotation.css: giao diện cho phần lập báo giá của thợ (quotation-form.jsp)
+   và phần xem tiến độ báo giá của khách (quotation-view.jsp) */
 
 .quotation_card h3 {
     font-size: 18px;
@@ -34,13 +34,16 @@
 
 /* bảng kê vật tư và ô nhập khảo sát */
 .table_wrap {
+    width: 100%;
     border: 1px solid #DCE4F0;
     border-radius: 14px;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .data_table {
     width: 100%;
+    min-width: 440px;
     border-collapse: collapse;
     font-size: 14px;
 }
@@ -58,14 +61,21 @@
     color: #56657F;
     font-size: 13px;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .data_table .col_num {
     text-align: right;
+    white-space: nowrap;
 }
 
 .data_table .col_mid {
     text-align: center;
+    white-space: nowrap;
+}
+
+.data_table input[name="materialName"] {
+    min-width: 150px;
 }
 
 .field_area {

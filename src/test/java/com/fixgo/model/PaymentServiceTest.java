@@ -260,12 +260,16 @@ class PaymentServiceTest extends DatabaseTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(wallet.getBalance()));
     }
 
-    // kiểm tra ký HMAC-SHA512 của VNPay và bắt buộc đủ cả vnp_ResponseCode lẫn vnp_TransactionStatus = "00"
+    // kiểm tra tạo URL, ký HMAC-SHA512 của VNPay và bắt buộc đủ cả vnp_ResponseCode lẫn vnp_TransactionStatus = "00"
     @Test
     void testVnPaySignatureAndStrictTransactionStatus() {
-        String txnRef = VnPayUtil.buildTxnRef("INV", 55L);
-        assertEquals(55L, VnPayUtil.parseIdFromTxnRef(txnRef, "INV"));
-        assertNull(VnPayUtil.parseIdFromTxnRef("WRONG55T123", "INV"));
+        String payUrl = VnPayUtil.buildPaymentUrl(
+                55L, new BigDecimal("450000"), "http://localhost:8080/fixgo/payment/return", "127.0.0.1");
+        assertTrue(payUrl.contains("vnp_SecureHash="));
+
+        String txnRef = "INV55T1700000000";
+        assertEquals(55L, VnPayUtil.parseInvoiceId(txnRef));
+        assertNull(VnPayUtil.parseInvoiceId("WRONG55T123"));
 
         Map<String, String> callback = new TreeMap<>();
         callback.put("vnp_Amount", "45000000");
@@ -275,7 +279,7 @@ class PaymentServiceTest extends DatabaseTest {
         callback.put("vnp_SecureHash", signForTest(callback));
 
         assertTrue(VnPayUtil.isSuccessResponse(callback));
-        assertEquals(0, new BigDecimal("450000").compareTo(VnPayUtil.parseVnpAmount(callback)));
+        assertEquals(0, new BigDecimal("450000").compareTo(VnPayUtil.parseVnpAmount(callback.get("vnp_Amount"))));
 
         // thiếu vnp_TransactionStatus dù chữ ký hợp lệ vẫn phải từ chối
         Map<String, String> missingStatus = new TreeMap<>();
@@ -287,7 +291,7 @@ class PaymentServiceTest extends DatabaseTest {
 
         // sửa số tiền làm sai chữ ký
         callback.put("vnp_Amount", "10000000");
-        assertFalse(VnPayUtil.verifySignature(callback));
+        assertFalse(VnPayUtil.isSuccessResponse(callback));
     }
 
     // ví có 500.000 đ, vừa rút 400.000 đ vừa nhận thanh toán VNPay 450.000 đ đồng thời -> số dư chuẩn 550.000 đ
