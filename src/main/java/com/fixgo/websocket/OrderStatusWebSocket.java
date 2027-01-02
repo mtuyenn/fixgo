@@ -1,10 +1,15 @@
 package com.fixgo.websocket;
 
+import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.fixgo.model.dao.ServiceOrderDAO;
 import com.fixgo.model.entity.identity.Account;
 import com.fixgo.model.entity.order.ServiceOrder;
 import com.fixgo.model.enumeration.Role;
 import com.fixgo.util.FormUtil;
+
 import jakarta.servlet.http.HttpSession;
 import jakarta.websocket.CloseReason;
 import jakarta.websocket.EndpointConfig;
@@ -15,13 +20,9 @@ import jakarta.websocket.Session;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
 
-import java.io.IOException;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Kênh WebSocket đẩy thông báo cập nhật trạng thái đơn tới khách hàng đang theo dõi đơn.
- */
+// Kênh WebSocket đẩy thông báo cập nhật trạng thái đơn tới khách hàng đang theo dõi đơn.
+
 @ServerEndpoint(value = "/ws/orders/{orderId}", configurator = HttpSessionConfigurator.class)
 public class OrderStatusWebSocket {
     // Mỗi kết nối chỉ theo dõi một đơn hàng.

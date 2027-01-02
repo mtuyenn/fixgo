@@ -19,10 +19,10 @@
     <h1>Danh mục dịch vụ</h1>
 
     <form class="catalog__search" action="<c:url value='/services'/>" method="get" role="search">
-        <button type="submit" aria-label="Tìm dịch vụ">
+        <button type="submit">
             <img src="<c:url value='/assets/images/icons/search.svg'/>" alt="">
         </button>
-        <input type="search" name="q" aria-label="Tìm dịch vụ" placeholder="Tìm dịch vụ"
+        <input type="search" name="q" placeholder="Tìm dịch vụ"
                value="<c:out value='${catalogQuery}'/>">
         <c:choose>
             <c:when test="${not empty activeCategoryId}">
@@ -35,16 +35,14 @@
     </form>
 
     <%-- Chọn bộ lọc sẽ mở toàn bộ dịch vụ của nhóm và xóa từ khóa cũ. --%>
-    <nav class="catalog__filters" aria-label="Lọc theo nhóm dịch vụ">
-        <a href="<c:url value='/services'/>" class="button ${empty activeGroup ? 'blue' : 'light'}"
-           aria-current="${empty activeGroup ? 'true' : 'false'}">Tất cả</a>
+    <nav class="catalog__filters">
+        <a href="<c:url value='/services'/>" class="button ${empty activeGroup ? 'blue' : 'light'}">Tất cả</a>
         <c:forEach var="filter" items="${catalogFilters}">
             <c:set var="active" value="${activeGroup eq filter}" />
             <c:url var="filterUrl" value="/services">
                 <c:param name="group" value="${filter}" />
             </c:url>
-            <a href="<c:out value='${filterUrl}'/>" class="button ${active ? 'blue' : 'light'}"
-               aria-current="${active ? 'true' : 'false'}"><c:out value="${filter}" /></a>
+            <a href="<c:out value='${filterUrl}'/>" class="button ${active ? 'blue' : 'light'}"><c:out value="${filter}" /></a>
         </c:forEach>
     </nav>
 

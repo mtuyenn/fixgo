@@ -24,21 +24,21 @@
         <p class="order-list__intro" role="alert"><c:out value="${listMessage}" /></p>
     </c:if>
     <form id="order-list-filters" class="order-list__filters" action="<c:url value='/customer/orders'/>"
-          method="get" aria-label="Tìm và lọc đơn hàng">
+          method="get">
         <input type="hidden" name="action" value="list">
         <div class="order-list__control order-list__search">
-            <button type="submit" aria-label="Tìm đơn">
+            <button type="submit">
                 <img src="<c:url value='/assets/images/icons/search.svg'/>" alt="">
             </button>
-            <input type="search" name="q" aria-label="Tìm theo mã đơn hoặc dịch vụ"
+            <input type="search" name="q"
                    placeholder="Tìm theo mã đơn hoặc dịch vụ" value="<c:out value='${listQuery}'/>">
         </div>
         <div class="order-list__control order-list__period">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="5" width="18" height="16" rx="2" />
                 <path d="M3 10h18M8 3v4m8-4v4" />
             </svg>
-            <select id="order-period" name="period" aria-label="Lọc theo thời gian">
+            <select id="order-period" name="period">
                 <option value="all" ${listPeriod eq 'all' ? 'selected' : ''}>Tất cả thời gian</option>
                 <option value="7" ${listPeriod eq '7' ? 'selected' : ''}>7 ngày gần đây</option>
                 <option value="30" ${listPeriod eq '30' ? 'selected' : ''}>30 ngày gần đây</option>
@@ -46,7 +46,7 @@
             </select>
         </div>
         <fieldset id="order-date-range" class="order-list__date-range"
-                  aria-label="Khoảng ngày đặt" ${listPeriod ne 'custom' ? 'hidden disabled' : ''}>
+                  ${listPeriod ne 'custom' ? 'hidden disabled' : ''}>
             <label>Từ ngày
                 <input type="date" name="from" value="<c:out value='${listFrom}'/>">
             </label>
@@ -59,7 +59,7 @@
 
     <c:choose>
         <c:when test="${not empty listError}">
-            <dialog id="order-filter-error" class="order-list__dialog" aria-labelledby="order-filter-error-title">
+            <dialog id="order-filter-error" class="order-list__dialog">
                 <h2 id="order-filter-error-title">Bộ lọc chưa hợp lệ</h2>
                 <p><c:out value="${listError}" /></p>
                 <form method="dialog"><button class="button blue">Đã hiểu</button></form>
@@ -75,14 +75,14 @@
             <ul class="order-list__rows">
                 <c:forEach var="row" items="${orderRows}">
                     <li class="order-list__row">
-                        <a class="order-list__link" href="<c:url value='/customer/orders?action=detail&id=${row.orderId()}'/>">
+                        <a class="order-list__link" href="<c:url value='/customer/orders?action=detail&id=${row.orderId}'/>">
                             <div>
                                 <p class="order-list__name">
-                                    <c:out value="${row.code()}" /><c:if test="${not empty row.services()}"> · <c:out value="${row.services()}" /></c:if>
+                                    <c:out value="${row.code}" /><c:if test="${not empty row.services}"> · <c:out value="${row.services}" /></c:if>
                                 </p>
-                                <time datetime="${row.dateIso()}"><c:out value="${row.date()}" /></time>
+                                <time datetime="${row.dateIso}"><c:out value="${row.date}" /></time>
                             </div>
-                            <p class="order-list__status"><c:out value="${row.status()}" /></p>
+                            <p class="order-list__status"><c:out value="${row.status}" /></p>
                         </a>
                     </li>
                 </c:forEach>

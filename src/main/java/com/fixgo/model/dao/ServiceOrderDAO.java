@@ -91,4 +91,8 @@ public class ServiceOrderDAO {
             return query.getResultList();
         }
     }
+
+    public void save(EntityManager em, ServiceOrder order) {
+        em.persist(order);
+    }
 }

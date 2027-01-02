@@ -12,6 +12,10 @@ public class CustomerDAO {
         JpaUtil.update(customer);
     }
 
+    public Customer findById(EntityManager em, Long userId) {
+        return em.find(Customer.class, userId);
+    }
+
     public Customer findByIdWithAddresses(Long userId) {
         try (EntityManager em = JpaUtil.getEntityManager()) {
             String jpql = "SELECT c FROM Customer c LEFT JOIN FETCH c.addresses WHERE c.userId = :userId";
